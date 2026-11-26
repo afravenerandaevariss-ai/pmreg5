@@ -1870,13 +1870,17 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
       });
     });
 
-    // 5. Rank calculation: sort by utdCount desc, then totalTx desc, then plantCode asc
+    // 5. Rank calculation:
+    //    Primary : lastLogDate desc — yang paling baru input logbook rank tertinggi
+    //    Final   : plantCode asc (tiebreaker jika tanggal sama)
     const rankableList = list
-      .filter(item => item.totalTx > 0 && item.utdCount > 0)
-      .map(item => ({ plant: item.plant, utdCount: item.utdCount, totalTx: item.totalTx }))
+      .filter(item => item.totalTx > 0 && item.lastLogDate)
+      .map(item => ({
+        plant: item.plant,
+        lastLogDate: item.lastLogDate || '',
+      }))
       .sort((a, b) => {
-        if (b.utdCount !== a.utdCount) return b.utdCount - a.utdCount;
-        if (b.totalTx !== a.totalTx) return b.totalTx - a.totalTx;
+        if (b.lastLogDate !== a.lastLogDate) return b.lastLogDate.localeCompare(a.lastLogDate);
         return a.plant.localeCompare(b.plant);
       });
 
@@ -1886,7 +1890,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
     });
 
     list.forEach(item => {
-      if (item.totalTx === 0 || item.utdCount === 0) {
+      if (item.totalTx === 0 || !item.lastLogDate) {
         item.rank = 28;
       } else {
         item.rank = rankMap[item.plant] || 28;
