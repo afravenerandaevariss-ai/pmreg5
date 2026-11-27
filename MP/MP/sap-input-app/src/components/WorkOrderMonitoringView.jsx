@@ -369,7 +369,7 @@ export default function WorkOrderMonitoringView({ currentUser }) {
             .from(T_PARSED_EXCEL)
             .select('session_id')
             .eq('session_id', sessionId)
-            .single();
+            .maybeSingle();
 
           if (verify) {
             setUploadProgress(100);
@@ -415,7 +415,7 @@ export default function WorkOrderMonitoringView({ currentUser }) {
         .from(T_PARSED_EXCEL)
         .select('data')
         .eq('session_id', sessionId)
-        .single();
+        .maybeSingle();
 
       if (readError || !savedRow) {
         throw new Error('Gagal menyimpan data ke database. Cek izin RLS tabel parsed_excel.');

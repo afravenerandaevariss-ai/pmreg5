@@ -22,7 +22,7 @@ export default async function handler(req, res) {
       .from('hierarchy_data')
       .select('data')
       .eq('id', 9)
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
     

@@ -2,22 +2,20 @@ import { useState, useEffect, useRef } from 'react';
 import {
   BookOpen, Search, Info, Image as ImageIcon, AlertTriangle,
   FileText, Layers, ZoomIn, ZoomOut, X, RotateCcw, ChevronDown, ChevronUp,
-  Copy, Check, ShieldCheck, Terminal,
-  ArrowRight, Sparkles, CheckCircle2, AlertCircle,
-  Eye, EyeOff, Gauge, ListChecks
+  Copy, Check, ShieldCheck, Terminal, Menu,
+  ArrowRight, Lightbulb, CheckCircle2, AlertCircle,
+  Eye, EyeOff, Gauge, ListChecks, Calendar, Briefcase, FileSpreadsheet
 } from 'lucide-react';
 import SAPAnnotatedImage from './SAPAnnotatedImage';
 import SapAnnotationLayer from './SapAnnotationLayer';
 import { getImageAnnotation } from '../data/sapImageAnnotations';
 import SapFlowMap from './SapFlowMap';
 import SapTcodeDropdown from './SapTcodeDropdown';
+import { FLOW_WORKFLOWS } from '../data/sapFlowWorkflows';
 import { SAP_TCODE_CATALOG, dedupeSapTcodeCatalog } from '../data/sapTcodeCatalog';
 
-// ─────────────────────────────────────────────────────────────
-// Tema visual per pilar untuk halaman Katalog SOP (18 Modul).
-// Kelas Tailwind ditulis lengkap (bukan dirangkai) agar tetap
-// terdeteksi oleh scanner JIT Tailwind v4.
-// ─────────────────────────────────────────────────────────────
+// Tema visual per pilar mengikuti DESIGN.md (Forest Canopy, Slate Ink, Harvest Gold)
+// dan kelas ditulis literal agar tetap terbaca oleh scanner Tailwind v4.
 const PILLAR_ORDER = ['pilar1', 'pilar2', 'pilar3'];
 
 const PILLAR_THEME = {
@@ -27,15 +25,15 @@ const PILLAR_THEME = {
     short: 'Master Data',
     range: 'Modul 01–08',
     desc: 'Fondasi struktur aset: hierarki lokasi fungsional, master equipment, BOM suku cadang, work center, titik ukur HM/KM, class & characteristic, katalog kerusakan, dan task list standar.',
-    bar: 'from-emerald-500 to-teal-500',
-    text: 'text-emerald-700',
-    chip: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-    dot: 'bg-emerald-500',
+    bar: 'from-emerald-700 to-emerald-900',
+    text: 'text-emerald-800',
+    chip: 'border-emerald-300 bg-emerald-50 text-emerald-900',
+    dot: 'bg-emerald-700',
     softBorder: 'border-emerald-200',
-    btn: 'bg-emerald-700 hover:bg-emerald-800',
-    cardHover: 'hover:border-emerald-300',
-    segActive: 'bg-emerald-700 text-white shadow-xs',
-    tipBg: 'border-emerald-400 bg-emerald-50/60 text-emerald-900',
+    btn: 'bg-emerald-800 hover:bg-emerald-900',
+    cardHover: 'hover:border-emerald-400',
+    segActive: 'bg-emerald-800 text-white shadow-xs',
+    tipBg: 'border-emerald-600 bg-emerald-50 text-emerald-950',
   },
   pilar2: {
     key: 'pilar2',
@@ -43,15 +41,15 @@ const PILLAR_THEME = {
     short: 'Planning & Preventif',
     range: 'Modul 09–11, 17',
     desc: 'Perencanaan pemeliharaan berkala: maintenance strategy, maintenance plan otomatis, deadline monitoring IP30, serta pencatatan measurement document HM/KM harian.',
-    bar: 'from-sky-500 to-cyan-500',
-    text: 'text-sky-700',
-    chip: 'border-sky-200 bg-sky-50 text-sky-700',
-    dot: 'bg-sky-500',
-    softBorder: 'border-sky-200',
-    btn: 'bg-sky-700 hover:bg-sky-800',
-    cardHover: 'hover:border-sky-300',
-    segActive: 'bg-sky-700 text-white shadow-xs',
-    tipBg: 'border-sky-400 bg-sky-50/60 text-sky-900',
+    bar: 'from-slate-700 to-slate-900',
+    text: 'text-slate-800',
+    chip: 'border-slate-300 bg-slate-100 text-slate-900',
+    dot: 'bg-slate-700',
+    softBorder: 'border-slate-300',
+    btn: 'bg-slate-800 hover:bg-slate-900',
+    cardHover: 'hover:border-slate-400',
+    segActive: 'bg-slate-800 text-white shadow-xs',
+    tipBg: 'border-slate-500 bg-slate-100 text-slate-900',
   },
   pilar3: {
     key: 'pilar3',
@@ -59,15 +57,15 @@ const PILLAR_THEME = {
     short: 'Bisnis Proses',
     range: 'Modul 12–16, 18',
     desc: 'Eksekusi pekerjaan harian di lapangan: notification kerusakan, work order PM01–PM04, release order, confirmation & TECO, hingga logbook kendaraan VRA dan kontrol cost center.',
-    bar: 'from-violet-500 to-purple-500',
-    text: 'text-violet-700',
-    chip: 'border-violet-200 bg-violet-50 text-violet-700',
-    dot: 'bg-violet-500',
-    softBorder: 'border-violet-200',
-    btn: 'bg-violet-700 hover:bg-violet-800',
-    cardHover: 'hover:border-violet-300',
-    segActive: 'bg-violet-700 text-white shadow-xs',
-    tipBg: 'border-violet-400 bg-violet-50/60 text-violet-900',
+    bar: 'from-amber-700 to-amber-900',
+    text: 'text-amber-800',
+    chip: 'border-amber-300 bg-amber-50 text-amber-900',
+    dot: 'bg-amber-700',
+    softBorder: 'border-amber-200',
+    btn: 'bg-amber-800 hover:bg-amber-900',
+    cardHover: 'hover:border-amber-400',
+    segActive: 'bg-amber-800 text-white shadow-xs',
+    tipBg: 'border-amber-600 bg-amber-50 text-amber-950',
   },
 };
 
@@ -107,6 +105,13 @@ const TROUBLESHOOT_TOPICS = [
     subtitle: 'Klinik Troubleshooting (Kasus 5)',
     keywords: 'status bar pesan error merah kuning warning hijau information abort',
   },
+  {
+    id: 'ts-commitment-check',
+    badge: 'PM04 / CJ20N',
+    title: 'Solusi "Error in commitment check (see costing log)" saat Simpan PM04',
+    subtitle: 'Klinik Troubleshooting (Kasus 6)',
+    keywords: 'error in commitment check costing log belum rilis budget anggaran tender dini wbs element pm04 s999',
+  },
 ];
 
 export default function SAPTransactionGuideView() {
@@ -129,6 +134,7 @@ export default function SAPTransactionGuideView() {
   const [catalogFilter, setCatalogFilter] = useState('all'); // 'all' | 'pilar1' | 'pilar2' | 'pilar3'
   const [catalogSearch, setCatalogSearch] = useState(''); // Pencarian lokal khusus halaman Katalog SOP
   const [activeDropdown, setActiveDropdown] = useState(null); // 'flow' | 'pilar1' | 'pilar2' | 'pilar3' | 'troubleshoot' | 'catalog' | 'tcodeList' | null
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [selectedCatalogEntry, setSelectedCatalogEntry] = useState(null);
   const rootRef = useRef(null);
   const heroSearchRef = useRef(null);
@@ -879,94 +885,103 @@ export default function SAPTransactionGuideView() {
 
     pm04: {
       tcode: 'IW31 / PM04',
-      title: 'Create Investment Order (Work Order Investasi PM04)',
+      title: 'Create Investment Order / Investasi (PM04)',
       moduleNo: '14',
-      moduleName: 'Investment Order (PM04)',
+      moduleName: 'Investasi (PM04)',
       pilar: 'pilar3',
       pilarName: 'Bisnis Proses & Eksekusi',
       role: 'Asisten Teknik / Masinis Kepala / Planner Investasi / Finance',
       difficulty: 'Tinggi',
       purpose: 'Membuat dokumen Work Order khusus proyek investasi pabrik dan kebun (Capex), renovasi besar, rekondisi mesin, atau penggantian aset yang memerlukan alokasi WBS Element Proyek serta penerbitan otomatis Purchase Requisition (PR) untuk pengadaan jasa vendor/rekanan eksternal.',
-      ptpnStandard: 'Order Type: PM04 (Investment Order). PM Activity Type: INV (Investment). First Operation Control Key: EXT (External Service). Alokasi biaya diselesaikan (settlement) ke WBS Element Proyek Investasi (AuC / Asset under Construction), bukan ke Cost Center Opex rutin. Sistem SAP otomatis menerbitkan nomor Purchase Requisition (PR) saat status order berubah menjadi REL (Released).',
+      ptpnStandard: 'Order Type: PM04 (Investment Order). PM Activity Type: INV (Investment). First Operation Control Key: EXT (External Service). Status Awal: PCOM (Permit/Planning Complete). Alokasi biaya diselesaikan (settlement) ke WBS Element Proyek Investasi (AuC / Asset under Construction), bukan ke Cost Center Opex rutin. Sistem SAP otomatis menerbitkan nomor Purchase Requisition (PR) saat status order berubah menjadi REL (Released). Khusus tender dini, tanggal basic start diisi 01.01 tahun anggaran berikutnya.',
       fields: [
         { name: 'Order Type', type: 'Required', example: 'PM04', desc: 'Tipe order khusus investasi/kapitalisasi aset pabrik dan kebun (Capex).' },
         { name: 'Priority', type: 'Required', example: 'Medium / High', desc: 'Prioritas pelaksanaan proyek investasi mesin/fasilitas.' },
-        { name: 'Equipment', type: 'Required', example: '1000197313 (Fiber Cyclone No. 1)', desc: 'Nomor master equipment mesin sasaran investasi/penggantian.' },
-        { name: 'Planning Plant', type: 'Required', example: '5F15 (PKS Pelaihari) / 5F01', desc: 'Kode unit kerja/PKS tempat proyek investasi dilaksanakan.' },
+        { name: 'Equipment', type: 'Required', example: '1000174188 (SCREW PRESS NO. 1)', desc: 'Nomor master equipment mesin sasaran investasi/penggantian.' },
+        { name: 'Planning Plant', type: 'Required', example: '5F22 (PKS Long Pinang)', desc: 'Kode unit kerja/PKS tempat proyek investasi dilaksanakan.' },
         { name: 'Order Description', type: 'Required', example: 'Penggantian Ducting Fiber Cyclone', desc: 'Uraian lengkap nama kegiatan pekerjaan investasi aset.' },
-        { name: 'Planner Group', type: 'Required', example: '500 / 5F15 (Planner Teknik)', desc: 'Regu perencana pemeliharaan teknis unit.' },
-        { name: 'Main Work Center', type: 'Required', example: 'TEK-WSH / 5F15 (Teknisi Workshop)', desc: 'Work Center penanggung jawab teknis pelaksanaan di unit.' },
+        { name: 'Planner Group', type: 'Required', example: '500 / 5F22 (Planner Teknik)', desc: 'Regu perencana pemeliharaan teknis unit.' },
+        { name: 'Main Work Center', type: 'Required', example: 'TEK-WSH / 5F22 (Teknisi Workshop)', desc: 'Work Center penanggung jawab teknis pelaksanaan di unit.' },
         { name: 'PM Activity Type', type: 'Required', example: 'INV (Investment)', desc: 'Jenis aktivitas pemeliharaan khusus investasi modal (Capex).' },
-        { name: 'Control Key (First Opr)', type: 'Required', example: 'EXT (PTPN External Labor Maint)', desc: 'Kunci kontrol operasi eksternal agar SAP mengaktifkan subtab Services & pengadaan rekanan.' },
-        { name: 'Duration (Dur)', type: 'Required', example: '0 H', desc: 'Durasi jam kerja internal pada baris operasi (0 H untuk jasa eksternal).' },
-        { name: 'Res./Purc. req.', type: 'Required', example: 'Immediately', desc: 'Parameter aktivasi agar Purchase Requisition (PR) langsung terbit otomatis saat order berstatus REL.' },
-        { name: 'Services (Short Text, Qty, Price)', type: 'Required', example: 'Penggantian Ducting Fiber Cyclone, 1 AU, Rp 1.000.000', desc: 'Rincian deskripsi jasa rekanan, kuantitas satuan aktivitas (AU), dan estimasi gross price.' },
-        { name: 'Cost Element', type: 'Required', example: '51101999', desc: 'Akun biaya kapitalisasi / pembebanan jasa investasi proyek.' },
-        { name: 'Requisitioner', type: 'Required', example: 'PAPEL (Pabrik Pelaihari)', desc: 'Kode bagian/pemohon pengadaan jasa investasi pada tab External.' },
-        { name: 'Material Group & Purch. Group', type: 'Required', example: 'S999 (Jasa Pemeliharaan) / P08', desc: 'Grup material jasa dan kode bagian pengadaan/procurement.' },
-        { name: 'WBS Element', type: 'Required', example: 'PC-26-5F15-05-27-03', desc: 'Nomor elemen WBS proyek investasi tempat seluruh biaya dikapitalisasi.' },
-        { name: 'Project Definition', type: 'Required', example: 'PC-26-5F15', desc: 'Kode induk proyek investasi yang menaungi WBS Element.' },
-        { name: 'Related T-Codes', type: 'Info', example: 'IW31 (Create) | IW32 (Release/Change) | IW33 (Display) | KO02 (Settlement) | CJ20N (WBS)', desc: 'Rangkaian transaksi SAP terintegrasi untuk siklus hidup WO Investasi PM04.' }
+        { name: 'Control Key (First Opr)', type: 'Required', example: 'EXT (PTPN External Labor Maint)', desc: 'Wajib EXT agar SAP mengaktifkan subtab Services untuk pengadaan jasa rekanan.' },
+        { name: 'Dates (Bsc start / fin.)', type: 'Required', example: '01.01.2027', desc: 'Tanggal wajib diisi 01.01 tahun anggaran target jika menggunakan alokasi pagu anggaran tender dini (misal 2027).' },
+        { name: 'Status Indikator', type: 'Info', example: 'PCOM & Has Open Main Work', desc: 'Status perencanaan lengkap dan tanda pekerjaan utama terbuka.' },
+        { name: 'Services (Short Text, Qty, Gross Price)', type: 'Required', example: 'Penggantian Ducting Fiber Cyclone, 1 AU, Rp 918.918.919', desc: 'Rincian deskripsi jasa rekanan, kuantitas satuan aktivitas (AU), dan Gross Price persis sesuai dokumen PPAB.' },
+        { name: 'Cost Element', type: 'Required', example: '51101999', desc: 'Akun beban investasi / kapitalisasi jasa pemeliharaan rekanan.' },
+        { name: 'Material Group', type: 'Required', example: 'S999 (JASA INVESTASI)', desc: 'Wajib S999 (Val. Class ZS99 / GL 51101999) sesuai tabel MATERIAL GROUP JASA PALMCO. Jangan gunakan S001-S047 (Opex rutin).' },
+        { name: 'Purch. Group', type: 'Required', example: 'N07 / P051', desc: 'Kode bagian pengadaan/procurement unit pelaksana lelang.' },
+        { name: 'Requisitioner', type: 'Required', example: 'Palpi', desc: 'Kode bagian/pemohon pengadaan jasa investasi pada tab External.' },
+        { name: 'Res./Purc. req.', type: 'Required', example: 'Immediately', desc: 'Parameter aktivasi di subtab Act. Data agar Purchase Requisition (PR) langsung terbit otomatis saat order berstatus REL.' },
+        { name: 'WBS Element', type: 'Required', example: 'PC-27-5F22-05-23-01', desc: 'Nomor elemen WBS proyek investasi (contoh: Pngdan & pmsngan baru digester no1) tempat seluruh biaya dikapitalisasi.' },
+        { name: 'Project Definition', type: 'Required', example: 'PC-27-5F22 (PKS LONGPINANG)', desc: 'Kode induk proyek investasi yang menaungi WBS Element.' },
+        { name: 'Error Commitment Check', type: 'Troubleshoot', example: 'Error in commitment check (see costing log)', desc: 'Peringatan saat simpan: tanda belum rilis budget oleh tim anggaran kantor pusat/regional (khusus proses tender dini).' }
       ],
       stepsData: [
         {
           num: 1,
           title: 'Initial Screen IW31: Penentuan Order Type PM04 & Target Equipment',
-          desc: 'Akses T-Code IW31 di command field SAP GUI. Masukkan Order Type = PM04 (Investment Order), Priority = Medium, nomor Equipment mesin sasaran (misal: 1000197313 - FIBER CYCLONE NO. 1), dan Planning Plant (misal: 5F15 - PKS Pelaihari). Tekan tombol Enter untuk masuk ke formulir pembuatan Work Order.',
+          desc: 'Akses T-Code IW31 di command field SAP GUI. Masukkan Order Type = PM04 (Investment Order), Priority = Medium, nomor Equipment sasaran (contoh: 1000174188 - SCREW PRESS NO. 1), dan Planning Plant (contoh: 5F22 - PKS Long Pinang). Tekan tombol Enter untuk masuk ke formulir pembuatan Work Order.',
           image: '/images/pm04/step_1.png',
-          imgCaption: 'Layar Awal IW31: Input Order Type PM04, Equipment, dan Planning Plant'
+          imgCaption: 'Layar Awal IW31: Input Order Type PM04, Priority Medium, Equipment 1000174188, dan Planning Plant 5F22'
         },
         {
           num: 2,
-          title: 'Central Header: Uraian Kegiatan Investasi & Activity Type INV',
-          desc: 'Ketikkan judul pekerjaan pada kolom Order Description (misal: "Penggantian Ducting Fiber Cyclone"). Isi Planner Group (500) dan Main Work Center (TEK-WSH). Pada bagian Person responsible, pilih PM Activity Type = INV (Investment). Pada First operation di bagian bawah, pastikan Control Key diisi "EXT" (PTPN External Labor Maintenance).',
+          title: 'Central Header: Uraian Investasi, Tanggal Anggaran 2027 & Status PCOM',
+          desc: 'Ketikkan judul pekerjaan pada kolom Order Description (contoh: "Penggantian Ducting Fiber Cyclone"). Centang checkbox "Has Open Main Work". Jika menggunakan anggaran tahun depan (tender dini), atur tanggal Basic Start dan Finish ke "01.01.2027". Pada First operation di bagian bawah, pastikan WkCtr/Plnt terisi TEK-WSH / 5F22 dan Control Key wajib "EXT" (PTPN External Labor Maintenance). Status sistem tercatat PCOM.',
           image: '/images/pm04/step_2.png',
-          imgCaption: 'Tab HeaderData: Judul Pekerjaan, PMActType INV, dan Control Key EXT'
+          imgCaption: 'Tab HeaderData: Judul Pekerjaan, Tanggal 01.01.2027 (Anggaran 2027), Control Key EXT, Status PCOM'
         },
         {
           num: 3,
-          title: 'Tab Operations: Pengaturan Durasi & Reservasi PR Immediately',
-          desc: 'Klik tab Operations. Pada baris operasi 0010, tentukan durasi pekerjaan (Dur = 0 H). Geser scrollbar horizontal ke arah kanan hingga menemukan kolom Res/PurcRq, lalu pilih opsi "Immediately" agar sistem SAP langsung menerbitkan dokumen Purchase Requisition (PR) secara otomatis saat order dirilis.',
+          title: 'Tab Operations: Pemeriksaan Baris Operasi 0010 General',
+          desc: 'Klik tab Operations kemudian klik subtab General. Pastikan baris operasi Act 0010 menggunakan Work Ctr TEK-WSH, Plant 5F22, Control Key EXT, dan Operation Short Text terisi jelas sesuai paket pekerjaan investasi.',
           image: '/images/pm04/step_3.png',
-          imgCaption: 'Tab Operations: Durasi Kerja 0H & Penentuan Res/Purc. Req Immediately'
+          imgCaption: 'Tab Operations ➔ General: Konfirmasi Operasi 0010 dengan Control Key EXT'
         },
         {
           num: 4,
-          title: 'General Operation: Input Rincian Jasa Pemborongan & Estimasi Nilai (Services)',
-          desc: 'Sorot baris operasi 0010 dan klik subtab General di bawahnya, kemudian pilih tab Services. Masukkan rincian pekerjaan: Line 10, Short Text ("Penggantian Ducting Fiber Cyclone"), Quantity = 1, Unit = AU (Activity Unit), Gross Price = nilai estimasi anggaran (misal: Rp 1.000.000 IDR), dan Cost Element = 51101999 (Kapitalisasi Jasa Investasi).',
+          title: 'General Operation (Services): Input Rincian Item Jasa & Gross Price Sesuai PPAB',
+          desc: 'Klik tombol/subtab Services pada bagian bawah. Masukkan rincian pekerjaan: Line 10, Short Text ("Penggantian Ducting Fiber Cyclone"), Quantity = 1, Unit = AU (Activity Unit), Gross Price = nilai anggaran sesuai dokumen PPAB (contoh: Rp 918.918.919), dan Cost Element = 51101999 (Beban Investasi).',
           image: '/images/pm04/step_4.png',
-          imgCaption: 'Subtab Services: Rincian Item Jasa, Volume (AU), Nilai Anggaran (Gross Price) & Cost Element'
+          imgCaption: 'Subtab Services: Line 10, Qty 1 AU, Gross Price Rp 918.918.919, Cost Element 51101999'
         },
         {
           num: 5,
-          title: 'Tab External: Penunjukan Requisitioner & Purchasing Group',
-          desc: 'Beralih ke subtab External pada General Operation Data. Masukkan kode Requisitioner (misal: PAPEL untuk Bagian Pengolahan Pabrik Pelaihari). Pastikan Material Group terisi S999 (Jasa Pemeliharaan/Investasi) dan Purchasing Group terisi kode pengadaan unit (misal: P08 / P051) untuk keperluan proses tender vendor.',
+          title: 'Tab External: Penetapan Material Group S999 & Requisitioner',
+          desc: 'Beralih ke subtab External. Perhatikan bagian Material Group: apabila pekerjaan adalah Investasi, WAJIB menggunakan kode "S999" (JASA INVESTASI). Masukkan Purchasing Group (contoh: N07 / P051) dan Requisitioner (contoh: Palpi) untuk identitas pemohon lelang.',
           image: '/images/pm04/step_5.png',
-          imgCaption: 'Subtab External: Penunjukan Pemohon (Requisitioner PAPEL) & Purchasing Group'
+          imgCaption: 'Subtab External: Material Group S999, Purch. Group N07 / P051, Requisitioner Palpi'
         },
         {
           num: 6,
-          title: 'Tab Additional Data: Alokasi WBS Element Proyek & Simpan Order',
-          desc: 'Kembali ke Header Data dan klik tab Additional Data. Pada bagian Organization, wajib menginput WBS Element (misal: PC-26-5F15-05-27-03) dan Project Definition (PC-26-5F15). Seluruh pembebanan biaya investasi akan diselesaikan ke WBS Element ini. Klik tombol Simpan (ikon Disket). Sistem menerbitkan nomor Order PM04 resmi (status awal: CRTD MANC NTUP).',
-          image: '/images/pm04/step_6.png',
-          imgCaption: 'Tab Additional Data: Pengikatan WBS Element Proyek & Simpan Dokumen (Save)'
+          title: 'Tabel Standar Material Group Jasa PALMCO (S001 s/d S999)',
+          desc: 'Rujukan resmi klasifikasi material group jasa (Tabel T023/T023T/T030 & S_ALR_87012333): Posisi No. 42 menunjukkan kode "S999" adalah JASA INVESTASI dengan Val. Class ZS99 dan G/L Account 51101999 (Beban Investasi). Jangan tertukar dengan S001–S047 yang dialokasikan untuk pemeliharaan rutin (Opex).',
+          image: '/images/pm04/step_5b.png',
+          imgCaption: 'Tabel Resmi Material Group Jasa PALMCO: S999 Khusus Jasa Investasi (G/L 51101999)'
         },
         {
           num: 7,
-          title: 'Otorisasi & Rilis Order Investasi (IW32)',
-          desc: 'Buka T-Code IW32, masukkan nomor Work Order yang baru dibuat (misal: 230000018873). Klik tombol Bendera Hijau (Release - F8 / Ctrl+F1) untuk merilis order. Simpan dokumen (Ctrl+S). Status sistem pada header order akan berubah menjadi "REL NMAT PRC SETC" (Released, Settlement Rule Created).',
-          image: '/images/pm04/step_7.png',
-          imgCaption: 'Layar IW32: Rilis Work Order (Bendera Hijau) hingga Berstatus REL'
+          title: 'Tab Act. Data: Pengaturan Res./Purc. Req. = Immediately (PR Otomatis)',
+          desc: 'Buka subtab Act. Data pada General Operation Data. Pada blok Purchasing, pastikan kolom Res./Purc. req. dipilih "Immediately". Parameter ini menjamin bahwa nomor Purchase Requisition (PR) resmi SAP langsung di-generate otomatis saat order dirilis, tanpa perlu membuat PR manual di ME51N.',
+          image: '/images/pm04/step_6.png',
+          imgCaption: 'Subtab Act. Data: Bagian Purchasing diatur Res./Purc. req. = Immediately'
         },
         {
           num: 8,
-          title: 'Verifikasi Penerbitan Nomor Purchase Requisition (PR) Otomatis',
-          desc: 'Masuk kembali ke menu order di IW32 atau IW33, buka tab Operations ➔ subtab General ➔ subtab Act. Data. Periksa blok Purchasing: kolom Requisition secara otomatis telah terisi nomor Purchase Requisition resmi SAP (misal: 1200051225 item 10). Nomor PR ini langsung diteruskan ke Bagian Pengadaan (Procurement) untuk penerbitan Purchase Order (PO) kontrak rekanan.',
-          image: '/images/pm04/step_8.png',
-          imgCaption: 'Subtab Act. Data: Nomor Purchase Requisition (PR) Otomatis Terbit oleh Sistem SAP'
+          title: 'Tab Additional Data: Alokasi WBS Element Proyek Sesuai PPAB',
+          desc: 'Kembali ke Header Data dan klik tab Additional Data. Pada blok Organization, wajib memasukkan WBS Element (contoh: PC-27-5F22-05-23-01 - Pngdan & pmsngan baru digester no1) dan Project Definition (contoh: PC-27-5F22 - PKS LONGPINANG) sesuai dokumen PPAB. Seluruh biaya investasi akan diselesaikan ke WBS Element ini (Aset Dalam Pengerjaan / AuC).',
+          image: '/images/pm04/step_7.png',
+          imgCaption: 'Tab Additional Data: Pengikatan WBS Element Proyek & Project Definition Sesuai PPAB'
+        },
+        {
+          num: 9,
+          title: 'Solusi Peringatan: "Error in commitment check (see costing log)"',
+          desc: 'Saat menyimpan order PM04, jika muncul jendela popup bertuliskan "Error in commitment check (see costing log)", artinya plafon budget belum dirilis oleh tim anggaran (khususnya untuk proses tender dini tahun berikutnya). Ini BUKAN error data teknisi. Lakukan koordinasi dengan tim anggaran kantor direksi/regional untuk merilis budget WBS di CJ20N. Setelah budget dirilis, buka kembali IW32 dan rilis order (Status REL).',
+          image: '/images/pm04/step_error_budget.png',
+          imgCaption: 'Peringatan Commitment Check: Tanda Budget Belum Dirilis oleh Tim Anggaran (Tender Dini)'
         }
       ],
-      tips: 'KUNCI SUKSES WORK ORDER INVESTASI (PM04):\n1. T-Code Terkait: IW31 (Buat Order PM04), IW32 (Rilis & TECO), IW33 (Monitoring Display), KO02/CJ20N (Validasi Settlement WBS Element).\n2. Wajib mengisi WBS Element proyek pada tab Additional Data agar biaya tidak salah membebani Cost Center rutin.\n3. Wajib menggunakan Control Key EXT dengan rincian Services (Line, Short Text, Qty, AU, Gross Price, Cost Element 51101999).\n4. Nomor Purchase Requisition (PR) otomatis diterbitkan oleh SAP pada tab Operations -> Act. Data saat order berstatus REL (Immediately), tanpa perlu membuat PR manual di ME51N.'
+      tips: 'KUNCI SUKSES WORK ORDER INVESTASI (PM04):\n1. T-Code Terkait: IW31 (Buat Order PM04), IW32 (Rilis & TECO), IW33 (Monitoring Display), KO02/CJ20N (Validasi Settlement WBS Element).\n2. Tanggal Tender Dini: Jika menggunakan anggaran tahun depan (misal 2027), isi Basic Start & Finish tanggal 01.01.2027.\n3. Material Group Investasi: Wajib memakai S999 (JASA INVESTASI) dengan Cost Element 51101999, jangan pakai S001-S047 (Opex rutin).\n4. Res./Purc. Req.: Wajib pilih "Immediately" di tab Act. Data agar nomor PR otomatis terbit saat order berstatus REL.\n5. Error Commitment Check: Jika muncul popup "Error in commitment check", hubungi tim anggaran untuk rilis budget pada WBS Element terkait.'
     },
 
     iw32: {
@@ -1520,17 +1535,17 @@ export default function SAPTransactionGuideView() {
     {
       no: '14',
       pilarKey: 'pilar3',
-      title: 'Bisnis Proses - Investment Order PM04 (Overhaul & Kapitalisasi)',
+      title: 'Bisnis Proses - Investasi (PM04) / Investment Order (Overhaul & Kapitalisasi)',
       tcodes: ['IW31 (PM04)', 'IW32', 'IW33', 'KO02', 'CJ20N'],
       targetKey: 'pm04',
       role: 'Manajer Teknik / Asisten Kepala / Finance Akuntansi',
       scope: 'Work Order khusus pekerjaan renovasi besar, rekondisi mesin, penggantian aset pabrik, dan proyek investasi modal (Capex).',
       keyRules: [
-        'Wajib memakai Order Type PM04 dan PM Activity Type INV (Investment)',
-        'First Operation berstatus External (Control Key EXT)',
-        'Input rincian item jasa pemborongan (Services) beserta estimasi Gross Price dan Cost Element (51101999)',
-        'Wajib mengisi Requisitioner (PAPEL) dan alokasi WBS Element Proyek pada tab Additional Data',
-        'Nomor Purchase Requisition (PR) SAP terbit otomatis saat Work Order dirilis (Status REL)'
+        'Wajib memakai Order Type PM04, PM Activity Type INV (Investment), status awal PCOM, dan Control Key EXT',
+        'Tender dini anggaran tahun depan (misal 2027): isi Basic Start & Finish tanggal 01.01.2027',
+        'Tab Services: isi rincian item jasa, Qty 1 AU, Gross Price sesuai PPAB, dan Cost Element 51101999',
+        'Tab External: wajib pakai Material Group S999 (JASA INVESTASI), bukan S001-S047, serta isi Purch. Group & Requisitioner',
+        'Tab Act. Data pilih Res./Purc. req. Immediately dan isi WBS Element sesuai PPAB; jika muncul Error in commitment check, koordinasi rilis budget (tender dini)'
       ],
       highlights: 'Biaya tidak dibebankan ke biaya operasional rutin (Opex Cost Center), melainkan dikapitalisasi ke WBS Element Proyek / Aset Dalam Pengerjaan (AuC).'
     },
@@ -1659,6 +1674,21 @@ export default function SAPTransactionGuideView() {
       }
     });
 
+    Object.values(FLOW_WORKFLOWS).forEach((wf) => {
+      const flowLabel = wf.key === 'investment' ? 'Investasi (PM04)' : wf.banner;
+      const haystack = `${wf.key} ${flowLabel} ${wf.banner} ${wf.title} ${wf.subtitle}`.toLowerCase();
+      if (haystack.includes(normalizedHeroQuery)) {
+        results.push({
+          kind: 'flow',
+          id: `flow-${wf.key}`,
+          badge: wf.key === 'investment' ? 'PM04' : 'ALUR',
+          title: `Peta Alur Kerja: ${flowLabel}`,
+          subtitle: wf.title,
+          workflowKey: wf.key,
+        });
+      }
+    });
+
     TROUBLESHOOT_TOPICS.forEach((topic) => {
       const haystack = `${topic.badge} ${topic.title} ${topic.subtitle} ${topic.keywords}`.toLowerCase();
       if (haystack.includes(normalizedHeroQuery)) {
@@ -1705,7 +1735,8 @@ export default function SAPTransactionGuideView() {
   const activeTcode = modulesDatabase[selectedTcodeKey] || modulesDatabase.iw31;
 
   // CMMS Dropdown Selection Handler
-  const handleDropdownSelect = (tab, tcodeKey = null, workflowKey = null) => {
+  const handleDropdownSelect = (tab, tcodeKey = null, workflowKey = null, targetId = null) => {
+    const scrollBehavior = getPreferredScrollBehavior();
     setActiveTab(tab);
     if (tcodeKey) {
       setSelectedTcodeKey(tcodeKey);
@@ -1716,7 +1747,11 @@ export default function SAPTransactionGuideView() {
     }
     setSelectedCatalogEntry(null);
     setActiveDropdown(null);
+    setMobileNavOpen(false);
     setHeroSearchOpen(false);
+    if (targetId) {
+      scrollToTroubleshootTopic(targetId, scrollBehavior);
+    }
   };
 
   const getPreferredScrollBehavior = () => {
@@ -1724,6 +1759,15 @@ export default function SAPTransactionGuideView() {
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     return prefersReducedMotion ? 'auto' : 'smooth';
+  };
+
+  const scrollToTroubleshootTopic = (targetId, behavior = 'smooth') => {
+    if (typeof window === 'undefined' || !targetId) return;
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        document.getElementById(targetId)?.scrollIntoView({ behavior, block: 'start' });
+      }, 40);
+    });
   };
 
   const scrollToGuideTop = (behavior = 'smooth') => {
@@ -1744,6 +1788,7 @@ export default function SAPTransactionGuideView() {
     const scrollBehavior = getPreferredScrollBehavior();
 
     setActiveDropdown(null);
+    setMobileNavOpen(false);
     setHeroSearchOpen(false);
     setSelectedCatalogEntry(item);
     if (item.targetKey === 'troubleshoot') {
@@ -1763,6 +1808,7 @@ export default function SAPTransactionGuideView() {
 
     setHeroSearchOpen(false);
     setActiveDropdown(null);
+    setMobileNavOpen(false);
     setSearchQuery('');
 
     if (item.kind === 'catalog' && item.catalogItem) {
@@ -1771,9 +1817,20 @@ export default function SAPTransactionGuideView() {
     }
 
     setSelectedCatalogEntry(null);
+    if (item.kind === 'flow' && item.workflowKey) {
+      setActiveTab('flow');
+      setActiveWorkflow(item.workflowKey);
+      setSelectedFlowStep(1);
+      scrollToGuideTop(scrollBehavior);
+      return;
+    }
     if (item.kind === 'troubleshoot') {
       setActiveTab('troubleshoot');
-      scrollToGuideTop(scrollBehavior);
+      if (item.id) {
+        scrollToTroubleshootTopic(item.id, scrollBehavior);
+      } else {
+        scrollToGuideTop(scrollBehavior);
+      }
       return;
     }
 
@@ -1841,38 +1898,38 @@ export default function SAPTransactionGuideView() {
   };
 
   const renderPilarContent = () => (
-    <div className="w-full bg-white border border-slate-200 rounded-2xl p-6 md:p-8 space-y-6 shadow-sm">
+    <div className="w-full bg-white border border-slate-200 rounded-2xl p-5 md:p-8 space-y-6 shadow-xs">
       {/* Header T-Code */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
                 <div>
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-xs font-bold text-emerald-800 bg-emerald-100/90 px-3 py-1 rounded-full border border-emerald-200">
+                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                    <span className="text-xs font-bold text-emerald-900 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-300">
                       Modul {activeTcode.moduleNo}: {activeTcode.moduleName}
                     </span>
-                    <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
+                    <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
                       {activeTcode.role}
                     </span>
                   </div>
-                  <h2 className="text-xl md:text-2xl font-black text-slate-900 flex items-center gap-3">
-                    <span className="font-mono text-emerald-800 bg-emerald-100/80 px-3 py-1 rounded-xl border border-emerald-200">
+                  <h2 className="text-xl md:text-2xl font-black text-slate-900 flex flex-wrap items-center gap-3">
+                    <span className="font-mono text-emerald-900 bg-emerald-50 px-3 py-1 rounded-lg border border-emerald-300">
                       {activeTcode.tcode}
                     </span>
-                    {activeTcode.title}
+                    <span>{activeTcode.title}</span>
                   </h2>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => handleCopy(activeTcode.tcode, 'header_tcode')}
-                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                    className={`min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700 ${
                       copyErrorKey === 'header_tcode'
-                        ? 'bg-rose-50 text-rose-800 border-rose-300'
-                        : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'
+                        ? 'bg-rose-50 text-rose-900 border-rose-300'
+                        : 'bg-slate-100 hover:bg-slate-200 text-slate-900 border-slate-300'
                     }`}
                   >
                     {copiedKey === 'header_tcode' ? (
-                      <Check size={14} aria-hidden="true" className="text-emerald-700" />
+                      <Check size={14} aria-hidden="true" className="text-emerald-800" />
                     ) : copyErrorKey === 'header_tcode' ? (
                       <AlertCircle size={14} aria-hidden="true" className="text-rose-700" />
                     ) : (
@@ -1892,10 +1949,10 @@ export default function SAPTransactionGuideView() {
                       setSelectedCatalogEntry(null);
                       setActiveTab('catalog');
                     }}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-300 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700"
+                    className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700"
                     title="Lihat matriks 18 modul resmi"
                   >
-                    <BookOpen size={14} aria-hidden="true" className="text-teal-700" />
+                    <BookOpen size={14} aria-hidden="true" className="text-emerald-800" />
                     <span>Matriks Modul {activeTcode.moduleNo}</span>
                   </button>
                 </div>
@@ -1903,31 +1960,31 @@ export default function SAPTransactionGuideView() {
 
 
               {/* Sub-Nav View Mode */}
-              <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
+              <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
                 <button
                   type="button"
                   onClick={() => setDetailViewMode('steps')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700 ${
                     detailViewMode === 'steps' ? 'bg-emerald-800 text-white border border-emerald-900' : 'bg-transparent text-emerald-950 hover:bg-emerald-50'
                   }`}
                 >
                   <ImageIcon size={14} aria-hidden="true" />
-                  <span>📸 Panduan Layar Bergambar ({activeTcode.stepsData?.length || 0} Langkah)</span>
+                  <span>Panduan Layar Bergambar ({activeTcode.stepsData?.length || 0} Langkah)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setDetailViewMode('fields')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700 ${
                     detailViewMode === 'fields' ? 'bg-emerald-800 text-white border border-emerald-900' : 'bg-transparent text-emerald-950 hover:bg-emerald-50'
                   }`}
                 >
                   <TableIcon size={14} aria-hidden="true" />
-                  <span>📑 Aturan Field SAP & Contoh ({activeTcode.fields?.length || 0} Field)</span>
+                  <span>Aturan Field SAP & Contoh ({activeTcode.fields?.length || 0} Field)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setDetailViewMode('all')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700 ${
                     detailViewMode === 'all' ? 'bg-emerald-800 text-white border border-emerald-900' : 'bg-transparent text-emerald-950 hover:bg-emerald-50'
                   }`}
                 >
@@ -1940,36 +1997,36 @@ export default function SAPTransactionGuideView() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-1 pb-3">
                 <div className="space-y-1 pl-3.5 border-l-2 border-slate-300 max-w-prose">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                    <Info size={14} className="text-emerald-700" />
+                    <Info size={14} aria-hidden="true" className="text-emerald-800" />
                     <span>Tujuan & Skenario Bisnis</span>
                   </div>
                   <p className="text-sm text-slate-700 leading-relaxed">{activeTcode.purpose}</p>
                 </div>
-                <div className="space-y-1 pl-3.5 border-l-2 border-emerald-500 max-w-prose">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800">
-                    <ShieldCheck size={14} className="text-emerald-700" />
+                <div className="space-y-1 pl-3.5 border-l-2 border-emerald-700 max-w-prose">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
+                    <ShieldCheck size={14} aria-hidden="true" className="text-emerald-800" />
                     <span>Standar Resmi PTPN IV</span>
                   </div>
                   <p className="text-sm text-slate-700 leading-relaxed">{activeTcode.ptpnStandard}</p>
                 </div>
               </div>
 
-              {/* 📸 PANDUAN BERGAMBAR (STEP-BY-STEP DENGAN SCREENSHOT ASLI SAP GUI) */}
+              {/* PANDUAN BERGAMBAR (STEP-BY-STEP DENGAN SCREENSHOT ASLI SAP GUI) */}
               {(detailViewMode === 'steps' || detailViewMode === 'all') && activeTcode.stepsData && (
                 <div className="space-y-6 pt-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2 uppercase tracking-wider">
-                      <ImageIcon size={16} className="text-emerald-700" />
+                      <ImageIcon size={16} aria-hidden="true" className="text-emerald-800" />
                       Langkah-Langkah Dilengkapi Tangkapan Layar SAP GUI
                     </h3>
-                    <span className="text-[11px] text-emerald-700 font-semibold">Klik gambar untuk memperbesar (Zoom)</span>
+                    <span className="text-[11px] text-emerald-800 font-semibold">Klik gambar untuk memperbesar (Zoom)</span>
                   </div>
 
                   <div className="space-y-6">
                     {activeTcode.stepsData.map((step) => (
-                      <div key={step.num} className="p-5 rounded-2xl bg-white border border-slate-200 space-y-3.5 shadow-xs hover:border-slate-300 transition-colors">
+                      <div key={step.num} className="p-5 rounded-2xl bg-white border border-slate-200 space-y-3.5 hover:border-slate-300 transition-colors">
                         <div className="flex items-start gap-3">
-                          <span className="w-7 h-7 rounded-full bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-sm shadow-emerald-600/20">
+                          <span className="w-7 h-7 rounded-full bg-emerald-800 text-white font-black text-xs flex items-center justify-center shrink-0 mt-0.5">
                             {step.num}
                           </span>
                           <div className="flex-1">
@@ -1978,8 +2035,6 @@ export default function SAPTransactionGuideView() {
                           </div>
                         </div>
 
-                        {/* Screenshot Display */}
-                        {/* Screenshot Display dengan Panah & Keterangan Informatif */}
                         {step.image && (
                           <div className="mt-3">
                             <SAPAnnotatedImage
@@ -1997,17 +2052,17 @@ export default function SAPTransactionGuideView() {
                 </div>
               )}
 
-              {/* 📑 TABEL ATURAN FIELD STANDAR PTPN */}
+              {/* TABEL ATURAN FIELD STANDAR PTPN */}
               {(detailViewMode === 'fields' || detailViewMode === 'all') && activeTcode.fields && (
                 <div className="space-y-3 pt-2">
                   <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
-                    <TableIcon size={14} className="text-emerald-700" />
+                    <TableIcon size={14} className="text-emerald-800" />
                     Aturan Pengisian Field SAP (R/O/C & Contoh Nilai PTPN)
                   </h3>
 
-                  <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-2xs">
+                  <div className="overflow-x-auto rounded-xl border border-slate-200">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+                      <thead className="bg-slate-50 text-slate-800 font-bold border-b border-slate-200">
                         <tr>
                           <th className="py-3 px-4">Nama Field SAP</th>
                           <th className="py-3 px-4">Status (R/O/C)</th>
@@ -2020,16 +2075,16 @@ export default function SAPTransactionGuideView() {
                           <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
                             <td className="py-3 px-4 font-mono font-bold text-slate-900">{f.name}</td>
                             <td className="py-3 px-4">
-                              <span className={`px-2.5 py-0.5 rounded text-xs font-semibold ${
-                                f.type === 'Required' ? 'bg-red-50 text-red-700 border border-red-200' :
-                                f.type === 'Conditional' ? 'bg-amber-50 text-amber-700 border border-amber-200' :
-                                'bg-slate-100 text-slate-600 border border-slate-200'
+                              <span className={`px-2.5 py-0.5 rounded-md text-xs font-semibold ${
+                                f.type === 'Required' ? 'bg-rose-50 text-rose-800 border border-rose-300' :
+                                f.type === 'Conditional' ? 'bg-amber-50 text-amber-900 border border-amber-300' :
+                                'bg-slate-100 text-slate-800 border border-slate-300'
                               }`}>
                                 {f.type}
                               </span>
                             </td>
-                            <td className="py-3 px-4 font-mono text-emerald-700 font-bold">{f.example}</td>
-                            <td className="py-3 px-4 text-slate-600 leading-relaxed">{f.desc}</td>
+                            <td className="py-3 px-4 font-mono text-emerald-800 font-bold">{f.example}</td>
+                            <td className="py-3 px-4 text-slate-700 leading-relaxed">{f.desc}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -2040,11 +2095,11 @@ export default function SAPTransactionGuideView() {
 
               {/* Tips & Catatan Penting Lapangan */}
               {activeTcode.tips && (
-                <div className="flex items-start gap-3 py-3 px-4 rounded-xl bg-amber-50/60 border-l-4 border-amber-400 text-amber-950 max-w-prose">
-                  <Sparkles size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                <div className="flex items-start gap-3 py-3 px-4 rounded-xl bg-amber-50/70 border-l-4 border-amber-600 text-amber-950 max-w-prose">
+                  <Lightbulb size={16} aria-hidden="true" className="text-amber-800 shrink-0 mt-0.5" />
                   <div className="space-y-0.5">
-                    <h4 className="text-xs font-bold text-amber-900">Tips & Rekomendasi Lapangan</h4>
-                    <p className="text-sm text-amber-900/90 leading-relaxed">{activeTcode.tips}</p>
+                    <h4 className="text-xs font-bold text-amber-950">Tips & Rekomendasi Lapangan</h4>
+                    <p className="text-sm text-amber-950 leading-relaxed whitespace-pre-line">{activeTcode.tips}</p>
                   </div>
                 </div>
               )}
@@ -2056,39 +2111,21 @@ export default function SAPTransactionGuideView() {
     <div ref={rootRef} className="relative bg-[#f8fafc] text-slate-800 min-h-screen overflow-clip font-sans">
       
       {/* ─────────────────────────────────────────────────────────────
-          DECORATIVE AMBIENT ATMOSPHERE
+          1. HEADER BANNER (Light Corporate Style per DESIGN.md)
       ───────────────────────────────────────────────────────────── */}
-      <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden select-none">
-        <div className="absolute -top-40 right-[-5%] w-[700px] h-[700px] rounded-full bg-emerald-100/40 blur-[140px]" />
-        <div className="absolute top-[25%] -left-32 w-[750px] h-[750px] rounded-full bg-teal-100/30 blur-[150px]" />
-        <div className="absolute top-[55%] right-[5%] w-[800px] h-[800px] rounded-full bg-emerald-50/50 blur-[140px]" />
-        <div className="absolute -bottom-32 left-[15%] w-[650px] h-[650px] rounded-full bg-slate-100/60 blur-[120px]" />
-      </div>
-
-      {/* ─────────────────────────────────────────────────────────────
-          1. HEADER BANNER (Light Modern Corporate Theme)
-      ───────────────────────────────────────────────────────────── */}
-      <div className={`bg-gradient-to-r from-emerald-50/90 via-teal-50/70 to-white/90 backdrop-blur-xs p-6 md:p-8 border-b border-emerald-100/80 relative ${heroSearchOpen ? 'z-50' : 'z-10'}`}>
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute right-0 top-0 w-96 h-96 bg-emerald-200/20 rounded-full blur-3xl -mr-20 -mt-20" />
-        </div>
+      <div className={`bg-white p-6 md:p-8 border-b border-slate-200 relative ${heroSearchOpen ? 'z-50' : 'z-10'}`}>
         <div className={`relative z-10 ${isLocalDev ? 'max-w-[1720px]' : 'max-w-[1520px]'} mx-auto flex flex-col md:flex-row md:items-center justify-between gap-6`}>
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <span className="p-2.5 rounded-xl bg-emerald-600 text-white shadow-md shadow-emerald-600/20">
+              <span className="p-2.5 rounded-xl bg-emerald-800 text-white shrink-0">
                 <BookOpen size={24} aria-hidden="true" />
               </span>
-              <div>
-                <span className="text-xs font-bold text-emerald-800 bg-emerald-100/90 px-3 py-1 rounded-full border border-emerald-200">
-                  Dokumentasi Resmi PTPN IV Regional 5
-                </span>
-                <h1 className="text-xl md:text-3xl font-black text-slate-900 tracking-tight mt-1">
-                  Pusat Panduan & SOP SAP Plant Maintenance (PM)
-                </h1>
-              </div>
+              <h1 className="text-xl md:text-3xl font-black text-slate-900 tracking-tight">
+                Pusat Panduan & SOP SAP Plant Maintenance (PM)
+              </h1>
             </div>
-            <p className="text-xs md:text-sm text-slate-600 max-w-xl leading-relaxed">
-              Panduan interaktif 18 modul SAP PM standar PTPN IV, dilengkapi tangkapan layar asli SAP GUI dan solusi lapangan.
+            <p className="text-xs md:text-sm text-slate-700 max-w-2xl leading-relaxed">
+              Dokumentasi resmi PTPN IV Regional 5 untuk 18 modul SAP PM, dilengkapi tangkapan layar asli SAP GUI dan solusi lapangan.
             </p>
           </div>
 
@@ -2119,7 +2156,7 @@ export default function SAPTransactionGuideView() {
                 aria-expanded={heroSearchOpen && normalizedHeroQuery.length > 0}
                 aria-controls="hero-quick-search-results"
                 placeholder="Cari T-Code, Error, Modul... (Ctrl+K)"
-                className="w-full min-h-[42px] bg-white border border-slate-400 focus:border-emerald-700 rounded-xl pl-10 pr-10 py-2.5 text-xs font-medium text-slate-900 placeholder:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-emerald-700 transition-all shadow-xs"
+                className="w-full min-h-[44px] bg-white border border-slate-400 focus:border-emerald-700 rounded-xl pl-10 pr-11 py-2.5 text-xs font-medium text-slate-900 placeholder:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-emerald-700 transition-colors"
               />
               {searchQuery && (
                 <button
@@ -2130,7 +2167,7 @@ export default function SAPTransactionGuideView() {
                     heroSearchInputRef.current?.focus();
                   }}
                   aria-label="Hapus pencarian cepat"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-emerald-700"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-8 sm:w-8 cursor-pointer items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-emerald-700"
                 >
                   <X size={14} aria-hidden="true" />
                 </button>
@@ -2143,7 +2180,7 @@ export default function SAPTransactionGuideView() {
                 role="region"
                 aria-label="Hasil pencarian cepat SOP SAP PM"
                 onKeyDown={handleHeroResultsKeyDown}
-                className="absolute left-0 right-0 top-full mt-2 z-50 rounded-2xl border border-slate-300 bg-white p-2 shadow-2xl"
+                className="absolute left-0 right-0 top-full mt-2 z-50 rounded-2xl border border-slate-300 bg-white p-2 shadow-xl"
               >
                 <div className="flex items-center justify-between border-b border-slate-200 px-2.5 py-1.5 mb-1.5">
                   <span className="text-[11px] font-bold text-slate-700">
@@ -2160,7 +2197,7 @@ export default function SAPTransactionGuideView() {
                       Tidak ada modul atau T-Code yang cocok
                     </p>
                     <p className="text-[11px] text-slate-600">
-                      Coba kata kunci seperti IW32, Cancel TECO, DOCX, atau Logbook.
+                      Coba kata kunci seperti IW32, Investasi (PM04), Cancel TECO, atau Logbook.
                     </p>
                   </div>
                 ) : (
@@ -2171,7 +2208,7 @@ export default function SAPTransactionGuideView() {
                         type="button"
                         data-hero-search-item="true"
                         onClick={() => handleSelectQuickSearchItem(item)}
-                        className="w-full cursor-pointer rounded-xl border border-transparent px-2.5 py-2 text-left transition-colors hover:border-emerald-600 hover:bg-emerald-50 active:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-emerald-700 flex items-start gap-2.5"
+                        className="w-full min-h-[44px] cursor-pointer rounded-xl border border-transparent px-2.5 py-2 text-left transition-colors hover:border-emerald-600 hover:bg-emerald-50 active:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-emerald-700 flex items-start gap-2.5"
                       >
                         <span
                           className={`mt-0.5 inline-flex min-w-[4.25rem] shrink-0 items-center justify-center rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold ${
@@ -2201,7 +2238,7 @@ export default function SAPTransactionGuideView() {
 
             <div className="flex items-center justify-between text-[11px] text-slate-700 mt-2 px-1 gap-2">
               <span className="flex flex-wrap items-center gap-1">
-                <span>💡 Coba:</span>
+                <span className="font-semibold text-slate-700">Coba:</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -2222,11 +2259,12 @@ export default function SAPTransactionGuideView() {
                     setSearchQuery('');
                     setHeroSearchOpen(false);
                     setSelectedCatalogEntry(null);
-                    setActiveTab('troubleshoot');
+                    setActiveTab('pilar3');
+                    setSelectedTcodeKey('pm04');
                   }}
                   className="cursor-pointer font-semibold text-emerald-800 hover:underline focus-visible:outline-2 focus-visible:outline-emerald-700 rounded px-0.5"
                 >
-                  Cancel TECO
+                  PM04
                 </button>
                 <span>,</span>
                 <button
@@ -2235,15 +2273,15 @@ export default function SAPTransactionGuideView() {
                     setSearchQuery('');
                     setHeroSearchOpen(false);
                     setSelectedCatalogEntry(null);
-                    setActiveTab('pilar3');
-                    setSelectedTcodeKey('zesthlc003pa');
+                    setActiveTab('troubleshoot');
+                    scrollToTroubleshootTopic('ts-cancel-teco', getPreferredScrollBehavior());
                   }}
                   className="cursor-pointer font-semibold text-emerald-800 hover:underline focus-visible:outline-2 focus-visible:outline-emerald-700 rounded px-0.5"
                 >
-                  Logbook
+                  Cancel TECO
                 </button>
               </span>
-              <span className="shrink-0 text-slate-700 font-bold bg-white px-2 py-0.5 rounded border border-slate-300">18 Modul</span>
+              <span className="shrink-0 text-slate-800 font-bold bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-300">18 Modul</span>
             </div>
           </div>
         </div>
@@ -2253,29 +2291,50 @@ export default function SAPTransactionGuideView() {
           2. NAVBAR SOP PM REGIONAL 5 (Light Enterprise Clean Style)
       ───────────────────────────────────────────────────────────── */}
       <div className="bg-white border-b border-slate-200 text-slate-800 relative md:sticky md:top-0 z-40 shadow-xs">
-        <div className={`${isLocalDev ? 'max-w-[1720px]' : 'max-w-[1520px]'} mx-auto px-2.5 sm:px-4 xl:px-2.5 2xl:px-4 flex flex-wrap xl:flex-nowrap items-center justify-between gap-x-1 2xl:gap-x-2 gap-y-2 min-h-14 py-2 xl:py-0 xl:min-h-16 relative`}>
+        <div className={`${isLocalDev ? 'max-w-[1720px]' : 'max-w-[1520px]'} mx-auto px-2.5 sm:px-4 xl:px-2.5 2xl:px-4 flex flex-wrap xl:flex-nowrap items-center justify-between gap-x-2 gap-y-2 min-h-14 py-2 xl:py-0 xl:min-h-16 relative`}>
           
           {/* Left Brand / Section Indicator */}
           <div className="order-1 flex items-center gap-2 shrink-0 mr-0 2xl:mr-2">
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center shadow-xs">
-              <BookOpen size={16} className="text-emerald-700" />
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center">
+              <BookOpen size={16} aria-hidden="true" className="text-emerald-800" />
             </div>
             <div>
               <div className="flex items-center gap-1.5 leading-none">
                 <span className="font-bold text-xs tracking-wide text-slate-900">SOP PM</span>
-                <span className="text-xs font-mono font-bold text-emerald-800 bg-emerald-100/80 px-1.5 py-0.5 rounded border border-emerald-200">REG 5</span>
+                <span className="text-xs font-mono font-bold text-emerald-900 bg-emerald-100 px-1.5 py-0.5 rounded-md border border-emerald-300">REG 5</span>
               </div>
               <span className="text-xs text-slate-600 leading-tight block mt-0.5">Navigasi Terpadu</span>
             </div>
           </div>
 
+          {/* Mobile Menu Toggle */}
+          <div className="order-2 xl:order-3 flex items-center gap-2 shrink-0 ml-auto pl-0 2xl:pl-2">
+            <div className="hidden sm:flex items-center gap-1 2xl:gap-2 px-1.5 2xl:px-3 py-1.5 text-xs text-slate-700 font-medium whitespace-nowrap">
+              <span className="w-2 h-2 rounded-full bg-emerald-700" aria-hidden="true"></span>
+              <span className="text-slate-600">Modul:</span>
+              <span className="text-slate-900 font-mono font-bold">{activeTcode.tcode}</span>
+              <span className="text-slate-600 font-mono">M{activeTcode.moduleNo}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((o) => !o)}
+              aria-expanded={mobileNavOpen}
+              aria-controls="sap-guide-nav"
+              className="md:hidden min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 hover:bg-slate-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700"
+            >
+              {mobileNavOpen ? <X size={16} aria-hidden="true" /> : <Menu size={16} aria-hidden="true" />}
+              <span>Menu</span>
+            </button>
+          </div>
+
           {/* Center: Dropdown Navigation Pills */}
           <nav
+            id="sap-guide-nav"
             aria-label="Navigasi SOP SAP Plant Maintenance"
-            className="order-3 xl:order-2 w-full xl:w-auto flex flex-wrap items-center gap-2 xl:gap-0.5 2xl:gap-1.5 py-1 flex-1 min-w-0 relative overflow-visible"
+            className={`order-3 xl:order-2 w-full xl:w-auto ${mobileNavOpen ? 'flex' : 'hidden md:flex'} flex-col md:flex-row md:flex-wrap items-stretch md:items-center gap-1.5 xl:gap-0.5 2xl:gap-1.5 py-2 md:py-1 flex-1 min-w-0 relative overflow-visible`}
           >
             {activeDropdown && (
-              <div className="fixed inset-0 z-40 bg-transparent" onClick={() => setActiveDropdown(null)} />
+              <div className="hidden md:block fixed inset-0 z-40 bg-transparent" onClick={() => setActiveDropdown(null)} />
             )}
 
             {/* 1. PETA ALUR KERJA */}
@@ -2286,32 +2345,34 @@ export default function SAPTransactionGuideView() {
                   setHeroSearchOpen(false);
                   setActiveDropdown(activeDropdown === 'flow' ? null : 'flow');
                 }}
-                className={`group inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 2xl:gap-1.5 rounded-lg px-2 2xl:px-3 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                aria-expanded={activeDropdown === 'flow'}
+                className={`group w-full md:w-auto justify-between md:justify-start inline-flex min-h-[44px] md:min-h-[36px] shrink-0 cursor-pointer items-center gap-1 2xl:gap-1.5 rounded-lg px-2.5 2xl:px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-emerald-700 ${
                   activeTab === 'flow' || activeDropdown === 'flow'
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-xs font-bold'
+                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 font-bold'
                     : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
                 <span>Peta Alur Kerja</span>
-                {activeDropdown === 'flow' ? <ChevronUp size={13} aria-hidden="true" className="text-emerald-700" /> : <ChevronDown size={13} aria-hidden="true" className="text-slate-600 group-hover:text-slate-900" />}
+                {activeDropdown === 'flow' ? <ChevronUp size={13} aria-hidden="true" className="text-emerald-800" /> : <ChevronDown size={13} aria-hidden="true" className="text-slate-600 group-hover:text-slate-900" />}
               </button>
               {activeDropdown === 'flow' && (
-                <div className="absolute top-full left-0 mt-2 z-50 bg-white border border-slate-200 rounded-2xl p-2 shadow-2xl min-w-[270px] flex flex-col gap-1">
+                <div className="static md:absolute md:top-full md:left-0 mt-1.5 md:mt-2 z-50 bg-white border border-slate-200 rounded-2xl p-2 shadow-sm md:shadow-xl w-full md:w-auto md:min-w-[280px] flex flex-col gap-1">
                   <div className="px-3 py-1.5 text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider border-b border-slate-100 mb-1">
                     Pilih Alur Kerja:
                   </div>
                   {[
-                    { label: '⚡ Corrective Maintenance (PM01)', key: 'corrective', desc: 'Breakdown & Perbaikan Mesin' },
-                    { label: '📅 Preventive Maintenance (PM02)', key: 'preventive', desc: 'Perawatan Berkala Siklus HM' },
-                    { label: '🚛 Logbook Traksi Regional 5', key: 'logbook', desc: 'Rekap Jam Jalan Kendaraan' }
+                    { label: 'Corrective Maintenance (PM01)', key: 'corrective', desc: 'Breakdown & Perbaikan Mesin' },
+                    { label: 'Preventive Maintenance (PM02)', key: 'preventive', desc: 'Perawatan Berkala Siklus HM' },
+                    { label: 'Investasi (PM04)', key: 'investment', desc: 'Work Order Investasi Capex, WBS & Solusi Error Budget' },
+                    { label: 'Logbook Traksi Regional 5', key: 'logbook', desc: 'Rekap Jam Jalan Kendaraan' }
                   ].map(item => (
                     <button
                       key={item.key}
                       type="button"
                       onClick={() => handleDropdownSelect('flow', null, item.key)}
-                      className={`px-3 py-2 rounded-xl text-xs font-medium text-left transition-colors cursor-pointer flex flex-col focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                      className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium text-left transition-colors cursor-pointer flex flex-col focus-visible:outline-2 focus-visible:outline-emerald-700 ${
                         activeTab === 'flow' && activeWorkflow === item.key
-                          ? 'bg-emerald-50 text-emerald-800 font-bold border border-emerald-200'
+                          ? 'bg-emerald-50 text-emerald-900 font-bold border border-emerald-300'
                           : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50'
                       }`}
                     >
@@ -2331,17 +2392,18 @@ export default function SAPTransactionGuideView() {
                   setHeroSearchOpen(false);
                   setActiveDropdown(activeDropdown === 'pilar1' ? null : 'pilar1');
                 }}
-                className={`group inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 2xl:gap-1.5 rounded-lg px-2 2xl:px-3 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                aria-expanded={activeDropdown === 'pilar1'}
+                className={`group w-full md:w-auto justify-between md:justify-start inline-flex min-h-[44px] md:min-h-[36px] shrink-0 cursor-pointer items-center gap-1 2xl:gap-1.5 rounded-lg px-2.5 2xl:px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-emerald-700 ${
                   activeTab === 'pilar1' || activeDropdown === 'pilar1'
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-xs font-bold'
+                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 font-bold'
                     : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
                 <span>Pilar 1: Master Data</span>
-                {activeDropdown === 'pilar1' ? <ChevronUp size={13} aria-hidden="true" className="text-emerald-700" /> : <ChevronDown size={13} aria-hidden="true" className="text-slate-600 group-hover:text-slate-900" />}
+                {activeDropdown === 'pilar1' ? <ChevronUp size={13} aria-hidden="true" className="text-emerald-800" /> : <ChevronDown size={13} aria-hidden="true" className="text-slate-600 group-hover:text-slate-900" />}
               </button>
               {activeDropdown === 'pilar1' && (
-                <div className="absolute top-full left-0 mt-2 z-50 bg-white border border-slate-200 rounded-2xl p-2 shadow-2xl min-w-[290px] max-h-[360px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-300 flex flex-col gap-1">
+                <div className="static md:absolute md:top-full md:left-0 mt-1.5 md:mt-2 z-50 bg-white border border-slate-200 rounded-2xl p-2 shadow-sm md:shadow-xl w-full md:w-auto md:min-w-[290px] max-h-[360px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-300 flex flex-col gap-1">
                   <div className="px-3 py-1.5 text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider border-b border-slate-100 mb-1">
                     Modul 01 - 08 (Master Data):
                   </div>
@@ -2352,9 +2414,9 @@ export default function SAPTransactionGuideView() {
                         key={k}
                         type="button"
                         onClick={() => handleDropdownSelect('pilar1', k)}
-                        className={`px-3 py-2 rounded-xl text-xs font-medium text-left transition-colors cursor-pointer flex items-center justify-between focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                        className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium text-left transition-colors cursor-pointer flex items-center justify-between focus-visible:outline-2 focus-visible:outline-emerald-700 ${
                           activeTab === 'pilar1' && selectedTcodeKey === k
-                            ? 'bg-emerald-50 text-emerald-800 font-bold border border-emerald-200'
+                            ? 'bg-emerald-50 text-emerald-900 font-bold border border-emerald-300'
                             : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50'
                         }`}
                       >
@@ -2362,7 +2424,7 @@ export default function SAPTransactionGuideView() {
                           <span className="font-mono font-bold mr-1.5 text-slate-900">{d.tcode}</span>
                           <span className="text-[11px] text-slate-600 truncate">{d.title.split('(')[0]}</span>
                         </div>
-                        <span className="text-[10px] font-mono font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded shrink-0 ml-2 border border-slate-200/80">M{d.moduleNo}</span>
+                        <span className="text-[10px] font-mono font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded-md shrink-0 ml-2 border border-slate-200">M{d.moduleNo}</span>
                       </button>
                     ))}
                 </div>
@@ -2377,17 +2439,18 @@ export default function SAPTransactionGuideView() {
                   setHeroSearchOpen(false);
                   setActiveDropdown(activeDropdown === 'pilar2' ? null : 'pilar2');
                 }}
-                className={`group inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 2xl:gap-1.5 rounded-lg px-2 2xl:px-3 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                aria-expanded={activeDropdown === 'pilar2'}
+                className={`group w-full md:w-auto justify-between md:justify-start inline-flex min-h-[44px] md:min-h-[36px] shrink-0 cursor-pointer items-center gap-1 2xl:gap-1.5 rounded-lg px-2.5 2xl:px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-emerald-700 ${
                   activeTab === 'pilar2' || activeDropdown === 'pilar2'
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-xs font-bold'
+                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 font-bold'
                     : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
                 <span>Pilar 2: Planning</span>
-                {activeDropdown === 'pilar2' ? <ChevronUp size={13} aria-hidden="true" className="text-emerald-700" /> : <ChevronDown size={13} aria-hidden="true" className="text-slate-600 group-hover:text-slate-900" />}
+                {activeDropdown === 'pilar2' ? <ChevronUp size={13} aria-hidden="true" className="text-emerald-800" /> : <ChevronDown size={13} aria-hidden="true" className="text-slate-600 group-hover:text-slate-900" />}
               </button>
               {activeDropdown === 'pilar2' && (
-                <div className="absolute top-full left-0 mt-2 z-50 bg-white border border-slate-200 rounded-2xl p-2 shadow-2xl min-w-[290px] flex flex-col gap-1">
+                <div className="static md:absolute md:top-full md:left-0 mt-1.5 md:mt-2 z-50 bg-white border border-slate-200 rounded-2xl p-2 shadow-sm md:shadow-xl w-full md:w-auto md:min-w-[290px] flex flex-col gap-1">
                   <div className="px-3 py-1.5 text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider border-b border-slate-100 mb-1">
                     Modul 09 - 11 (Planning & Preventif):
                   </div>
@@ -2398,9 +2461,9 @@ export default function SAPTransactionGuideView() {
                         key={k}
                         type="button"
                         onClick={() => handleDropdownSelect('pilar2', k)}
-                        className={`px-3 py-2 rounded-xl text-xs font-medium text-left transition-colors cursor-pointer flex items-center justify-between focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                        className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium text-left transition-colors cursor-pointer flex items-center justify-between focus-visible:outline-2 focus-visible:outline-emerald-700 ${
                           activeTab === 'pilar2' && selectedTcodeKey === k
-                            ? 'bg-emerald-50 text-emerald-800 font-bold border border-emerald-200'
+                            ? 'bg-emerald-50 text-emerald-900 font-bold border border-emerald-300'
                             : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50'
                         }`}
                       >
@@ -2408,7 +2471,7 @@ export default function SAPTransactionGuideView() {
                           <span className="font-mono font-bold mr-1.5 text-slate-900">{d.tcode}</span>
                           <span className="text-[11px] text-slate-600 truncate">{d.title.split('(')[0]}</span>
                         </div>
-                        <span className="text-[10px] font-mono font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded shrink-0 ml-2 border border-slate-200/80">M{d.moduleNo}</span>
+                        <span className="text-[10px] font-mono font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded-md shrink-0 ml-2 border border-slate-200">M{d.moduleNo}</span>
                       </button>
                     ))}
                 </div>
@@ -2423,17 +2486,18 @@ export default function SAPTransactionGuideView() {
                   setHeroSearchOpen(false);
                   setActiveDropdown(activeDropdown === 'pilar3' ? null : 'pilar3');
                 }}
-                className={`group inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 2xl:gap-1.5 rounded-lg px-2 2xl:px-3 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                aria-expanded={activeDropdown === 'pilar3'}
+                className={`group w-full md:w-auto justify-between md:justify-start inline-flex min-h-[44px] md:min-h-[36px] shrink-0 cursor-pointer items-center gap-1 2xl:gap-1.5 rounded-lg px-2.5 2xl:px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-emerald-700 ${
                   activeTab === 'pilar3' || activeDropdown === 'pilar3'
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-xs font-bold'
+                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 font-bold'
                     : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
                 <span>Pilar 3: Bisnis Proses</span>
-                {activeDropdown === 'pilar3' ? <ChevronUp size={13} aria-hidden="true" className="text-emerald-700" /> : <ChevronDown size={13} aria-hidden="true" className="text-slate-600 group-hover:text-slate-900" />}
+                {activeDropdown === 'pilar3' ? <ChevronUp size={13} aria-hidden="true" className="text-emerald-800" /> : <ChevronDown size={13} aria-hidden="true" className="text-slate-600 group-hover:text-slate-900" />}
               </button>
               {activeDropdown === 'pilar3' && (
-                <div className="absolute top-full left-0 mt-2 z-50 bg-white border border-slate-200 rounded-2xl p-2 shadow-2xl min-w-[320px] max-h-[380px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-300 flex flex-col gap-1">
+                <div className="static md:absolute md:top-full md:left-0 mt-1.5 md:mt-2 z-50 bg-white border border-slate-200 rounded-2xl p-2 shadow-sm md:shadow-xl w-full md:w-auto md:min-w-[320px] max-h-[380px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-300 flex flex-col gap-1">
                   <div className="px-3 py-1.5 text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider border-b border-slate-100 mb-1">
                     Modul 12 - 18 (Bisnis Proses & Eksekusi):
                   </div>
@@ -2444,9 +2508,9 @@ export default function SAPTransactionGuideView() {
                         key={k}
                         type="button"
                         onClick={() => handleDropdownSelect('pilar3', k)}
-                        className={`px-3 py-2 rounded-xl text-xs font-medium text-left transition-colors cursor-pointer flex items-center justify-between focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                        className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium text-left transition-colors cursor-pointer flex items-center justify-between focus-visible:outline-2 focus-visible:outline-emerald-700 ${
                           activeTab === 'pilar3' && selectedTcodeKey === k
-                            ? 'bg-emerald-50 text-emerald-800 font-bold border border-emerald-200'
+                            ? 'bg-emerald-50 text-emerald-900 font-bold border border-emerald-300'
                             : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50'
                         }`}
                       >
@@ -2454,7 +2518,7 @@ export default function SAPTransactionGuideView() {
                           <span className="font-mono font-bold mr-1.5 text-slate-900">{d.tcode}</span>
                           <span className="text-[11px] text-slate-600 truncate">{d.title.split('(')[0]}</span>
                         </div>
-                        <span className="text-[10px] font-mono font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded shrink-0 ml-2 border border-slate-200/80">M{d.moduleNo}</span>
+                        <span className="text-[10px] font-mono font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded-md shrink-0 ml-2 border border-slate-200">M{d.moduleNo}</span>
                       </button>
                     ))}
                 </div>
@@ -2469,34 +2533,30 @@ export default function SAPTransactionGuideView() {
                   setHeroSearchOpen(false);
                   setActiveDropdown(activeDropdown === 'troubleshoot' ? null : 'troubleshoot');
                 }}
-                className={`group inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 2xl:gap-1.5 rounded-lg px-2 2xl:px-3 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                aria-expanded={activeDropdown === 'troubleshoot'}
+                className={`group w-full md:w-auto justify-between md:justify-start inline-flex min-h-[44px] md:min-h-[36px] shrink-0 cursor-pointer items-center gap-1 2xl:gap-1.5 rounded-lg px-2.5 2xl:px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-emerald-700 ${
                   activeTab === 'troubleshoot' || activeDropdown === 'troubleshoot'
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-xs font-bold'
+                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 font-bold'
                     : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
                 <span>Troubleshooting</span>
-                {activeDropdown === 'troubleshoot' ? <ChevronUp size={13} aria-hidden="true" className="text-emerald-700" /> : <ChevronDown size={13} aria-hidden="true" className="text-slate-600 group-hover:text-slate-900" />}
+                {activeDropdown === 'troubleshoot' ? <ChevronUp size={13} aria-hidden="true" className="text-emerald-800" /> : <ChevronDown size={13} aria-hidden="true" className="text-slate-600 group-hover:text-slate-900" />}
               </button>
               {activeDropdown === 'troubleshoot' && (
-                <div className="absolute top-full left-0 mt-2 z-50 bg-white border border-slate-200 rounded-2xl p-2 shadow-2xl min-w-[280px] flex flex-col gap-1">
+                <div className="static md:absolute md:top-full md:left-0 mt-1.5 md:mt-2 z-50 bg-white border border-slate-200 rounded-2xl p-2 shadow-sm md:shadow-xl w-full md:w-auto md:min-w-[300px] flex flex-col gap-1">
                   <div className="px-3 py-1.5 text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider border-b border-slate-100 mb-1">
                     Klinik Solusi Masalah:
                   </div>
-                  {[
-                    { label: 'Cancel TECO Order (IW32)', desc: 'Membatalkan status TECO yang keliru' },
-                    { label: 'Koreksi Reservasi MM', desc: 'Penyesuaian suku cadang gudang' },
-                    { label: 'Selisih Jam Kerja Real vs Plan', desc: 'Koreksi input HM & mekanik IW41' },
-                    { label: 'Error Settlement Biaya', desc: 'Validasi cost center sebelum closing' }
-                  ].map((item, idx) => (
+                  {TROUBLESHOOT_TOPICS.map((topic) => (
                     <button
-                      key={idx}
+                      key={topic.id}
                       type="button"
-                      onClick={() => handleDropdownSelect('troubleshoot')}
-                      className="px-3 py-2 rounded-xl text-xs font-medium text-left transition-colors cursor-pointer flex flex-col text-slate-700 hover:text-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-emerald-700"
+                      onClick={() => handleDropdownSelect('troubleshoot', null, null, topic.id)}
+                      className="min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium text-left transition-colors cursor-pointer flex flex-col text-slate-700 hover:text-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-emerald-700"
                     >
-                      <span className="font-semibold text-emerald-800">{item.label}</span>
-                      <span className="text-[11px] text-slate-600 mt-0.5">{item.desc}</span>
+                      <span className="font-semibold text-emerald-900">{topic.title}</span>
+                      <span className="text-[11px] text-slate-600 mt-0.5">{topic.badge} · {topic.subtitle}</span>
                     </button>
                   ))}
                 </div>
@@ -2511,23 +2571,24 @@ export default function SAPTransactionGuideView() {
                   setHeroSearchOpen(false);
                   setActiveDropdown(activeDropdown === 'catalog' ? null : 'catalog');
                 }}
-                className={`group inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 2xl:gap-1.5 rounded-lg px-2 2xl:px-3 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                aria-expanded={activeDropdown === 'catalog'}
+                className={`group w-full md:w-auto justify-between md:justify-start inline-flex min-h-[44px] md:min-h-[36px] shrink-0 cursor-pointer items-center gap-1 2xl:gap-1.5 rounded-lg px-2.5 2xl:px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-emerald-700 ${
                   activeTab === 'catalog' || activeDropdown === 'catalog'
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-xs font-bold'
+                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 font-bold'
                     : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
                 <span>Katalog SOP</span>
-                {activeDropdown === 'catalog' ? <ChevronUp size={13} aria-hidden="true" className="text-emerald-700" /> : <ChevronDown size={13} aria-hidden="true" className="text-slate-600 group-hover:text-slate-900" />}
+                {activeDropdown === 'catalog' ? <ChevronUp size={13} aria-hidden="true" className="text-emerald-800" /> : <ChevronDown size={13} aria-hidden="true" className="text-slate-600 group-hover:text-slate-900" />}
               </button>
               {activeDropdown === 'catalog' && (
-                <div className="absolute top-full left-0 mt-2 z-50 bg-white border border-slate-200 rounded-2xl p-2 shadow-2xl min-w-[260px] flex flex-col gap-1">
+                <div className="static md:absolute md:top-full md:left-0 mt-1.5 md:mt-2 z-50 bg-white border border-slate-200 rounded-2xl p-2 shadow-sm md:shadow-xl w-full md:w-auto md:min-w-[260px] flex flex-col gap-1">
                   <button
                     type="button"
                     onClick={() => handleDropdownSelect('catalog')}
-                    className="px-3 py-2 rounded-xl text-xs font-medium text-left transition-colors cursor-pointer flex flex-col text-slate-700 hover:text-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-emerald-700"
+                    className="min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium text-left transition-colors cursor-pointer flex flex-col text-slate-700 hover:text-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-emerald-700"
                   >
-                    <span className="font-bold text-emerald-800">Matriks 18 Modul Resmi</span>
+                    <span className="font-bold text-emerald-900">Matriks 18 Modul Resmi</span>
                     <span className="text-[11px] text-slate-600 mt-0.5">Lihat matriks SOP & relasi bisnis proses</span>
                   </button>
                 </div>
@@ -2546,16 +2607,6 @@ export default function SAPTransactionGuideView() {
               onSelect={handleSelectTcodeCatalogItem}
             />
           </nav>
-
-          {/* Right Side Status Badges */}
-          <div className="order-2 xl:order-3 flex items-center gap-2 shrink-0 ml-auto pl-0 2xl:pl-2">
-            <div className="hidden sm:flex items-center gap-1 2xl:gap-2 px-1.5 2xl:px-3 py-1.5 text-xs text-slate-700 font-medium whitespace-nowrap">
-              <span className="w-2 h-2 rounded-full bg-emerald-600" aria-hidden="true"></span>
-              <span className="text-slate-600">Modul:</span>
-              <span className="text-slate-900 font-mono font-bold">{activeTcode.tcode}</span>
-              <span className="text-slate-600 font-mono">M{activeTcode.moduleNo}</span>
-            </div>
-          </div>
 
         </div>
       </div>
@@ -2655,33 +2706,46 @@ export default function SAPTransactionGuideView() {
                 <h2 className="text-xl font-bold text-slate-900">Peta Alur Kerja Proses SAP Plant Maintenance</h2>
                 <p className="text-xs text-slate-600 mt-1">Pilih jenis alur pemeliharaan untuk melihat urutan dokumen transaksi dari awal hingga selesai.</p>
               </div>
-              <div className="flex items-center gap-2 bg-white p-1.5 rounded-xl border border-slate-200 shadow-xs">
+              <div className="flex flex-wrap items-center gap-2 bg-white p-1.5 rounded-xl border border-slate-200 shadow-xs">
                 <button
                   type="button"
                   onClick={() => { setActiveWorkflow('corrective'); setSelectedFlowStep(1); }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700 ${
-                    activeWorkflow === 'corrective' ? 'bg-emerald-700 text-white shadow-sm' : 'bg-transparent text-emerald-950 hover:bg-emerald-50'
+                  className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                    activeWorkflow === 'corrective' ? 'bg-emerald-800 text-white' : 'bg-transparent text-emerald-950 hover:bg-emerald-50'
                   }`}
                 >
-                  ⚡ Corrective (PM01)
+                  <AlertCircle size={13} aria-hidden="true" />
+                  <span>Corrective (PM01)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => { setActiveWorkflow('preventive'); setSelectedFlowStep(1); }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700 ${
-                    activeWorkflow === 'preventive' ? 'bg-emerald-700 text-white shadow-sm' : 'bg-transparent text-emerald-950 hover:bg-emerald-50'
+                  className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                    activeWorkflow === 'preventive' ? 'bg-emerald-800 text-white' : 'bg-transparent text-emerald-950 hover:bg-emerald-50'
                   }`}
                 >
-                  📅 Preventive (PM02)
+                  <Calendar size={13} aria-hidden="true" />
+                  <span>Preventive (PM02)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setActiveWorkflow('investment'); setSelectedFlowStep(1); }}
+                  className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                    activeWorkflow === 'investment' ? 'bg-emerald-800 text-white' : 'bg-transparent text-emerald-950 hover:bg-emerald-50'
+                  }`}
+                >
+                  <Briefcase size={13} aria-hidden="true" />
+                  <span>Investasi (PM04)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => { setActiveWorkflow('logbook'); setSelectedFlowStep(1); }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700 ${
-                    activeWorkflow === 'logbook' ? 'bg-emerald-700 text-white shadow-sm' : 'bg-transparent text-emerald-950 hover:bg-emerald-50'
+                  className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                    activeWorkflow === 'logbook' ? 'bg-emerald-800 text-white' : 'bg-transparent text-emerald-950 hover:bg-emerald-50'
                   }`}
                 >
-                  🚛 Logbook Traksi
+                  <FileSpreadsheet size={13} aria-hidden="true" />
+                  <span>Logbook Traksi</span>
                 </button>
               </div>
             </div>
@@ -2714,34 +2778,34 @@ export default function SAPTransactionGuideView() {
 
         {activeTab === 'troubleshoot' && (
           <div className="space-y-8 animate-in fade-in-50 duration-200">
-            <div className="bg-gradient-to-r from-amber-50 to-orange-50/50 border border-amber-200 p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+            <div className="bg-white border border-amber-300 p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
               <div>
-                <span className="bg-amber-100 text-amber-800 text-[11px] font-bold px-3 py-1 rounded-full border border-amber-200 uppercase tracking-wider">
+                <p className="text-[11px] font-mono font-bold text-amber-900 uppercase tracking-wider">
                   Troubleshooting & Kasus Lapangan
-                </span>
-                <h2 className="text-xl font-bold text-slate-900 mt-2">Klinik Penanganan Masalah & Solusi Nyata SAP PM</h2>
+                </p>
+                <h2 className="text-xl font-bold text-slate-900 mt-1">Klinik Penanganan Masalah & Solusi Nyata SAP PM</h2>
                 <p className="text-xs text-slate-600 mt-1">Lengkap dengan gambar screenshot langkah demi langkah sesuai dokumen resmi.</p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-amber-800 font-bold bg-white px-3 py-1.5 rounded-xl border border-amber-200 shadow-2xs">
-                  5 Kasus Siap Solusi
+                <span className="text-xs text-amber-900 font-bold bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-300">
+                  6 Kasus Siap Solusi
                 </span>
               </div>
             </div>
 
             {/* KASUS 1: CARA CANCEL TECO DENGAN GAMBAR ASLI */}
-            <div className="p-6 bg-white rounded-2xl border border-slate-200 space-y-5 shadow-xs">
+            <div id="ts-cancel-teco" className="scroll-mt-24 p-6 bg-white rounded-2xl border border-slate-200 space-y-5 shadow-xs">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <span className="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 border border-rose-200 flex items-center justify-center font-bold text-sm">
+                  <span className="w-8 h-8 rounded-lg bg-rose-50 text-rose-800 border border-rose-300 flex items-center justify-center font-bold text-sm">
                     1
                   </span>
                   <div>
                     <h3 className="text-sm font-bold text-slate-900">Cara Membatalkan Status TECO (Cancel Technical Completion)</h3>
-                    <p className="text-xs text-slate-500">Kasus: Work Order sudah terlanjur di-TECO padahal masih ada suku cadang susulan atau salah jam kerja mekanik.</p>
+                    <p className="text-xs text-slate-600">Kasus: Work Order sudah terlanjur di-TECO padahal masih ada suku cadang susulan atau salah jam kerja mekanik.</p>
                   </div>
                 </div>
-                <span className="font-mono text-xs font-bold text-emerald-800 bg-emerald-100 px-3 py-1 rounded-lg border border-emerald-200">
+                <span className="font-mono text-xs font-bold text-emerald-900 bg-emerald-50 px-3 py-1 rounded-lg border border-emerald-300">
                   T-Code: IW32
                 </span>
               </div>
@@ -2788,26 +2852,26 @@ export default function SAPTransactionGuideView() {
             </div>
 
             {/* KASUS 2: ATURAN STANDAR RECUTOVER KODE UNIT PTPN */}
-            <div className="p-6 bg-white rounded-2xl border border-slate-200 space-y-4 shadow-xs">
+            <div id="ts-recutover" className="scroll-mt-24 p-6 bg-white rounded-2xl border border-slate-200 space-y-4 shadow-xs">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <span className="w-8 h-8 rounded-xl bg-cyan-100 text-cyan-800 border border-cyan-200 flex items-center justify-center font-bold text-sm">
+                  <span className="w-8 h-8 rounded-lg bg-slate-100 text-slate-900 border border-slate-300 flex items-center justify-center font-bold text-sm">
                     2
                   </span>
                   <div>
                     <h3 className="text-sm font-bold text-slate-900">Standar Kode Unit Recutover PTPN IV (Kebun & Pabrik)</h3>
-                    <p className="text-xs text-slate-500">Aturan resmi penulisan Planning Plant dan Maintenance Plant regional.</p>
+                    <p className="text-xs text-slate-600">Aturan resmi penulisan Planning Plant dan Maintenance Plant regional.</p>
                   </div>
                 </div>
-                <span className="text-xs font-bold text-cyan-800 bg-cyan-50 px-2.5 py-1 rounded-lg border border-cyan-200">
+                <span className="text-xs font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-300">
                   Standar SAP Holding
                 </span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                 <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-2">
-                  <h5 className="text-xs font-bold text-emerald-800 flex items-center gap-2">
-                    🌿 Kategori Kebun: Menggunakan Huruf "E"
+                  <h5 className="text-xs font-bold text-emerald-900 flex items-center gap-2">
+                    Kategori Kebun: Menggunakan Huruf "E"
                   </h5>
                   <p className="text-xs text-slate-700 leading-relaxed">
                     Sesuai dokumen standar recutover PTPN (Modul 01 Tabel 3), seluruh kode unit kebun lama yang berawalan huruf <strong>K</strong> dikonversi menjadi huruf <strong>E</strong>:
@@ -2823,8 +2887,8 @@ export default function SAPTransactionGuideView() {
                 </div>
 
                 <div className="p-4 rounded-xl bg-amber-50/50 border border-amber-200 space-y-2">
-                  <h5 className="text-xs font-bold text-amber-800 flex items-center gap-2">
-                    🏭 Kategori Pabrik: Menggunakan Huruf "F"
+                  <h5 className="text-xs font-bold text-amber-900 flex items-center gap-2">
+                    Kategori Pabrik: Menggunakan Huruf "F"
                   </h5>
                   <p className="text-xs text-slate-700 leading-relaxed">
                     Seluruh kode unit pabrik kelapa sawit (PKS) lama yang berawalan huruf <strong>P</strong> dikonversi menjadi huruf <strong>F</strong>:
@@ -2842,18 +2906,18 @@ export default function SAPTransactionGuideView() {
             </div>
 
             {/* KASUS 3: GOS ATTACHMENT */}
-            <div className="p-6 bg-white rounded-2xl border border-slate-200 space-y-4 shadow-xs">
+            <div id="ts-gos" className="scroll-mt-24 p-6 bg-white rounded-2xl border border-slate-200 space-y-4 shadow-xs">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <span className="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 border border-purple-200 flex items-center justify-center font-bold text-sm">
+                  <span className="w-8 h-8 rounded-lg bg-slate-100 text-slate-900 border border-slate-300 flex items-center justify-center font-bold text-sm">
                     3
                   </span>
                   <div>
                     <h3 className="text-sm font-bold text-slate-900">Cara Melampirkan Foto & Dokumen Lampiran ke Objek SAP (GOS Attachment)</h3>
-                    <p className="text-xs text-slate-500">Untuk melampirkan foto fisik kerusakan atau manual book mesin langsung ke master equipment / work order.</p>
+                    <p className="text-xs text-slate-600">Untuk melampirkan foto fisik kerusakan atau manual book mesin langsung ke master equipment / work order.</p>
                   </div>
                 </div>
-                <span className="text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg border border-purple-200">
+                <span className="text-xs font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-300">
                   Fitur GOS
                 </span>
               </div>
@@ -2882,10 +2946,10 @@ export default function SAPTransactionGuideView() {
             </div>
 
             {/* KASUS 4: OTOMASI SCRIPTING VBS SAP GUI (IE01/IE02) */}
-            <div className="p-6 bg-white rounded-2xl border border-slate-200 space-y-4 shadow-xs">
-              <div className="flex items-center justify-between">
+            <div id="ts-vbs" className="scroll-mt-24 p-6 bg-white rounded-2xl border border-slate-200 space-y-4 shadow-xs">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-3">
-                  <span className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center justify-center font-bold text-sm">
+                  <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-300 flex items-center justify-center font-bold text-sm">
                     4
                   </span>
                   <div>
@@ -2912,10 +2976,10 @@ End If
 session.findById("wnd[0]").maximize
 session.findById("wnd[0]/tbar[0]/okcd").text = "ie01"
 session.findById("wnd[0]").sendVKey 0`, 'vbs_code')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer shadow-2xs focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                  className={`min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700 ${
                     copyErrorKey === 'vbs_code'
-                      ? 'bg-rose-50 text-rose-800 border-rose-300'
-                      : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'
+                      ? 'bg-rose-50 text-rose-900 border-rose-300'
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-900 border-slate-300'
                   }`}
                 >
                   {copiedKey === 'vbs_code' ? (
@@ -2952,15 +3016,15 @@ session.findById("wnd[0]").sendVKey 0`}
             </div>
 
             {/* KASUS 5: PANDUAN WARNA STATUS BAR SAP */}
-            <div className="p-6 bg-white rounded-2xl border border-slate-200 space-y-4 shadow-xs">
+            <div id="ts-status-bar" className="scroll-mt-24 p-6 bg-white rounded-2xl border border-slate-200 space-y-4 shadow-xs">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <span className="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 border border-rose-200 flex items-center justify-center font-bold text-sm">
+                  <span className="w-8 h-8 rounded-lg bg-rose-50 text-rose-800 border border-rose-300 flex items-center justify-center font-bold text-sm">
                     5
                   </span>
                   <div>
                     <h3 className="text-sm font-bold text-slate-900">Panduan Arti Kode & Warna Notifikasi Status Bar SAP</h3>
-                    <p className="text-xs text-slate-500">Membedakan pesan Informasi, Peringatan (Warning), dan Kesalahan (Error/Abort).</p>
+                    <p className="text-xs text-slate-600">Membedakan pesan Informasi, Peringatan (Warning), dan Kesalahan (Error/Abort).</p>
                   </div>
                 </div>
               </div>
@@ -2994,23 +3058,83 @@ session.findById("wnd[0]").sendVKey 0`}
                 </div>
               </div>
             </div>
+
+            {/* KASUS 6: SOLUSI ERROR COMMITMENT CHECK PM04 */}
+            <div id="ts-commitment-check" className="scroll-mt-24 p-6 bg-white rounded-2xl border border-slate-200 space-y-5 shadow-xs">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-3">
+                  <span className="w-8 h-8 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 flex items-center justify-center font-bold text-sm">
+                    6
+                  </span>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">Solusi "Error in commitment check (see costing log)" saat Simpan PM04</h3>
+                    <p className="text-xs text-slate-600">Penyebab: Plafon anggaran belum dirilis oleh tim anggaran kantor pusat/regional (khususnya tender dini tahun anggaran berikutnya).</p>
+                  </div>
+                </div>
+                <span className="font-mono text-xs font-bold text-amber-900 bg-amber-100 px-3 py-1 rounded-lg border border-amber-300">
+                  PM04 / CJ20N
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center p-4 rounded-xl bg-amber-50/40 border border-amber-200">
+                <div className="space-y-2">
+                  <span className="text-[10px] font-bold text-rose-800 bg-rose-100 px-2 py-0.5 rounded border border-rose-200">Identifikasi Masalah</span>
+                  <h4 className="text-xs font-bold text-slate-900">Muncul Popup Error Commitment Check saat Save</h4>
+                  <p className="text-xs text-slate-700 leading-relaxed">
+                    Saat klik tombol Simpan pada PM04, muncul popup bertuliskan <strong>"Error in commitment check (see costing log)"</strong>. Ini <strong>BUKAN kesalahan data teknisi</strong> atau kerusakan sistem SAP. Pesan ini muncul karena dokumen WBS Element proyek diikatkan pada tahun anggaran mendatang (misal 2027) yang plafon dananya <strong>belum di-release secara resmi oleh Tim Anggaran</strong>.
+                  </p>
+                  <div className="p-3 bg-white rounded-lg border border-amber-200 text-xs text-slate-700 space-y-1">
+                    <div className="font-bold text-amber-900 flex items-center gap-1.5">
+                      <ShieldCheck size={14} className="text-amber-700" /> Langkah Solusi Lapangan:
+                    </div>
+                    <div>1. Catat nomor WBS Element (misal: <code>PC-27-5F22-05-23-01</code>) dan nomor order draft.</div>
+                    <div>2. Hubungi <strong>Tim Anggaran / Finance Regional</strong> untuk melakukan rilis pagu budget WBS di transaksi <code>CJ20N</code>.</div>
+                    <div>3. Setelah budget aktif, buka kembali Work Order di <code>IW32</code>, klik ikon Bendera Hijau (Release), lalu simpan (Ctrl+S). Status order sukses menjadi <strong>REL</strong> dan nomor PR resmi otomatis terbit.</div>
+                  </div>
+                </div>
+                <div className="w-full">
+                  <SAPAnnotatedImage
+                    image="/images/pm04/step_error_budget.png"
+                    alt="Error in commitment check"
+                    caption="Peringatan Commitment Check: Plafon Budget WBS Belum Dirilis oleh Tim Anggaran"
+                    onZoom={openZoomModal}
+                  />
+                </div>
+              </div>
+
+              {/* Rujukan Material Group S999 */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="space-y-2">
+                  <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-200">Rujukan Material Group</span>
+                  <h4 className="text-xs font-bold text-slate-900">Wajib Gunakan S999 (JASA INVESTASI)</h4>
+                  <p className="text-xs text-slate-700 leading-relaxed">
+                    Pastikan pada tab External baris operasi, kolom Material Group terisi <strong>S999</strong> (JASA INVESTASI / Val. Class ZS99 / G/L Account 51101999). Hindari penggunaan kode S001 s/d S047 yang dikhususkan untuk beban operasional rutin (Opex).
+                  </p>
+                </div>
+                <div className="w-full">
+                  <SAPAnnotatedImage
+                    image="/images/pm04/step_5b.png"
+                    alt="Tabel Material Group Jasa PALMCO"
+                    caption="Daftar Resmi Material Group Jasa: S999 Khusus Investasi (Beban Investasi 51101999)"
+                    onZoom={openZoomModal}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
         )}
 
         {activeTab === 'catalog' && (
           <div className="space-y-6 animate-in fade-in-50 duration-200">
-            {/* ── HERO: Ensiklopedi & Matriks SOP ─────────────────── */}
-            <div className="relative overflow-hidden rounded-3xl border border-teal-200/70 bg-gradient-to-br from-teal-50 via-emerald-50/50 to-white p-6 shadow-xs md:p-8">
-              <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-emerald-200/25 blur-3xl" />
-              <div className="pointer-events-none absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-teal-100/40 blur-3xl" />
-
-              <div className="relative z-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-center">
+            {/* HERO: Ensiklopedi & Matriks SOP */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs md:p-8">
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-center">
                 <div>
-                  <span className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-white/80 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-teal-800">
-                    <Layers size={12} className="text-teal-600" />
+                  <p className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-800">
+                    <Layers size={12} aria-hidden="true" className="text-emerald-800" />
                     Matriks SOP Terintegrasi Web
-                  </span>
-                  <h2 className="mt-3 text-2xl font-black tracking-tight text-slate-900 md:text-[28px]">
+                  </p>
+                  <h2 className="mt-1.5 text-2xl font-black tracking-tight text-slate-900 md:text-[28px]">
                     Ensiklopedi &amp; Matriks 18 Modul Standar SAP Plant Maintenance
                   </h2>
 
@@ -3021,19 +3145,19 @@ session.findById("wnd[0]").sendVKey 0`}
                       { Icon: Terminal, label: 'T-Code Referensi', value: `${catalogTcodeCount}+` },
                       { Icon: Gauge, label: 'Panduan Berbasis Web', value: '100%' },
                     ].map(({ Icon, label, value }) => (
-                      <div key={label} className="rounded-2xl bg-white px-3.5 py-3 shadow-2xs">
-                        <Icon size={15} className="text-teal-600" />
+                      <div key={label} className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3">
+                        <Icon size={15} aria-hidden="true" className="text-emerald-800" />
                         <div className="mt-1.5 font-mono text-xl font-black leading-none text-slate-900">{value}</div>
-                        <div className="mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</div>
+                        <div className="mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-600">{label}</div>
                       </div>
                     ))}
                   </div>
                 </div>
 
                 {/* Peta kompetensi: lompat cepat ke pilar */}
-                <div className="rounded-2xl bg-white p-4 shadow-2xs">
-                  <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    <ListChecks size={13} className="text-teal-600" />
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                    <ListChecks size={13} aria-hidden="true" className="text-emerald-800" />
                     Peta Kompetensi
                   </div>
                   <div className="mt-3 space-y-2.5">
@@ -3045,12 +3169,12 @@ session.findById("wnd[0]").sendVKey 0`}
                           key={key}
                           type="button"
                           onClick={() => setCatalogFilter(key)}
-                          className="flex w-full cursor-pointer items-center gap-3 rounded-xl bg-slate-50 px-3 py-2.5 text-left transition-colors hover:bg-slate-100"
+                          className="min-h-[44px] flex w-full cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left transition-colors hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-700"
                         >
-                          <span className={`h-8 w-1.5 shrink-0 rounded-full bg-gradient-to-b ${theme.bar}`} />
+                          <span className={`h-8 w-1.5 shrink-0 rounded-md bg-gradient-to-b ${theme.bar}`} />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-xs font-bold text-slate-900">{theme.short}</span>
-                            <span className="block font-mono text-[10px] text-slate-500">{theme.range}</span>
+                            <span className="block font-mono text-[10px] text-slate-600">{theme.range}</span>
                           </span>
                           <span className={`shrink-0 rounded-lg border px-2 py-0.5 font-mono text-[11px] font-black ${theme.chip}`}>
                             {count}
@@ -3063,11 +3187,11 @@ session.findById("wnd[0]").sendVKey 0`}
               </div>
             </div>
 
-            {/* ── TOOLBAR: Filter pilar + pencarian modul ─────────── */}
-            <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs lg:flex-row lg:items-center lg:justify-between">
+            {/* TOOLBAR: Filter pilar + pencarian modul */}
+            <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">
                 {[
-                  { key: 'all', label: 'Semua Modul', count: sopCatalog.length, activeClass: 'bg-slate-900 text-white shadow-xs' },
+                  { key: 'all', label: 'Semua Modul', count: sopCatalog.length, activeClass: 'bg-slate-900 text-white' },
                   ...PILLAR_ORDER.map((key) => ({
                     key,
                     label: PILLAR_THEME[key].short,
@@ -3079,7 +3203,7 @@ session.findById("wnd[0]").sendVKey 0`}
                     key={seg.key}
                     type="button"
                     onClick={() => setCatalogFilter(seg.key)}
-                    className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                    className={`min-h-[44px] sm:min-h-[36px] flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-emerald-700 ${
                       catalogFilter === seg.key ? seg.activeClass : 'text-slate-700 hover:bg-white hover:text-slate-900'
                     }`}
                   >
@@ -3103,14 +3227,14 @@ session.findById("wnd[0]").sendVKey 0`}
                   onChange={(e) => setCatalogSearch(e.target.value)}
                   aria-label="Cari modul, T-Code, atau aturan SOP"
                   placeholder="Cari modul, T-Code, atau aturan SOP..."
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 pl-10 pr-9 text-xs text-slate-900 placeholder:text-slate-600 transition-all focus:border-teal-600 focus:bg-white focus-visible:outline-2 focus-visible:outline-teal-700"
+                  className="min-h-[44px] sm:min-h-[40px] w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 pl-10 pr-11 text-xs text-slate-900 placeholder:text-slate-600 transition-colors focus:border-emerald-700 focus:bg-white focus-visible:outline-2 focus-visible:outline-emerald-700"
                 />
                 {catalogSearch && (
                   <button
                     type="button"
                     onClick={() => setCatalogSearch('')}
                     aria-label="Bersihkan pencarian modul"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-600 hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-teal-700"
+                    className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-8 sm:w-8 cursor-pointer items-center justify-center rounded-md text-slate-600 hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-emerald-700"
                     title="Bersihkan pencarian"
                   >
                     <X size={14} aria-hidden="true" />
@@ -3119,13 +3243,13 @@ session.findById("wnd[0]").sendVKey 0`}
               </div>
             </div>
 
-            {/* ── BODY: Daftar isi + modul per pilar ──────────────── */}
+            {/* BODY: Daftar isi + modul per pilar */}
             <div className="grid gap-6 lg:grid-cols-[264px_minmax(0,1fr)] lg:items-start">
               {/* Daftar isi modul */}
               <aside className="hidden lg:sticky lg:top-6 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1">
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4">
                   <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                    <ListChecks size={13} aria-hidden="true" className="text-teal-700" />
+                    <ListChecks size={13} aria-hidden="true" className="text-emerald-800" />
                     Daftar Isi Modul
                   </div>
                   <div className="mt-3 space-y-4">
@@ -3141,7 +3265,7 @@ session.findById("wnd[0]").sendVKey 0`}
                               key={mod.no}
                               type="button"
                               onClick={() => jumpToCatalogModule(mod.no)}
-                              className="flex w-full cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-teal-700"
+                              className="flex w-full cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-emerald-700"
                             >
                               <span className="mt-px font-mono text-[10px] font-black text-slate-600">{mod.no}</span>
                               <span className="text-[11px] font-medium leading-snug text-slate-700">
@@ -3163,7 +3287,7 @@ session.findById("wnd[0]").sendVKey 0`}
               <div className="space-y-8">
                 {catalogGroups.length === 0 && (
                   <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-                    <Search size={22} aria-hidden="true" className="mx-auto text-slate-500" />
+                    <Search size={22} aria-hidden="true" className="mx-auto text-slate-600" />
                     <p className="mt-3 text-sm font-bold text-slate-800">Modul tidak ditemukan</p>
                     <p className="mt-1 text-xs text-slate-600">
                       Coba kata kunci lain, misalnya <span className="font-mono font-bold text-slate-800">IW31</span>,{' '}
@@ -3176,9 +3300,9 @@ session.findById("wnd[0]").sendVKey 0`}
                 {catalogGroups.map((group) => (
                   <section key={group.key} id={`pilar-${group.key}`} className="scroll-mt-24 space-y-4">
                     {/* Judul pilar */}
-                    <div className={`flex flex-col gap-3 rounded-2xl border bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between ${group.softBorder}`}>
+                    <div className={`flex flex-col gap-3 rounded-2xl border bg-white p-4 sm:flex-row sm:items-center sm:justify-between ${group.softBorder}`}>
                       <div className="flex items-start gap-3">
-                        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm ${group.bar}`}>
+                        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white ${group.bar}`}>
                           <Layers size={18} aria-hidden="true" />
                         </span>
                         <div>
@@ -3200,7 +3324,7 @@ session.findById("wnd[0]").sendVKey 0`}
                         <article
                           key={mod.no}
                           id={`modul-${mod.no}`}
-                          className={`group relative flex scroll-mt-24 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${group.cardHover}`}
+                          className={`group relative flex scroll-mt-24 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-colors duration-200 ${group.cardHover}`}
                         >
                           <div className={`h-1 w-full bg-gradient-to-r ${group.bar}`} />
                           <span aria-hidden="true" className="pointer-events-none absolute right-4 top-4 select-none font-mono text-4xl font-black leading-none text-slate-200">
@@ -3247,7 +3371,7 @@ session.findById("wnd[0]").sendVKey 0`}
 
                             {mod.highlights && (
                               <div className={`flex items-start gap-2 rounded-xl border-l-4 px-3 py-2 ${group.tipBg}`}>
-                                <Sparkles size={13} aria-hidden="true" className="mt-0.5 shrink-0" />
+                                <Lightbulb size={13} aria-hidden="true" className="mt-0.5 shrink-0" />
                                 <p className="text-[11px] leading-relaxed">{mod.highlights}</p>
                               </div>
                             )}
@@ -3260,7 +3384,7 @@ session.findById("wnd[0]").sendVKey 0`}
                             <button
                               type="button"
                               onClick={() => handleOpenFromCatalog(mod)}
-                              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-white shadow-2xs transition-all focus-visible:outline-2 focus-visible:outline-emerald-700 ${group.btn}`}
+                              className={`min-h-[44px] sm:min-h-[36px] inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-white transition-colors focus-visible:outline-2 focus-visible:outline-emerald-700 ${group.btn}`}
                             >
                               <span>Buka Panduan ({mod.tcodes[0]})</span>
                               <ArrowRight size={13} aria-hidden="true" />
@@ -3299,7 +3423,7 @@ session.findById("wnd[0]").sendVKey 0`}
               {/* Modal Controls */}
               <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 mb-2 gap-2 flex-wrap">
                 <span className="text-xs font-bold text-slate-800 flex items-center gap-2 truncate">
-                  <ImageIcon size={14} aria-hidden="true" className="text-emerald-700 shrink-0" />
+                  <ImageIcon size={14} aria-hidden="true" className="text-emerald-800 shrink-0" />
                   <span className="truncate">Tangkapan Layar SAP GUI Resolusi Penuh</span>
                 </span>
                 <div className="flex items-center gap-1.5 sm:gap-2">
@@ -3307,9 +3431,9 @@ session.findById("wnd[0]").sendVKey 0`}
                     <button
                       type="button"
                       onClick={() => setModalShowArrows(!modalShowArrows)}
-                      className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                      className={`min-h-[44px] sm:min-h-[34px] flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700 ${
                         modalShowArrows 
-                          ? 'bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100' 
+                          ? 'bg-rose-50 text-rose-900 border border-rose-300 hover:bg-rose-100' 
                           : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
                       }`}
                       title={modalShowArrows ? 'Sembunyikan Panah & Keterangan' : 'Tampilkan Panah & Keterangan'}
@@ -3322,7 +3446,7 @@ session.findById("wnd[0]").sendVKey 0`}
                     type="button"
                     onClick={() => setZoomScale(s => Math.min(s + 0.25, 2.5))}
                     aria-label="Perbesar tangkapan layar"
-                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700"
+                    className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] inline-flex items-center justify-center p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700"
                     title="Perbesar (Zoom In)"
                   >
                     <ZoomIn size={15} aria-hidden="true" />
@@ -3331,7 +3455,7 @@ session.findById("wnd[0]").sendVKey 0`}
                     type="button"
                     onClick={() => setZoomScale(s => Math.max(s - 0.25, 0.75))}
                     aria-label="Perkecil tangkapan layar"
-                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700"
+                    className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] inline-flex items-center justify-center p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700"
                     title="Perkecil (Zoom Out)"
                   >
                     <ZoomOut size={15} aria-hidden="true" />
@@ -3340,7 +3464,7 @@ session.findById("wnd[0]").sendVKey 0`}
                     type="button"
                     onClick={() => setZoomScale(1)}
                     aria-label="Reset ukuran tangkapan layar"
-                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700"
+                    className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] inline-flex items-center justify-center p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-700"
                     title="Reset Ukuran"
                   >
                     <RotateCcw size={15} aria-hidden="true" />
@@ -3349,7 +3473,7 @@ session.findById("wnd[0]").sendVKey 0`}
                     type="button"
                     onClick={closeZoomModal}
                     aria-label="Tutup tampilan pembesaran gambar"
-                    className="p-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 ml-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-rose-700"
+                    className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] inline-flex items-center justify-center p-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-900 ml-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-rose-700"
                     title="Tutup (Esc)"
                   >
                     <X size={16} aria-hidden="true" />
@@ -3366,7 +3490,9 @@ session.findById("wnd[0]").sendVKey 0`}
                   <img
                     src={zoomedImage}
                     alt="Layar SAP Zoom"
-                    className="max-w-full max-h-[76vh] object-contain shadow-sm rounded-lg block select-none"
+                    width={modalNatural?.w || 960}
+                    height={modalNatural?.h || 640}
+                    className="w-auto h-auto max-w-full max-h-[76vh] object-contain shadow-sm rounded-lg block select-none"
                     onLoad={(e) => setModalNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight, src: zoomedImage })}
                   />
 

@@ -63,7 +63,7 @@ async function getSystemConfig(numericId) {
     .from('hierarchy_data')
     .select('data')
     .eq('id', numericId)
-    .single();
+    .maybeSingle();
   return data?.data || null;
 }
 
