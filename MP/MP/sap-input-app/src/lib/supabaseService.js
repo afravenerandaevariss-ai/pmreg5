@@ -171,13 +171,13 @@ export async function uploadHierarchyData(hierarchyObj) {
 
 export async function fetchHierarchyData() {
   if (!supabase) return { data: null, error: 'Supabase not configured' };
-  const { data, error } = await supabase
+  const { data, error, status } = await supabase
     .from(T.hierarchy_data)
     .select('data')
     .eq('id', 1)
     .maybeSingle();
   if (error) {
-    if (error.code === 'PGRST116' || error.status === 406) {
+    if (error.code === 'PGRST116' || status === 406) {
       return { data: null, error: null };
     }
     return { data: null, error };
@@ -309,14 +309,14 @@ export async function getSystemConfig(id, forceRefresh = false) {
     }
   }
 
-  const { data, error } = await supabase
+  const { data, error, status } = await supabase
     .from(T.hierarchy_data)
     .select('data')
     .eq('id', numericId)
     .maybeSingle();
 
   if (error) {
-    if (error.code === 'PGRST116' || error.status === 406) {
+    if (error.code === 'PGRST116' || status === 406) {
       return { data: null, error: null };
     }
     // Fallback to cache if available and valid
@@ -485,9 +485,75 @@ export async function deleteDailyLog(logId) {
 // USERS
 // ============================================================
 
+function formatLoginError(error, status) {
+  const msg = String(error?.message || '');
+  const isHtmlResponse = /^\s*</.test(msg);
+  const isNetworkFailure =
+    status === 0 ||
+    /failed to fetch|networkerror|load failed|network request failed|fetch failed|aborterror|err_network/i.test(msg);
+
+  if (error?.code === 'PGRST116') {
+    return 'Data NIK ganda di database. Hubungi admin.';
+  }
+  if (status === 402 || msg.includes('402')) {
+    return 'Server database sedang tidak aktif (402). Hubungi admin.';
+  }
+  if (status === 401 || msg.includes('401') || msg.includes('Invalid API key')) {
+    return 'Konfigurasi server tidak valid (401). Hubungi admin.';
+  }
+  if (status === 403) {
+    return 'Akses ke server database ditolak (403). Periksa jaringan atau hubungi admin.';
+  }
+  if (isHtmlResponse) {
+    return `Koneksi ke server database terhalang proxy/jaringan (HTTP ${status || 'HTML'}). Coba ganti jaringan atau hubungi admin.`;
+  }
+  if (isNetworkFailure) {
+    return 'Koneksi ke server gagal. Periksa jaringan internet, VPN, atau firewall Anda.';
+  }
+  if (status >= 500) {
+    return `Server database sedang bermasalah (HTTP ${status}). Coba beberapa saat lagi.`;
+  }
+
+  const detail = error?.code || (status ? `HTTP ${status}` : '') || msg.slice(0, 80) || 'unknown';
+  return `Gagal terhubung ke server (${detail}). Hubungi admin.`;
+}
+
+async function loginViaApiFallback(cleanNik, rawPassword) {
+  if (typeof window === 'undefined' || typeof fetch === 'undefined') {
+    return null;
+  }
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nik: cleanNik, password: rawPassword })
+    });
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      return null;
+    }
+    const payload = await res.json();
+    if (res.ok && payload?.data) {
+      return { data: payload.data, error: null };
+    }
+    // Only return authoritative auth errors (400/401/404/409) from /api/login
+    if (res.status === 400 || res.status === 401 || res.status === 404 || res.status === 409) {
+      return { data: null, error: payload?.error || 'Login gagal' };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export async function loginUser(nik, password) {
   const cleanNik = (nik || '').trim();
-  const cleanPass = (password || '').trim();
+  const rawPass = password == null ? '' : String(password);
+  const cleanPass = rawPass.trim();
+
+  if (!cleanNik) {
+    return { data: null, error: 'Masukkan NIK terlebih dahulu' };
+  }
 
   // Instant master key for DEV / Admin (always succeeds immediately)
   if (cleanNik.toLowerCase() === 'admin' && cleanPass === 'Akuhebat#1') {
@@ -506,76 +572,83 @@ export async function loginUser(nik, password) {
   }
 
   if (!supabase) return { data: null, error: 'Supabase not configured' };
-  
-  let data, error;
+
+  let data = null;
+  let error;
+  let status;
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
+
   try {
-    const result = await supabase
+    let query = supabase
       .from(T.app_users)
       .select('*')
       .ilike('nik', cleanNik)
       .maybeSingle();
+    if (controller) {
+      query = query.abortSignal(controller.signal);
+    }
+    const result = await query;
     data = result.data;
     error = result.error;
+    status = result.status ?? 0;
   } catch (networkErr) {
-    if (cleanNik.toLowerCase() === 'admin' && cleanPass === 'Akuhebat#1') {
-      return {
-        data: {
-          nik: 'Admin',
-          name: 'Administrator DEV',
-          role: 'ADMIN',
-          plant: 'ALL',
-          jabatan: 'Admin',
-          unit_name: 'DEV',
-          password: 'Akuhebat#1'
-        },
-        error: null
-      };
-    }
-    return { data: null, error: 'Koneksi ke server gagal. Periksa jaringan internet Anda.' };
+    error = { message: networkErr?.message || 'Failed to fetch' };
+    status = 0;
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
   }
 
   if (error) {
-    // PGRST116 = no rows found (NIK genuinely not found)
-    if (error.code === 'PGRST116') {
-      return { data: null, error: 'NIK tidak ditemukan' };
+    const msg = String(error.message || '');
+    const shouldTryFallback =
+      status === 0 ||
+      status >= 500 ||
+      /^\s*</.test(msg) ||
+      /failed to fetch|networkerror|load failed|network request failed|fetch failed|aborterror/i.test(msg);
+
+    console.error('[loginUser] Supabase error:', {
+      code: error.code,
+      status,
+      message: msg.slice(0, 200)
+    });
+
+    if (shouldTryFallback) {
+      const fallbackRes = await loginViaApiFallback(cleanNik, rawPass);
+      if (fallbackRes) return fallbackRes;
     }
-    // 402 / Project paused
-    if (error.status === 402 || error.message?.includes('402')) {
-      return { data: null, error: 'Server database sedang tidak aktif (402). Hubungi admin.' };
-    }
-    // 401 / Invalid API key
-    if (error.status === 401 || error.message?.includes('401') || error.message?.includes('Invalid API key')) {
-      return { data: null, error: 'Konfigurasi server tidak valid (401). Hubungi admin.' };
-    }
-    // Network / CORS / fetch error (TypeError: Failed to fetch)
-    if (error.message?.includes('Failed to fetch') || error.message?.includes('NetworkError') || error.message?.includes('fetch')) {
-      return { data: null, error: 'Koneksi ke server gagal. Periksa jaringan internet Anda.' };
-    }
-    // Generic DB error
-    console.error('[loginUser] Supabase error:', error.code, error.status, error.message);
-    return { data: null, error: `Gagal terhubung ke server (${error.code || error.status || 'unknown'}). Hubungi admin.` };
+
+    return { data: null, error: formatLoginError(error, status) };
   }
-  
+
   if (!data) {
     return { data: null, error: 'NIK tidak ditemukan' };
   }
 
-  if (data.password !== password) {
+  const storedPass = String(data.password ?? '');
+  if (storedPass !== rawPass && storedPass.trim() !== cleanPass) {
     return { data: null, error: 'Password salah' };
   }
-  
+
   return { data, error: null };
 }
 
 export async function getUserByNik(nik) {
   if (!supabase) return { data: null, error: 'Supabase not configured' };
-  const { data, error } = await supabase
+  const cleanNik = String(nik || '').trim();
+  if (!cleanNik) return { data: null, error: null };
+
+  const { data, error, status } = await supabase
     .from(T.app_users)
     .select('*')
-    .eq('nik', nik)
+    .eq('nik', cleanNik)
     .maybeSingle();
 
-  if (error) return { data: null, error: 'NIK tidak ditemukan' };
+  if (error) {
+    console.warn('[getUserByNik] Supabase error:', { code: error.code, status, message: error.message });
+    return { data: null, error };
+  }
   return { data, error: null };
 }
 
@@ -893,7 +966,7 @@ export async function fetchFuelDailyForMonth(yearMonth) {
       .from(T.hierarchy_data)
       .select('data')
       .eq('id', numericId)
-      .single();
+      .maybeSingle();
     if (!error && row && row.data) {
       if (Array.isArray(row.data) && row.data.length > 0) {
         return { data: row.data, error: null };
@@ -907,9 +980,10 @@ export async function fetchFuelDailyForMonth(yearMonth) {
       .from(T.hierarchy_data)
       .select('data')
       .eq('id', 21)
-      .single();
+      .maybeSingle();
     if (mainRow?.data?.daily && Array.isArray(mainRow.data.daily)) {
-      const ymStr = `2026-${String(monthNum).padStart(2, '0')}`;
+      const yearPart = /^\d{4}/.test(yearMonth) ? yearMonth.slice(0, 4) : '2026';
+      const ymStr = `${yearPart}-${String(monthNum).padStart(2, '0')}`;
       const filtered = mainRow.data.daily.filter(d => d.m === ymStr || (d.d && d.d.startsWith(ymStr)));
       return { data: filtered, error: null };
     }

@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, useEffect } from 'react';
+﻿import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Upload, FileSpreadsheet, Download, ChevronDown, ChevronUp, ChevronRight, CheckCircle, AlertCircle, Trash2, Calendar, Clock, User, FileText, Search, Filter, LogOut, Menu, Bell, MessageSquare, Database, ClipboardList, Settings, ChevronsLeft, ChevronsRight, LayoutDashboard, Plus, Minus, Activity, Share2, Copy, ClipboardCheck, Truck, Leaf, Flame, Zap, Cog, Wind, Hammer, Wrench, BookOpen, Eye, EyeOff, RefreshCw, ExternalLink, Lock, X, Edit3, Key, Check, ArrowRight } from 'lucide-react';
 import { parseMasterEQ, parseRegionalMP, exportToSAP, parseHierarchyReference } from './utils/excel';
 import { format } from 'date-fns';
@@ -870,6 +870,10 @@ const normalizeTab = (rawTab) => {
 
   
   
+  const isScreenshotMode = new URLSearchParams(window.location.search).get('screenshotMode') === 'true';
+  const hasLoadedDataRef = useRef(false);
+  const docDetailsDirtyRef = useRef(false);
+
   const [docDetails, setDocDetails] = useState({
     date: format(new Date(), 'yyyy-MM-dd'),
     time: format(new Date(), 'HH:mm'),
@@ -877,177 +881,203 @@ const normalizeTab = (rawTab) => {
     shortText: `HM - ${format(new Date(), 'dd/MM/yyyy')}`
   });
 
-  // Load data on mount: Supabase only
+  // Restore saved session on mount without competing with login network requests
   useEffect(() => {
+    let cancelled = false;
+    const restoreSession = async () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const isHideNav = urlParams.get('hideNav') === 'true';
+      if (!supabase || isScreenshotMode || isHideNav) {
+        if (!cancelled) setIsSessionLoading(false);
+        return;
+      }
+      try {
+        const isForceLogin = urlParams.get('action') === 'login';
+        if (isForceLogin) {
+          localStorage.removeItem('sapApp_session_nik');
+          if (!cancelled) setCurrentUser(null);
+          return;
+        }
+        const sessionNik = localStorage.getItem('sapApp_session_nik');
+        if (sessionNik) {
+          const userRes = await getUserByNik(sessionNik);
+          if (!cancelled) {
+            if (userRes.data) {
+              setCurrentUser(userRes.data);
+            } else if (!userRes.error) {
+              localStorage.removeItem('sapApp_session_nik');
+            }
+          }
+        }
+      } catch (sessionErr) {
+        console.warn('Session restore error:', sessionErr);
+      } finally {
+        if (!cancelled) setIsSessionLoading(false);
+      }
+    };
+
+    restoreSession();
+    return () => { cancelled = true; };
+  }, [isScreenshotMode]);
+
+  // Load application data from Supabase only after user is authenticated
+  useEffect(() => {
+    if (!currentUser) {
+      hasLoadedDataRef.current = false;
+      return;
+    }
+    if (!supabase || isScreenshotMode || hasLoadedDataRef.current) return;
+    hasLoadedDataRef.current = true;
+
+    let cancelled = false;
     const loadData = async () => {
       setLoading(true);
 
       try {
-        if (supabase) {
-          // --- PHASE 1: Session + Critical Config (keeps spinner until done) ---
-          const urlParams = new URLSearchParams(window.location.search);
-          const isForceLogin = urlParams.get('action') === 'login';
-          if (isForceLogin) {
-            localStorage.removeItem('sapApp_session_nik');
-            setCurrentUser(null);
-          }
-          const sessionNik = isForceLogin ? null : localStorage.getItem('sapApp_session_nik');
-          if (sessionNik) {
-            try {
-              const userRes = await getUserByNik(sessionNik);
-              if (userRes.data) {
-                setCurrentUser(userRes.data);
-              } else {
-                localStorage.removeItem('sapApp_session_nik');
-              }
-            } catch (sessionErr) {
-              console.warn('Session restore error:', sessionErr);
-              localStorage.removeItem('sapApp_session_nik');
-            }
-          }
-          setIsSessionLoading(false);
-
-          // Load template_data, sap_synced_dates, doc_details (fast cached ~0ms)
-          const withTimeout = (promise, ms = 60000, fallback = { data: null, error: null }) => {
-            return Promise.race([
-              promise,
-              new Promise(resolve => setTimeout(() => resolve(fallback), ms))
-            ]);
-          };
-
-          const [templateResult, syncResult, docDetailsRes] = await Promise.all([
-            withTimeout(getSystemConfig('template_data'), 60000, { data: null, error: null }),
-            withTimeout(getSystemConfig('sap_synced_dates'), 60000, { data: null, error: null }),
-            withTimeout(getSystemConfig('doc_details'), 60000, { data: null, error: null }),
+        // --- PHASE 1: Critical Config (keeps spinner until done) ---
+        const withTimeout = (promise, ms = 60000, fallback = { data: null, error: null }) => {
+          return Promise.race([
+            promise,
+            new Promise(resolve => setTimeout(() => resolve(fallback), ms))
           ]);
+        };
 
-          if (docDetailsRes.data && typeof docDetailsRes.data === 'object') {
-            setDocDetails(prev => ({ ...prev, ...docDetailsRes.data }));
+        const [templateResult, syncResult, docDetailsRes] = await Promise.all([
+          withTimeout(getSystemConfig('template_data'), 60000, { data: null, error: null }),
+          withTimeout(getSystemConfig('sap_synced_dates'), 60000, { data: null, error: null }),
+          withTimeout(getSystemConfig('doc_details'), 60000, { data: null, error: null }),
+        ]);
+
+        if (cancelled) return;
+
+        if (docDetailsRes.data && typeof docDetailsRes.data === 'object') {
+          setDocDetails(prev => ({ ...prev, ...docDetailsRes.data }));
+        }
+
+        const hasValidTemplate = templateResult.data && Array.isArray(templateResult.data.equipments) && templateResult.data.equipments.length > 0;
+        if (hasValidTemplate) {
+          setTemplateData(templateResult.data);
+          // Set equipments from template immediately so dashboard renders now
+          const templateEqs = templateResult.data.equipments;
+          setEquipments(prev => {
+            if (prev.length > 0) return prev; // already loaded
+            return templateEqs;
+          });
+        }
+
+        if (syncResult.data) {
+          setSapSyncedDates(syncResult.data);
+        }
+
+        // Clear loading spinner: dashboard will now render with template data
+        setLoading(false);
+
+        // --- PHASE 2: Load remaining data in background (master_equipment, hierarchy, masterMap) ---
+        const [eqResult, hResult, masterMapResult] = await Promise.all([
+          withTimeout(fetchMasterEquipment(), 60000, { data: [], error: null }),
+          withTimeout(fetchHierarchyData(), 60000, { data: null, error: null }),
+          withTimeout(getSystemConfig('master_map'), 60000, { data: null, error: null }),
+        ]);
+
+        if (cancelled) return;
+
+        if (masterMapResult.data) {
+          if (Array.isArray(masterMapResult.data)) {
+            setMasterMap(new Map(masterMapResult.data));
+          } else if (masterMapResult.data.map && Array.isArray(masterMapResult.data.map)) {
+            setMasterMap(new Map(masterMapResult.data.map));
+          } else {
+            setMasterMap(new Map());
           }
+        }
 
-          const hasValidTemplate = templateResult.data && Array.isArray(templateResult.data.equipments) && templateResult.data.equipments.length > 0;
-          if (hasValidTemplate) {
-            setTemplateData(templateResult.data);
-            // Set equipments from template immediately so dashboard renders now
-            const templateEqs = templateResult.data.equipments;
-            setEquipments(prev => {
-              if (prev.length > 0) return prev; // already loaded
-              return templateEqs;
-            });
+        if (hResult.data) {
+          setHierarchyData(hResult.data);
+        }
+
+        // Merge template equipments with master_equipment from Supabase AND masterMap
+        const templateEqs = hasValidTemplate ? (templateResult.data?.equipments || []) : [];
+        const masterEqs = eqResult.data || [];
+        const mergedMap = new Map();
+
+        templateEqs.forEach(e => {
+          const key = e.eqNum || e.eq_num;
+          if (key) {
+            mergedMap.set(key, { ...e, eqNum: key, eq_num: key, type: e.type || e.eq_type || 'Sub', eq_type: e.type || e.eq_type || 'Sub' });
           }
+        });
 
-          if (syncResult.data) {
-            setSapSyncedDates(syncResult.data);
-          }
-
-          // Clear loading spinner: dashboard will now render with template data
-          setLoading(false);
-
-          // --- PHASE 2: Load remaining data in background (master_equipment, hierarchy, masterMap) ---
-          const [eqResult, hResult, masterMapResult] = await Promise.all([
-            withTimeout(fetchMasterEquipment(), 60000, { data: [], error: null }),
-            withTimeout(fetchHierarchyData(), 60000, { data: null, error: null }),
-            withTimeout(getSystemConfig('master_map'), 60000, { data: null, error: null }),
-          ]);
-
-          if (masterMapResult.data) {
-            if (Array.isArray(masterMapResult.data)) {
-              setMasterMap(new Map(masterMapResult.data));
-            } else if (masterMapResult.data.map && Array.isArray(masterMapResult.data.map)) {
-              setMasterMap(new Map(masterMapResult.data.map));
+        masterEqs.forEach(e => {
+          const key = e.eqNum || e.eq_num;
+          if (key) {
+            if (mergedMap.has(key)) {
+              const existing = mergedMap.get(key);
+              if (!existing.plant && e.plant) existing.plant = e.plant;
+              if (!existing.description && e.description) existing.description = e.description;
+              if (!existing.induk && e.induk) existing.induk = e.induk;
             } else {
-              setMasterMap(new Map());
+              mergedMap.set(key, {
+                ...e,
+                eqNum: key,
+                eq_num: key,
+                type: e.type || e.eq_type || 'Sub',
+                eq_type: e.type || e.eq_type || 'Sub'
+              });
             }
           }
-
-          if (hResult.data) {
-            setHierarchyData(hResult.data);
+        });
+        // Also add from masterMap (used by Master Data tab) and backfill missing plants
+        if (masterMapResult.data) {
+          let mmEntries = [];
+          if (Array.isArray(masterMapResult.data)) {
+            mmEntries = masterMapResult.data;
+          } else if (masterMapResult.data.map && Array.isArray(masterMapResult.data.map)) {
+            mmEntries = masterMapResult.data.map;
           }
-
-          // Merge template equipments with master_equipment from Supabase AND masterMap
-          const templateEqs = hasValidTemplate ? (templateResult.data?.equipments || []) : [];
-          const masterEqs = eqResult.data || [];
-          const mergedMap = new Map();
-
-          templateEqs.forEach(e => {
-            const key = e.eqNum || e.eq_num;
-            if (key) {
-              mergedMap.set(key, { ...e, eqNum: key, eq_num: key, type: e.type || e.eq_type || 'Sub', eq_type: e.type || e.eq_type || 'Sub' });
+          mmEntries.forEach(([eqNum, info]) => {
+            if (!info) return;
+            const plant = typeof info === 'string' ? info : (info.plant || '');
+            const description = typeof info === 'string' ? eqNum : info.description || eqNum;
+            const functionalLoc = typeof info === 'object' ? (info.functionalLoc || '') : '';
+            const flDescription = typeof info === 'object' ? (info.flDescription || '') : '';
+            const costCenter = typeof info === 'object' ? (info.costCenter || '') : '';
+            if (mergedMap.has(eqNum)) {
+              const existing = mergedMap.get(eqNum);
+              if (!existing.plant && plant) existing.plant = plant;
+              if (!existing.functionalLoc && functionalLoc) existing.functionalLoc = functionalLoc;
+              if (!existing.flDescription && flDescription) existing.flDescription = flDescription;
+              if (!existing.costCenter && costCenter) existing.costCenter = costCenter;
+            } else {
+              mergedMap.set(eqNum, { 
+                eqNum, 
+                plant, 
+                description, 
+                type: 'Induk', 
+                eq_type: 'Induk',
+                reading: 0, 
+                induk: eqNum,
+                functionalLoc,
+                flDescription,
+                costCenter
+              });
             }
           });
+        }
 
-          masterEqs.forEach(e => {
-            const key = e.eqNum || e.eq_num;
-            if (key) {
-              if (mergedMap.has(key)) {
-                const existing = mergedMap.get(key);
-                if (!existing.plant && e.plant) existing.plant = e.plant;
-                if (!existing.description && e.description) existing.description = e.description;
-                if (!existing.induk && e.induk) existing.induk = e.induk;
-              } else {
-                mergedMap.set(key, {
-                  ...e,
-                  eqNum: key,
-                  eq_num: key,
-                  type: e.type || e.eq_type || 'Sub',
-                  eq_type: e.type || e.eq_type || 'Sub'
-                });
-              }
-            }
-          });
-          // Also add from masterMap (used by Master Data tab) and backfill missing plants
-          if (masterMapResult.data) {
-            let mmEntries = [];
-            if (Array.isArray(masterMapResult.data)) {
-              mmEntries = masterMapResult.data;
-            } else if (masterMapResult.data.map && Array.isArray(masterMapResult.data.map)) {
-              mmEntries = masterMapResult.data.map;
-            }
-            mmEntries.forEach(([eqNum, info]) => {
-              if (!info) return;
-              const plant = typeof info === 'string' ? info : (info.plant || '');
-              const description = typeof info === 'string' ? eqNum : info.description || eqNum;
-              const functionalLoc = typeof info === 'object' ? (info.functionalLoc || '') : '';
-              const flDescription = typeof info === 'object' ? (info.flDescription || '') : '';
-              const costCenter = typeof info === 'object' ? (info.costCenter || '') : '';
-              if (mergedMap.has(eqNum)) {
-                const existing = mergedMap.get(eqNum);
-                if (!existing.plant && plant) existing.plant = plant;
-                if (!existing.functionalLoc && functionalLoc) existing.functionalLoc = functionalLoc;
-                if (!existing.flDescription && flDescription) existing.flDescription = flDescription;
-                if (!existing.costCenter && costCenter) existing.costCenter = costCenter;
-              } else {
-                mergedMap.set(eqNum, { 
-                  eqNum, 
-                  plant, 
-                  description, 
-                  type: 'Induk', 
-                  eq_type: 'Induk',
-                  reading: 0, 
-                  induk: eqNum,
-                  functionalLoc,
-                  flDescription,
-                  costCenter
-                });
-              }
-            });
-          }
-
-          const mergedEquipments = Array.from(mergedMap.values());
-          if (mergedEquipments.length > 0) {
-            setEquipments(mergedEquipments);
-          }
+        const mergedEquipments = Array.from(mergedMap.values());
+        if (mergedEquipments.length > 0) {
+          setEquipments(mergedEquipments);
         }
       } catch (e) {
         console.error('Failed to load data', e);
       } finally {
-        setIsSessionLoading(false);
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     loadData();
-  }, []);
+    return () => { cancelled = true; };
+  }, [currentUser, isScreenshotMode]);
 
 
 
@@ -1055,6 +1085,7 @@ const normalizeTab = (rawTab) => {
   // (Do not run automatic 17,000 HTTP update loop on page load)
 
   const handleDocDetailsChange = (field, value) => {
+    docDetailsDirtyRef.current = true;
     setDocDetails(prev => {
       const next = { ...prev, [field]: value };
       if (field === 'date') {
@@ -1067,14 +1098,15 @@ const normalizeTab = (rawTab) => {
     });
   };
 
-  // Sync doc details to Supabase (debounce 1.5s)
+  // Sync doc details to Supabase (debounce 1.5s) only after authenticated user edits
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase || !currentUser || isScreenshotMode || !docDetailsDirtyRef.current) return;
     const timer = setTimeout(() => {
+      docDetailsDirtyRef.current = false;
       saveSystemConfig('doc_details', docDetails).catch(console.error);
     }, 1500);
     return () => clearTimeout(timer);
-  }, [docDetails]);
+  }, [docDetails, currentUser, isScreenshotMode]);
 
   // Auto-load user list for DEV / ADMIN (on settings tab, master tab, or initial login)
   useEffect(() => {
@@ -1315,8 +1347,6 @@ const normalizeTab = (rawTab) => {
       </div>
     );
   }
-
-  const isScreenshotMode = new URLSearchParams(window.location.search).get('screenshotMode') === 'true';
 
   if (isScreenshotMode) {
     const screenshotUser = currentUser || { nik: 'SYSTEM_BOT', name: 'Bot Monitoring', role: 'admin' };

@@ -98,7 +98,7 @@ async function detectLatestDataMonth() {
   const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || '';
   try {
     const res = await fetch(
-      `${supabaseUrl}/rest/v1/vehicle_logs?select=date&order=date.desc&limit=1`,
+      `${supabaseUrl}/rest/v1/hierarchy_data?select=data&id=eq.9`,
       {
         headers: {
           'Accept': 'application/json',
@@ -112,7 +112,14 @@ async function detectLatestDataMonth() {
       return null;
     }
     const rows = await res.json();
-    const maxDate = rows?.[0]?.date;
+    const rawData = rows?.[0]?.data;
+    const logs = Array.isArray(rawData) ? rawData : (Array.isArray(rawData?.data) ? rawData.data : []);
+    let maxDate = '';
+    for (const l of logs) {
+      if (l?.date && l.status !== 'CANCELLED' && l.date > maxDate) {
+        maxDate = l.date;
+      }
+    }
     if (!maxDate) return null;
     return { month: maxDate.slice(0, 7), date: maxDate };
   } catch (e) {
