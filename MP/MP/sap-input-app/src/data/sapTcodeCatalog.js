@@ -576,14 +576,14 @@ export const SAP_TCODE_CATALOG = [
   {
     id: 'PM04',
     code: 'PM04',
-    description: 'Create Investment Order (Work Order Investasi)',
+    description: 'Create Investment Order / Investasi (PM04)',
     categoryKey: 'orders_confirmations',
     category: 'Maintenance Orders & Confirmations',
     type: 'tcode',
     targetKey: 'pm04',
     pilar: 'pilar3',
     hasDirectGuide: true,
-    keywords: ['pm04', 'investasi', 'investment order', 'capex', 'wbs element', 'ducting fiber cyclone', 'external service', 'pr otomatis', 'iw31 pm04'],
+    keywords: ['pm04', 'investasi', 'investasi (pm04)', 'investment order', 'capex', 'wbs element', 'ducting fiber cyclone', 'external service', 'pr otomatis', 'iw31 pm04', 's999', '51101999', '01.01.2027', 'tender dini', 'error in commitment check'],
   },
   {
     id: 'IW32',
@@ -806,6 +806,20 @@ export const SAP_TCODE_CATALOG = [
     pilar: 'pilar1',
     hasDirectGuide: false,
     keywords: ['ie01', 'ie02', 'equipment baru', 'docx', 'dokumen sop'],
+  },
+  {
+    id: 'DOC-ERROR-PM04',
+    code: 'DOCX',
+    fileName: 'ERROR PM04.docx',
+    description: 'Revisi pembuatan WO Investasi (PM04), Material Group S999, WBS PPAB, & solusi error commitment check',
+    relatedTcode: 'PM04',
+    categoryKey: 'documentation',
+    category: 'Documentation',
+    type: 'document',
+    targetKey: 'pm04',
+    pilar: 'pilar3',
+    hasDirectGuide: false,
+    keywords: ['pm04', 'investasi', 'investasi (pm04)', 'error pm04', 'commitment check', 's999', 'wbs', 'tender dini', '01.01.2027', 'docx', 'dokumen sop'],
   },
 ];
 

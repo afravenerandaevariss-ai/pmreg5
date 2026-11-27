@@ -153,24 +153,13 @@ a, button, input, select, textarea, .interactive, [role="button"] {
   100% { opacity: 1; transform: translateY(0); }
 }
 
-/* Sweeping highlight that runs along the active connector rail. */
-@keyframes morphFlow {
-  0%   { background-position: 0% 50%; }
-  100% { background-position: 200% 50%; }
-}
-
 .morph-card { animation: morphCardIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .morph-detail { animation: morphDetailIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .morph-rail { animation: morphRailIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .morph-rise { animation: morphRise 480ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 
-.morph-flow-line {
-  background-size: 200% 100%;
-  animation: morphFlow 3.2s linear infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .morph-card, .morph-detail, .morph-rail, .morph-rise, .morph-flow-line {
+  .morph-card, .morph-detail, .morph-rail, .morph-rise {
     animation: none !important;
   }
 }

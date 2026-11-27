@@ -431,68 +431,92 @@ export const sapImageAnnotations = {
   ],
   "/images/pm04/step_1.png": [
     {
-      box: { x: 3.5, y: 36.5, w: 53.0, h: 48.0 },
-      label: { text: "Input Order Type PM04, Priority Medium, Equipment & Plant 5F22", side: 'right' }
+      box: { x: 2.0, y: 26.1, w: 38.6, h: 36.3 },
+      label: { text: "Order Type PM04, Priority Medium, Equipment 1000174188 & Plng Plant 5F22", side: 'right' }
     },
   ],
   "/images/pm04/step_2.png": [
     {
-      box: { x: 37.0, y: 19.0, w: 50.0, h: 5.5 },
+      box: { x: 29.2, y: 18.7, w: 41.8, h: 4.7 },
       label: { text: "Uraian Pekerjaan: Penggantian Ducting Fiber Cyclone", side: 'above' }
     },
     {
-      box: { x: 2.8, y: 48.0, w: 35.0, h: 14.0 },
+      box: { x: 71.4, y: 23.0, w: 4.4, h: 3.4 },
+      label: { text: "Status PCOM & Has Open Main Work", side: 'right' }
+    },
+    {
+      box: { x: 2.2, y: 49.2, w: 27.5, h: 11.1 },
       label: { text: "Basic Dates: 01.01.2027 (Anggaran Tender Dini 2027)", side: 'right' }
     },
     {
-      box: { x: 35.0, y: 81.5, w: 22.0, h: 5.0 },
-      label: { text: "Control Key First Operation = EXT (External)", side: 'above' }
+      box: { x: 28.9, y: 82.7, w: 14.2, h: 3.3 },
+      label: { text: "Control Key First Operation = EXT (External)", side: 'right' }
     },
   ],
   "/images/pm04/step_3.png": [
     {
-      box: { x: 1.5, y: 60.5, w: 32.0, h: 8.5 },
-      label: { text: "Pilih Tab Operations ➔ General (Control Key EXT)", side: 'right' }
+      box: { x: 14.7, y: 51.1, w: 8.6, h: 7.8 },
+      label: { text: "Pilih Tab Operations", side: 'above' }
+    },
+    {
+      box: { x: 1.8, y: 61.4, w: 9.8, h: 7.8 },
+      label: { text: "Pilih Subtab General (Act 0010, Ctrl Key EXT)", side: 'below' }
     },
   ],
   "/images/pm04/step_4.png": [
     {
-      box: { x: 20.0, y: 45.0, w: 60.0, h: 6.0 },
-      label: { text: "Services Line 10: Qty 1 AU, Gross Price Rp 918.918.919, Cost Element 51101999", side: 'above' }
+      box: { x: 21.4, y: 14.8, w: 32.5, h: 2.8 },
+      label: { text: "StdTextKey/ShrtText sesuai pekerjaan investasi", side: 'above' }
+    },
+    {
+      box: { x: 4.1, y: 18.3, w: 6.0, h: 3.1 },
+      label: { text: "Subtab General", side: 'left' }
+    },
+    {
+      box: { x: 21.5, y: 44.4, w: 45.3, h: 4.5 },
+      label: { text: "Services Line 10: Qty 1 AU, Gross Price 918.918.919, Cost Element 51101999", side: 'below' }
     },
   ],
   "/images/pm04/step_5.png": [
     {
-      box: { x: 2.5, y: 61.0, w: 42.0, h: 6.0 },
+      box: { x: 27.4, y: 43.0, w: 10.2, h: 6.3 },
+      label: { text: "Subtab External", side: 'above' }
+    },
+    {
+      box: { x: 2.4, y: 61.0, w: 30.0, h: 4.3 },
+      label: { text: "Material Group wajib S999 (Jasa Investasi)", side: 'right' }
+    },
+    {
+      box: { x: 2.4, y: 65.1, w: 33.4, h: 5.1 },
       label: { text: "Purchasing Group N07 / P051", side: 'right' }
     },
     {
-      box: { x: 2.5, y: 74.0, w: 45.0, h: 6.0 },
+      box: { x: 2.7, y: 78.4, w: 35.0, h: 5.5 },
       label: { text: "Requisitioner = Palpi", side: 'right' }
     },
   ],
   "/images/pm04/step_5b.png": [
     {
-      box: { x: 2.0, y: 94.0, w: 96.0, h: 4.0 },
+      box: { x: 0.4, y: 94.0, w: 98.5, h: 2.2 },
       label: { text: "No. 42: S999 JASA INVESTASI (Val. Class ZS99 / G/L 51101999 Beban Investasi)", side: 'above' }
     },
   ],
   "/images/pm04/step_6.png": [
     {
-      box: { x: 4.5, y: 78.0, w: 42.0, h: 6.5 },
-      label: { text: "Res./Purc. req. = Immediately (PR Otomatis Terbit)", side: 'above' }
+      box: { x: 3.6, y: 80.0, w: 31.9, h: 5.3 },
+      label: { text: "Res./Purc. req. = Immediately (PR Otomatis Terbit)", side: 'right' }
     },
   ],
   "/images/pm04/step_7.png": [
     {
-      box: { x: 3.5, y: 55.0, w: 89.0, h: 9.0 },
+      box: { x: 2.7, y: 58.1, w: 72.6, h: 7.3 },
       label: { text: "WBS Element PC-27-5F22-05-23-01 & Project Definition PC-27-5F22", side: 'above' }
     },
   ],
   "/images/pm04/step_error_budget.png": [
     {
-      box: { x: 12.0, y: 78.0, w: 75.0, h: 18.0 },
-      label: { text: "Error in commitment check: Belum rilis budget oleh tim anggaran", side: 'above' }
+      box: { x: 13.1, y: 79.5, w: 55.8, h: 17.9 },
+      label: { text: "Error in commitment check: Belum rilis budget oleh tim anggaran (tender dini)", side: 'above' }
     },
   ],
   "/images/iw32/step_1.png": [
