@@ -1,4 +1,5 @@
 import { supabase, IS_DEV_ENV } from '../lib/supabase.js';
+import { mergeAndSummarizeMonthRows, buildCumulativeMonitoringDataset } from '../utils/ik17Parser.js';
 
 // ============================================================
 // TABLE NAME RESOLVER
@@ -68,7 +69,8 @@ export async function fetchMasterEquipment(forceRefresh = false) {
 
   let allData = [];
   let from = 0;
-  const PAGE_SIZE = 5000;
+  // PostgREST max-rows is 1000; PAGE_SIZE must be <= 1000 or pagination stops on page 1.
+  const PAGE_SIZE = 1000;
   let fetchError = null;
 
   while (true) {
@@ -1164,4 +1166,251 @@ export async function fetchKnowledgeBase(forceRefresh = false) {
 
 export async function saveKnowledgeBase(dataList) {
   return await saveSystemConfig('knowledge_base', dataList);
+}
+
+// DEV-isolated Machine Running Hour (IK17) storage in hierarchy_data (IDs 95000000+ / 960000000+).
+// Completely separate from production IDs (0..22, 100..101, 202609, 230101..230112).
+const DEV_HM_INDEX_ID = 95000000;
+const DEV_HM_DEDUP_CHUNK_SIZE = 12000;
+
+function devHmSummaryId(yearMonth) {
+  const ymNum = parseInt(String(yearMonth || '').replace(/[^0-9]/g, ''), 10);
+  if (!ymNum || ymNum < 200001) return null;
+  return 95000000 + ymNum;
+}
+
+function devHmDedupChunkId(yearMonth, chunkIdx) {
+  const ymNum = parseInt(String(yearMonth || '').replace(/[^0-9]/g, ''), 10);
+  if (!ymNum || ymNum < 200001) return null;
+  return 960000000 + ymNum * 10 + chunkIdx;
+}
+
+export async function fetchDevHmIndex(forceRefresh = false) {
+  if (!supabase) return { data: { months: [], statsByMonth: {} }, error: 'Supabase not configured' };
+  const cacheKey = `dev_hm_idx_${DEV_HM_INDEX_ID}`;
+  if (!forceRefresh && memoryCache.has(cacheKey)) {
+    return { data: memoryCache.get(cacheKey), error: null };
+  }
+  const { data, error, status } = await supabase
+    .from(T.hierarchy_data)
+    .select('data')
+    .eq('id', DEV_HM_INDEX_ID)
+    .maybeSingle();
+
+  if (error) {
+    if (error.code === 'PGRST116' || status === 406) {
+      return { data: { months: [], statsByMonth: {} }, error: null };
+    }
+    return { data: { months: [], statsByMonth: {} }, error: error.message || String(error) };
+  }
+  const normalized = data?.data && typeof data.data === 'object'
+    ? { months: Array.isArray(data.data.months) ? data.data.months : [], statsByMonth: data.data.statsByMonth || {} }
+    : { months: [], statsByMonth: {} };
+  memoryCache.set(cacheKey, normalized);
+  return { data: normalized, error: null };
+}
+
+export async function fetchDevHmMonthSummary(yearMonth, forceRefresh = false) {
+  if (!supabase) return { data: [], error: 'Supabase not configured' };
+  const summaryId = devHmSummaryId(yearMonth);
+  if (!summaryId) return { data: [], error: 'Format bulan tidak valid' };
+
+  const cacheKey = `dev_hm_sum_${summaryId}`;
+  if (!forceRefresh && memoryCache.has(cacheKey)) {
+    return { data: memoryCache.get(cacheKey), error: null };
+  }
+
+  const { data, error, status } = await supabase
+    .from(T.hierarchy_data)
+    .select('data')
+    .eq('id', summaryId)
+    .maybeSingle();
+
+  if (error) {
+    if (error.code === 'PGRST116' || status === 406) return { data: [], error: null };
+    return { data: [], error: error.message || String(error) };
+  }
+  const summaries = Array.isArray(data?.data?.summaries) ? data.data.summaries : [];
+  memoryCache.set(cacheKey, summaries);
+  return { data: summaries, error: null };
+}
+
+export async function fetchDevHmCumulativeUpToMonth(targetYearMonth, forceRefresh = false) {
+  const { data: idxData, error: idxErr } = await fetchDevHmIndex(forceRefresh);
+  if (idxErr) return { data: [], monthsUsed: [], index: idxData, error: idxErr };
+
+  const availableMonths = (idxData.months || []).filter((ym) => !targetYearMonth || ym <= targetYearMonth).sort();
+  if (availableMonths.length === 0) {
+    return { data: [], monthsUsed: [], index: idxData, error: null };
+  }
+
+  const results = await Promise.all(
+    availableMonths.map(async (ym) => {
+      const res = await fetchDevHmMonthSummary(ym, forceRefresh);
+      return [ym, res.data || [], res.error];
+    })
+  );
+
+  const firstErr = results.find((r) => r[2]);
+  if (firstErr) return { data: [], monthsUsed: availableMonths, index: idxData, error: firstErr[2] };
+
+  const byMonth = {};
+  for (const [ym, list] of results) {
+    byMonth[ym] = list;
+  }
+
+  const effectiveTarget = targetYearMonth || availableMonths[availableMonths.length - 1];
+  const merged = buildCumulativeMonitoringDataset(byMonth, effectiveTarget);
+  return { data: merged, monthsUsed: availableMonths, index: idxData, error: null };
+}
+
+async function fetchExistingDedupRows(yearMonth, chunkCount = 1) {
+  const count = Math.max(1, chunkCount);
+  const allRows = [];
+  for (let c = 0; c < count; c++) {
+    const id = devHmDedupChunkId(yearMonth, c);
+    if (!id) continue;
+    const { data, error, status } = await supabase
+      .from(T.hierarchy_data)
+      .select('data')
+      .eq('id', id)
+      .maybeSingle();
+    if (error && error.code !== 'PGRST116' && status !== 406) {
+      throw new Error(error.message || 'Gagal membaca data deduplikasi bulan ' + yearMonth);
+    }
+    if (Array.isArray(data?.data?.rows)) {
+      allRows.push(...data.data.rows);
+    }
+  }
+  return allRows;
+}
+
+export async function uploadDevHmIK17Data(parsedResult, fileName = '', uploadedBy = '') {
+  if (!supabase) return { error: 'Supabase not configured' };
+  const { rowsByMonth, monthsDetected } = parsedResult || {};
+  if (!rowsByMonth || !Array.isArray(monthsDetected) || monthsDetected.length === 0) {
+    return { error: 'Tidak ada data bulanan yang valid untuk diunggah.' };
+  }
+
+  const { data: idxData, error: idxErr } = await fetchDevHmIndex(true);
+  if (idxErr) return { error: idxErr };
+
+  const updatedMonthsSet = new Set(idxData.months || []);
+  const updatedStats = { ...(idxData.statsByMonth || {}) };
+  const monthResults = [];
+
+  for (const ym of monthsDetected) {
+    const incomingRows = rowsByMonth[ym] || [];
+    const prevMeta = updatedStats[ym] || {};
+    const existingRows = prevMeta.chunkCount
+      ? await fetchExistingDedupRows(ym, prevMeta.chunkCount)
+      : [];
+
+    const { compactRows, summaries, stats } = mergeAndSummarizeMonthRows(existingRows, incomingRows);
+
+    // Store compact dedup rows in bounded chunks (< 900 KB each)
+    const chunks = [];
+    for (let i = 0; i < compactRows.length; i += DEV_HM_DEDUP_CHUNK_SIZE) {
+      chunks.push(compactRows.slice(i, i + DEV_HM_DEDUP_CHUNK_SIZE));
+    }
+    if (chunks.length > 9) {
+      return { error: `Jumlah baris bulan ${ym} melebihi kapasitas chunk penyimpanan (${compactRows.length} baris).` };
+    }
+
+    const nowIso = new Date().toISOString();
+    for (let c = 0; c < chunks.length; c++) {
+      const chunkId = devHmDedupChunkId(ym, c);
+      const { error: chunkErr } = await supabase
+        .from(T.hierarchy_data)
+        .upsert(
+          { id: chunkId, data: { month: ym, chunk: c, rows: chunks[c] }, updated_at: nowIso },
+          { onConflict: 'id' }
+        );
+      if (chunkErr) return { error: `Gagal menyimpan chunk ${c + 1} bulan ${ym}: ${chunkErr.message}` };
+    }
+
+    const summaryId = devHmSummaryId(ym);
+    const { error: sumErr } = await supabase
+      .from(T.hierarchy_data)
+      .upsert(
+        { id: summaryId, data: { month: ym, summaries }, updated_at: nowIso },
+        { onConflict: 'id' }
+      );
+    if (sumErr) return { error: `Gagal menyimpan ringkasan bulan ${ym}: ${sumErr.message}` };
+
+    memoryCache.delete(`dev_hm_sum_${summaryId}`);
+
+    let minDate = '';
+    let maxDate = '';
+    for (const s of summaries) {
+      if (s.latestDate) {
+        if (!minDate || s.latestDate < minDate) minDate = s.latestDate;
+        if (!maxDate || s.latestDate > maxDate) maxDate = s.latestDate;
+      }
+    }
+
+    updatedMonthsSet.add(ym);
+    updatedStats[ym] = {
+      rowCount: stats.totalRows,
+      eqCount: stats.eqCount,
+      chunkCount: chunks.length,
+      minDate,
+      maxDate,
+      fileName: fileName || prevMeta.fileName || '',
+      uploadedBy: uploadedBy || prevMeta.uploadedBy || '',
+      updatedAt: nowIso,
+    };
+    monthResults.push({ month: ym, ...stats });
+  }
+
+  const nextIndex = {
+    months: Array.from(updatedMonthsSet).sort(),
+    statsByMonth: updatedStats,
+  };
+
+  const { error: saveIdxErr } = await supabase
+    .from(T.hierarchy_data)
+    .upsert(
+      { id: DEV_HM_INDEX_ID, data: nextIndex, updated_at: new Date().toISOString() },
+      { onConflict: 'id' }
+    );
+  if (saveIdxErr) return { error: saveIdxErr.message };
+
+  memoryCache.delete(`dev_hm_idx_${DEV_HM_INDEX_ID}`);
+  return { data: { index: nextIndex, monthResults }, error: null };
+}
+
+export async function deleteDevHmMonth(yearMonth) {
+  if (!supabase) return { error: 'Supabase not configured' };
+  const { data: idxData } = await fetchDevHmIndex(true);
+  const meta = idxData?.statsByMonth?.[yearMonth];
+  const chunkCount = meta?.chunkCount || 1;
+
+  const idsToDelete = [devHmSummaryId(yearMonth)];
+  for (let c = 0; c < chunkCount; c++) {
+    idsToDelete.push(devHmDedupChunkId(yearMonth, c));
+  }
+  const validIds = idsToDelete.filter(Boolean);
+  if (validIds.length > 0) {
+    const { error } = await supabase.from(T.hierarchy_data).delete().in('id', validIds);
+    if (error) return { error: error.message };
+  }
+
+  const nextIndex = {
+    months: (idxData?.months || []).filter((m) => m !== yearMonth),
+    statsByMonth: { ...(idxData?.statsByMonth || {}) },
+  };
+  delete nextIndex.statsByMonth[yearMonth];
+
+  const { error: saveErr } = await supabase
+    .from(T.hierarchy_data)
+    .upsert(
+      { id: DEV_HM_INDEX_ID, data: nextIndex, updated_at: new Date().toISOString() },
+      { onConflict: 'id' }
+    );
+  if (saveErr) return { error: saveErr.message };
+
+  memoryCache.delete(`dev_hm_idx_${DEV_HM_INDEX_ID}`);
+  memoryCache.delete(`dev_hm_sum_${devHmSummaryId(yearMonth)}`);
+  return { data: nextIndex, error: null };
 }

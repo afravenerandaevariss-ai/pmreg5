@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Upload, FileSpreadsheet, Download, ChevronDown, ChevronUp, ChevronRight, CheckCircle, AlertCircle, Trash2, Calendar, Clock, User, FileText, Search, Filter, LogOut, Menu, Bell, MessageSquare, Database, ClipboardList, Settings, ChevronsLeft, ChevronsRight, LayoutDashboard, Plus, Minus, Activity, Share2, Copy, ClipboardCheck, Truck, Leaf, Flame, Zap, Cog, Wind, Hammer, Wrench, BookOpen, Eye, EyeOff, RefreshCw, ExternalLink, Lock, X, Edit3, Key, Check, ArrowRight } from 'lucide-react';
 import { parseMasterEQ, parseRegionalMP, exportToSAP, parseHierarchyReference } from './utils/excel';
 import { format } from 'date-fns';
@@ -13,6 +13,7 @@ import BeritaAcaraView from './components/BeritaAcaraView';
 import Dendrogram from './components/ui/Dendrogram';
 import AfraChatbot from './components/AfraChatbot';
 import WorkOrderMonitoringView from './components/WorkOrderMonitoringView';
+import MachineRunningHourView from './components/MachineRunningHourView';
 import AdminInbox from './components/AdminInbox';
 import KnowledgeBaseManager from './components/KnowledgeBaseManager';
 import DocsKnowledgeBaseView from './components/DocsKnowledgeBaseView';
@@ -694,9 +695,10 @@ const normalizeTab = (rawTab) => {
   const lower = String(rawTab).toLowerCase().trim();
   if (lower === 'guide' || lower === 'sop' || lower === 'panduan' || lower === 'sap-guide') return 'sap-guide';
   if (lower === 'wo' || lower === 'workorder') return 'work-order';
+  if (lower === 'hm' || lower === 'norma' || lower === 'running-hour' || lower === 'hm-norma') return 'hm-norma';
   if (lower === 'ba') return 'berita-acara';
   if (lower === 'kb' || lower === 'docs') return 'knowledge-base';
-  const validTabs = ['dashboard', 'monitoring', 'verifikasi', 'vehicle', 'berita-acara', 'sap-guide', 'work-order', 'knowledge-base', 'settings', 'master', 'table', 'inbox'];
+  const validTabs = ['dashboard', 'monitoring', 'verifikasi', 'vehicle', 'berita-acara', 'sap-guide', 'work-order', 'hm-norma', 'knowledge-base', 'settings', 'master', 'table', 'inbox'];
   return validTabs.includes(lower) ? lower : 'dashboard';
 };
 
@@ -1550,6 +1552,21 @@ const normalizeTab = (rawTab) => {
               </span>
             </button>
 
+            <button 
+              onClick={() => {
+                setActiveTab('hm-norma');
+                window.history.pushState({}, '', '?tab=hm-norma');
+                setIsMobileMenuOpen(false);
+              }} 
+              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'hm-norma' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
+              title="Monitoring Jam Jalan (HM) & Norma Pemeliharaan"
+            >
+              <Wrench size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
+              <span className={`text-xs font-semibold ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+                Monitoring HM & Norma
+              </span>
+            </button>
+
             {isDev && (
               <button 
                 onClick={() => {
@@ -1779,7 +1796,7 @@ const normalizeTab = (rawTab) => {
         {/* Scrollable Content */}
         <main className={`flex-1 overflow-y-auto ${(activeTab === 'sap-guide' || activeTab === 'guide') ? 'p-0' : 'p-3 sm:p-6 lg:p-8'} print:overflow-visible print:block print:p-0`}>
           
-          {activeTab !== 'dashboard' && activeTab !== 'monitoring' && activeTab !== 'verifikasi' && activeTab !== 'berita-acara' && activeTab !== 'sap-guide' && activeTab !== 'guide' && activeTab !== 'work-order' && activeTab !== 'inbox' && activeTab !== 'knowledge-base' && (
+          {activeTab !== 'dashboard' && activeTab !== 'monitoring' && activeTab !== 'verifikasi' && activeTab !== 'berita-acara' && activeTab !== 'sap-guide' && activeTab !== 'guide' && activeTab !== 'work-order' && activeTab !== 'hm-norma' && activeTab !== 'inbox' && activeTab !== 'knowledge-base' && (
             <div className="flex justify-between items-end mb-8">
               <h2 className="text-[26px] font-light text-slate-800 tracking-tight">
                 {activeTab === 'table' && 'Tabel & Ekspor SAP'}
@@ -1873,6 +1890,16 @@ const normalizeTab = (rawTab) => {
           {activeTab === 'work-order' && (
             <div className="-mx-3 -my-3 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8 min-h-[calc(100vh-100px)]">
               <WorkOrderMonitoringView currentUser={currentUser} />
+            </div>
+          )}
+
+          {/* TAB: MACHINE RUNNING HOUR & MAINTENANCE NORMS */}
+          {activeTab === 'hm-norma' && (
+            <div className="-mx-3 -my-3 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8 h-[calc(100vh-100px)]">
+              <MachineRunningHourView
+                equipments={equipments}
+                currentUser={currentUser}
+              />
             </div>
           )}
 
