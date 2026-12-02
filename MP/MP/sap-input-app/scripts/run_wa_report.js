@@ -23,7 +23,7 @@ for (const envFile of envPaths) {
 }
 
 const GOWA_URL = process.env.GOWA_URL || 'https://gowa.afratarigan.my.id';
-const GOWA_USER = process.env.GOWA_USER || 'Admin';
+const GOWA_USER = process.env.GOWA_USER || 'admin';
 const GOWA_PASS = process.env.GOWA_PASS || 'Akuhebat#1';
 
 // ─────────────────────────────────────────────────────────────
@@ -39,6 +39,7 @@ const isDev = process.env.VITE_APP_ENV === 'dev' ||
               (!process.env.CI && (!process.env.APP_URL || process.env.APP_URL.includes('dev')));
 
 let TARGET_GROUP_JIDS = [];
+let CMMS_TARGET_JIDS = null;
 if (isDev) {
   console.log('='.repeat(65));
   console.log('🛡️ [SAFETY GUARD] ENVIRONMENT: DEV / TESTING DETECTED');
@@ -253,7 +254,7 @@ async function sendPmreg5Screenshot(pngBuffer, deviceId, authHeader) {
     console.log(`\n[+] Sending PMReg5 Image to ${groupId.trim()}...`);
     const resp = await fetch(`${GOWA_URL}/send/image?device_id=${encodeURIComponent(deviceId)}`, {
       method: 'POST',
-      headers: { 'Authorization': authHeader },
+      headers: { 'Authorization': authHeader, 'X-Device-Id': deviceId },
       body: formData
     });
     const rawText = await resp.text();
@@ -410,14 +411,20 @@ async function sendCmmsScreenshot(pngBuffer, deviceId, authHeader) {
   let caption = isDev ? `🧪 *[DEV TESTING - BUKAN DATA RESMI]*\n` : ``;
   caption += `*Update Running Hour Submission Monitoring ${isDev ? '(DEV SIMULATION)' : ''}*\n🗓️ ${dateFormatted} ⏰ ${timeFormatted} WIB`;
 
-  if (isDev && TARGET_GROUP_JIDS.length === 0) {
+  const cmmsTargets = (CMMS_TARGET_JIDS && CMMS_TARGET_JIDS.length > 0)
+    ? CMMS_TARGET_JIDS
+    : (process.env.CMMS_TARGET_JIDS
+      ? process.env.CMMS_TARGET_JIDS.split(',').map(s => s.trim()).filter(Boolean)
+      : TARGET_GROUP_JIDS);
+
+  if (isDev && cmmsTargets.length === 0) {
     console.log('[DEV SAFETY GUARD] ✅ CMMS Screenshot saved locally to public/cmms_screenshot.png.');
     console.log('[DEV SAFETY GUARD] 🛡️ No WhatsApp messages sent to PROD. Simulation successful.');
     return { success: true, simulated: true };
   }
 
   let overallSuccess = true;
-  for (const groupId of TARGET_GROUP_JIDS) {
+  for (const groupId of cmmsTargets) {
     const formData = new FormData();
     formData.append('phone', groupId.trim());
     formData.append('caption', caption);
@@ -429,7 +436,7 @@ async function sendCmmsScreenshot(pngBuffer, deviceId, authHeader) {
     console.log(`\n[+] Sending CMMS Image to ${groupId.trim()}...`);
     const resp = await fetch(`${GOWA_URL}/send/image?device_id=${encodeURIComponent(deviceId)}`, {
       method: 'POST',
-      headers: { 'Authorization': authHeader },
+      headers: { 'Authorization': authHeader, 'X-Device-Id': deviceId },
       body: formData
     });
     const rawText = await resp.text();
@@ -469,21 +476,52 @@ async function captureCmmsScreenshot() {
       await page.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 1.5 });
       await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36');
       
-      logStep('Navigating to CMMS login page...');
-      await page.goto('https://cmms.ptpn4.co.id/dashboard', { waitUntil: 'networkidle2', timeout: 60000 });
+      logStep('Navigating to CMMS portal...');
+      await page.goto('https://cmms.ptpn4.co.id/', { waitUntil: 'networkidle2', timeout: 60000 });
+      await new Promise(r => setTimeout(r, 2000));
 
-      const currentUrl = page.url();
-      if (currentUrl.includes('login') || currentUrl.includes('signin') || currentUrl.includes('auth')) {
-        await page.waitForSelector('input[type="text"], input[name="nik"], input[name="username"], input[id="nik"], input[id="username"]', { timeout: 15000 });
-        const nikField = await page.$('input[name="nik"]') || await page.$('input[id="nik"]') || await page.$('input[type="text"]');
-        const passField = await page.$('input[type="password"]');
-        if (nikField) await nikField.type('19010048', { delay: 50 });
-        if (passField) await passField.type('123', { delay: 50 });
-        
-        await Promise.all([
-          page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 30000 }),
-          page.keyboard.press('Enter')
-        ]);
+      let passField = await page.$('input[type="password"]');
+      if (!passField) {
+        const clickedSignIn = await page.evaluate(() => {
+          const candidates = Array.from(document.querySelectorAll('a, button, [role="button"]'));
+          for (const el of candidates) {
+            const t = (el.textContent || '').trim().toLowerCase();
+            if (t === 'sign in' || t === 'signin' || t === 'login' || t === 'log in' || t === 'masuk' || t.includes('sign in')) {
+              el.click();
+              return el.textContent.trim();
+            }
+          }
+          return null;
+        });
+        logStep(`Clicked Sign In button: ${clickedSignIn || '(not found)'}`);
+        await new Promise(r => setTimeout(r, 3000));
+      }
+
+      if (page.url().includes('login') || page.url().includes('signin') || page.url().includes('auth') || (await page.$('input[type="password"]'))) {
+        await page.waitForSelector('input[type="password"]', { timeout: 20000 });
+        const nikField = await page.$('input[name="nik"]') || await page.$('input[name="username"]') || await page.$('input[id="nik"]') || await page.$('input[id="username"]') || await page.$('input[type="text"]') || await page.$('input:not([type="password"]):not([type="hidden"]):not([type="checkbox"])');
+        passField = await page.$('input[type="password"]');
+        if (nikField) {
+          await nikField.click({ clickCount: 3 });
+          await nikField.type('19010048', { delay: 40 });
+        }
+        if (passField) {
+          await passField.click({ clickCount: 3 });
+          await passField.type('123', { delay: 40 });
+        }
+
+        const submitBtn = await page.$('button[type="submit"]');
+        if (submitBtn) {
+          await Promise.all([
+            page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 30000 }).catch(() => {}),
+            submitBtn.click()
+          ]);
+        } else {
+          await Promise.all([
+            page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 30000 }).catch(() => {}),
+            page.keyboard.press('Enter')
+          ]);
+        }
       }
 
       await new Promise(r => setTimeout(r, 6000));
@@ -624,7 +662,7 @@ async function sendReminder(hourWIB) {
 
     const resp = await fetch(`${GOWA_URL}/send/message?device_id=${encodeURIComponent(deviceId)}`, {
       method: 'POST',
-      headers: { 'Authorization': authHeader, 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: { 'Authorization': authHeader, 'X-Device-Id': deviceId, 'Content-Type': 'application/x-www-form-urlencoded' },
       body: formData
     });
     const rawText = await resp.text();
@@ -657,7 +695,7 @@ async function sendBothReports() {
 }
 
 async function main() {
-  // --action=07:00 | 08:00 | 14:00 | 16:00 | all  (untuk cron yang presisi)
+  // --action=07:00 | 09:10 | 14:00 | 16:00 | all  (untuk cron yang presisi)
   const actionArg = process.argv.slice(2)
     .find(a => a.startsWith('--action='))
     ?.replace('--action=', '').trim();
@@ -676,7 +714,21 @@ async function main() {
       await sendReminder(14);
     } else if (actionArg === '07:00' || actionArg === '14:00') {
       result = await sendReminder(actionArg === '07:00' ? 7 : 14);
-    } else if (actionArg === '08:00' || actionArg === '16:00') {
+    } else if (actionArg === 'cmms' || actionArg === '15:00') {
+      if (!isDev && !process.env.CMMS_TARGET_JIDS) {
+        CMMS_TARGET_JIDS = ['120363430505509462@g.us', '6285250225496@s.whatsapp.net', '120363427588107428@g.us'];
+      }
+      console.log('\n--- STARTING CMMS-ONLY REPORT ---');
+      result = await captureCmmsScreenshot();
+    } else if (actionArg === '08:00' || actionArg === '09:10' || actionArg === '16:00') {
+      if (actionArg === '09:10' && !isDev) {
+        if (!process.env.TARGET_GROUP_JIDS) {
+          TARGET_GROUP_JIDS = ['120363430505509462@g.us', '6285250225496@s.whatsapp.net'];
+        }
+        if (!process.env.CMMS_TARGET_JIDS) {
+          CMMS_TARGET_JIDS = ['120363430505509462@g.us', '6285250225496@s.whatsapp.net', '120363427588107428@g.us'];
+        }
+      }
       result = await sendBothReports();
     } else {
       console.error(`❌ Action tidak dikenal: ${actionArg}`);

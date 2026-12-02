@@ -91,8 +91,9 @@ echo "⏱️ Mengatur jadwal di Linux Crontab..."
 # Server ini memakai localtime Asia/Shanghai (CST, UTC+8), sedangkan WIB = UTC+7.
 # Selisihnya 1 jam. Maka jam cron harus memakai CST = WIB + 1.
 #   07:00 WIB = 08:00 CST  ->  0 8  * * *
-#   08:00 WIB = 09:00 CST  ->  0 9  * * *
+#   09:10 WIB = 10:10 CST  ->  10 10 * * *
 #   14:00 WIB = 15:00 CST  ->  0 15 * * *
+#   15:00 WIB = 16:00 CST  ->  0 16 * * * (CMMS Reg 5 saja)
 #   16:00 WIB = 17:00 CST  ->  0 17 * * *
 # Script run_wa_report.js tetap me-routing sendiri berdasarkan jam WIB,
 # jadi kombinasi ini konsisten.
@@ -133,8 +134,9 @@ CHROME_PATH=$CHROME_BIN
 #    start, sehingga clock skew / cron yang tertunda bisa memilih aksi yang salah.
 0 8 * * * cd /var/www/pmreg5 && /usr/bin/node scripts/run_wa_report.js --action=07:00 >> /var/log/pmreg5/wa_report.log 2>&1
 0 15 * * * cd /var/www/pmreg5 && /usr/bin/node scripts/run_wa_report.js --action=14:00 >> /var/log/pmreg5/wa_report.log 2>&1
-# 2. 08:00 WIB & 16:00 WIB -> Laporan HD PMReg5 + CMMS (09:00 & 17:00 CST)
-0 9 * * * cd /var/www/pmreg5 && /usr/bin/node scripts/run_wa_report.js --action=08:00 >> /var/log/pmreg5/wa_report.log 2>&1
+# 2. 09:10 WIB (PMReg5: grup + 6285250225496; CMMS: grup + 6285250225496 + 120363427588107428@g.us), 15:00 WIB (khusus CMMS Reg 5), & 16:00 WIB (grup)
+10 10 * * * cd /var/www/pmreg5 && TARGET_GROUP_JIDS=120363430505509462@g.us,6285250225496@s.whatsapp.net CMMS_TARGET_JIDS=120363430505509462@g.us,6285250225496@s.whatsapp.net,120363427588107428@g.us /usr/bin/node scripts/run_wa_report.js --action=09:10 >> /var/log/pmreg5/wa_report.log 2>&1
+0 16 * * * cd /var/www/pmreg5 && CMMS_TARGET_JIDS=120363430505509462@g.us,6285250225496@s.whatsapp.net,120363427588107428@g.us /usr/bin/node scripts/run_wa_report.js --action=cmms >> /var/log/pmreg5/wa_report.log 2>&1
 0 17 * * * cd /var/www/pmreg5 && /usr/bin/node scripts/run_wa_report.js --action=16:00 >> /var/log/pmreg5/wa_report.log 2>&1
 # <<< PMREG5 WA AUTO-SEND <<<
 EOF
