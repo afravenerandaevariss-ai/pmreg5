@@ -1,0 +1,3828 @@
+{
+  "5E01": {
+    "plantCode": "5E01",
+    "unitName": "Gunung Meliau",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5KGM/BA/ M-02/VII/2026",
+    "perihal": "Equipment Aktif Di Unit KEBUN GUNUNG MELIAU",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>KEBUN GUNUNG MELIAU</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(Lamiyo)",
+    "namaKetahui": "(Sri Haryono)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5E02": {
+    "plantCode": "5E02",
+    "unitName": "Gunung Mas",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5KGS/BA/001/VII/2026",
+    "perihal": "Equipment Aktif Di Unit KEBUN GUNUNG EMAS",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>KEBUN GUNUNG EMAS</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(F. Effendi)",
+    "namaKetahui": "(Thomas Mulyadi)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5E03": {
+    "plantCode": "5E03",
+    "unitName": "Sungai Dekan",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5KSD/BA/ M-03/VII/2026",
+    "perihal": "Equipment Aktif Di Unit KEBUN SUNGAI DEKAN",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>KEBUN SUNGAI DEKAN</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(Akal Budiman)",
+    "namaKetahui": "(Augus Hutagaol)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5E04": {
+    "plantCode": "5E04",
+    "unitName": "Rimba Belian",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5KRB/BA/ 05/VII/2026",
+    "perihal": "Equipment Aktif Di Unit KEBUN RIMBA BELIAN",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>KEBUN RIMBA BELIAN</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(Sulastri)",
+    "namaKetahui": "(Rachmadi)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5E06": {
+    "plantCode": "5E06",
+    "unitName": "Sintang",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor:    /BA/ M-01/VII/2026",
+    "perihal": "Equipment Aktif Di Unit SINTANG",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>SINTANG</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(______________)",
+    "namaKetahui": "(______________)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5E07": {
+    "plantCode": "5E07",
+    "unitName": "Ngabang",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5KNG/BA/M-02/VII/2026",
+    "perihal": "Equipment Aktif Di Unit KEBUN NGABANG",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>KEBUN NGABANG</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(Marselus)",
+    "namaKetahui": "(Janri S. Ginting)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5E08": {
+    "plantCode": "5E08",
+    "unitName": "Parindu",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5KPR/BA/ M-05/VII/2026",
+    "perihal": "Equipment Aktif Di Unit KEBUN PARINDU",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>KEBUN PARINDU</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(Leni Emiliana)",
+    "namaKetahui": "(Freddy)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5E09": {
+    "plantCode": "5E09",
+    "unitName": "Kembayan",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5KBY/BA/ 24 /VII/2026",
+    "perihal": "Equipment Aktif Di Unit KEBUN KEMBAYAN",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>KEBUN KEMBAYAN</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(Sucahyono)",
+    "namaKetahui": "(Didi)",
+    "equipmentRows": [
+      {
+        "id": "2000014414",
+        "no": "1",
+        "name": "Triton KB 8113 DM",
+        "noEq": "2000014414",
+        "cc": "5E09CAR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000014415",
+        "no": "2",
+        "name": "Triton KB 8568 ZO (KB 8871 WD)",
+        "noEq": "2000014415",
+        "cc": "5E09CAR003",
+        "status": "Baru",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021354",
+        "no": "3",
+        "name": "Truck Tangki KB 8059 AZ",
+        "noEq": "2000021354",
+        "cc": "5E09DTR007",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021355",
+        "no": "4",
+        "name": "Dump Truck KB 8053 WD",
+        "noEq": "2000021355",
+        "cc": "5E09DTR008",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015133",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015133",
+        "cc": "5E09TRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014790",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014790",
+        "cc": "5E09GRA001",
+        "status": "Rusak (Di Kebun Ngabang)",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014807",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014807",
+        "cc": "5E09COM001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014933",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014933",
+        "cc": "5E09QUT001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "3000034149",
+        "no": "9",
+        "name": "Mesin Genset Kantor Teknik",
+        "noEq": "3000034149",
+        "cc": "5E09SP0111",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "3000034151",
+        "no": "10",
+        "name": "Mesin Genset Afd. II (Dua)",
+        "noEq": "3000034151",
+        "cc": "5E09SP0111",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "3000034154",
+        "no": "11",
+        "name": "Mesin Genset Afd. V (Lima)",
+        "noEq": "3000034154",
+        "cc": "5E09SP0111",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "3000034155",
+        "no": "12",
+        "name": "Mesin Genset Afd. VI (Enam)",
+        "noEq": "3000034155",
+        "cc": "5E09SP0111",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      }
+    ]
+  },
+  "5E11": {
+    "plantCode": "5E11",
+    "unitName": "Danau Salak",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5KDS/BA/ 23/VII/2026",
+    "perihal": "Equipment Aktif Di Unit KEBUN DANAU SALAK",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>KEBUN DANAU SALAK</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(M. Husni Thamrin)",
+    "namaKetahui": "(Hasnan Fauzi Norman)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5E12": {
+    "plantCode": "5E12",
+    "unitName": "Kumai",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5KKU/BA/01/VII/2026",
+    "perihal": "Equipment Aktif Di Unit KEBUN KUMAI",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>KEBUN KUMAI</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(Tidak disebutkan)",
+    "namaKetahui": "(Elwin Elvancis Bancin)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5E13": {
+    "plantCode": "5E13",
+    "unitName": "Batu Licin",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor:    /BA/ M-01/VII/2026",
+    "perihal": "Equipment Aktif Di Unit BATU LICIN",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>BATU LICIN</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(______________)",
+    "namaKetahui": "(______________)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5E14": {
+    "plantCode": "5E14",
+    "unitName": "Pamukan",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor:    /BA/ M-01/VII/2026",
+    "perihal": "Equipment Aktif Di Unit PAMUKAN",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>PAMUKAN</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(______________)",
+    "namaKetahui": "(______________)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5E15": {
+    "plantCode": "5E15",
+    "unitName": "Pelaihari",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5KPU/BA/18/VII/2026",
+    "perihal": "Equipment Aktif Di Unit KEBUN PELAIHARI",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>KEBUN PELAIHARI</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(Arnold Widiarto)",
+    "namaKetahui": "(Obed Supriyadi)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5E16": {
+    "plantCode": "5E16",
+    "unitName": "Tabara",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor:    /BA/ M-01/VII/2026",
+    "perihal": "Equipment Aktif Di Unit TABARA",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>TABARA</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(______________)",
+    "namaKetahui": "(______________)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5E17": {
+    "plantCode": "5E17",
+    "unitName": "Tajati",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5KTJ/BA/ M- 20 /VII/2026",
+    "perihal": "Equipment Aktif Di Unit Kebun Tajati",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>Kebun Tajati</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(Gerry Suharno)",
+    "namaKetahui": "(Willy Budiawan Sunaryo)",
+    "equipmentRows": [
+      {
+        "id": "2000022749",
+        "no": "1",
+        "name": "Triton KB 8085 DM",
+        "noEq": "2000022749",
+        "cc": "5E17CAR004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000023513",
+        "no": "2",
+        "name": "Triton KT 8587 ZO",
+        "noEq": "2000023513",
+        "cc": "5E17CAR005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000023514",
+        "no": "3",
+        "name": "Triton KT 8589 ZO",
+        "noEq": "2000023514",
+        "cc": "5E17CAR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021400",
+        "no": "4",
+        "name": "Dump Truck DA 8758 CY",
+        "noEq": "2000021400",
+        "cc": "5E17DTR003",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021401",
+        "no": "5",
+        "name": "Dump Truck DA 8289 JD",
+        "noEq": "2000021401",
+        "cc": "5E17DTR004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021405",
+        "no": "6",
+        "name": "Dump Truck DA 8288 JD",
+        "noEq": "2000021405",
+        "cc": "5E17DTR008",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021406",
+        "no": "7",
+        "name": "Dump Truck DA 8290 JD",
+        "noEq": "2000021406",
+        "cc": "5E17DTR009",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021407",
+        "no": "8",
+        "name": "Dump Truck DA 8511 JJ",
+        "noEq": "2000021407",
+        "cc": "5E17DTR010",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015059",
+        "no": "9",
+        "name": "Quick Truck 7 Afdeling III",
+        "noEq": "2000015059",
+        "cc": "5E17QUT007",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000022697",
+        "no": "10",
+        "name": "Quick Truck 8 Afdeling IV",
+        "noEq": "2000022697",
+        "cc": "5E17QUT008",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000022827",
+        "no": "11",
+        "name": "Quick Truck 9 Afdeling III",
+        "noEq": "2000022827",
+        "cc": "5E17QUT009",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000023528",
+        "no": "12",
+        "name": "Quick Truck 10 Afdeling III",
+        "noEq": "2000023528",
+        "cc": "5E17QUT011",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000023529",
+        "no": "13",
+        "name": "Quick Truck 11 Afdeling IV",
+        "noEq": "2000023529",
+        "cc": "5E17QUT012",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000014797",
+        "no": "14",
+        "name": "Road Grader Mitsubishi MG 330",
+        "noEq": "2000014797",
+        "cc": "5E17GRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014814",
+        "no": "15",
+        "name": "Vibrator Compactor SAKAI SV512D",
+        "noEq": "2000014814",
+        "cc": "5E17COM001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5E18": {
+    "plantCode": "5E18",
+    "unitName": "Pandawa",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5KPD/BA/ 19 /VII/2026",
+    "perihal": "Equipment Aktif Di Unit KEBUN PANDAWA",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>KEBUN PANDAWA</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(Agung Kurniawan)",
+    "namaKetahui": "(Bery Setiatmiko)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5E19": {
+    "plantCode": "5E19",
+    "unitName": "Longkali",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5KLK/BASTB/ 02/VII/2026",
+    "perihal": "Equipment Aktif Di Unit KEBUN LONG KALI",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>KEBUN LONG KALI</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(Markus Denitrius)",
+    "namaKetahui": "(Hisar P. Manihuruk)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5F01": {
+    "plantCode": "5F01",
+    "unitName": "PKS Gunung Meliau",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5PGN/BA/ M-01/VII/2026",
+    "perihal": "Equipment Aktif Di Unit PKS GUNUNG MELIAU",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>PKS GUNUNG MELIAU</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(Andhi Hartadi)",
+    "namaKetahui": "(Wisnu Surya Adi Candra)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5F04": {
+    "plantCode": "5F04",
+    "unitName": "PKS Rimba Belian",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5PRM/BA/06/VII/2026",
+    "perihal": "Equipment Aktif Di Unit PKS RIMBA BELIAN",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>PKS RIMBA BELIAN</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(Mugit)",
+    "namaKetahui": "(Muhammad Ideris)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5F07": {
+    "plantCode": "5F07",
+    "unitName": "PKS Ngabang",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor:    /BA/ M-01/VII/2026",
+    "perihal": "Equipment Aktif Di Unit PKS NGABANG",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>PKS NGABANG</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(______________)",
+    "namaKetahui": "(______________)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5F08": {
+    "plantCode": "5F08",
+    "unitName": "PKS Parindu",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5PPA/BA/06/VII/2026",
+    "perihal": "Equipment Aktif Di Unit PKS PARINDU",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>PKS PARINDU</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(Suiswadi)",
+    "namaKetahui": "(Djaru Nugraha Gumelar)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5F09": {
+    "plantCode": "5F09",
+    "unitName": "PKS Kembayan",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5F09/BA/05/VII/2026",
+    "perihal": "Equipment Aktif Di Unit PKS KEMBAYAN",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>PKS KEMBAYAN</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(A. Darwin Siregar)",
+    "namaKetahui": "(Sugiono. B)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5F11": {
+    "plantCode": "5F11",
+    "unitName": "Unit Proyek Batu Bara",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor:    /BA/ M-01/VII/2026",
+    "perihal": "Equipment Aktif Di Unit UNIT PROYEK BATU BARA",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>UNIT PROYEK BATU BARA</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(______________)",
+    "namaKetahui": "(______________)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5F14": {
+    "plantCode": "5F14",
+    "unitName": "PKS Pamukan",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor:    /BA/ M-01/VII/2026",
+    "perihal": "Equipment Aktif Di Unit PKS PAMUKAN",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>PKS PAMUKAN</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(______________)",
+    "namaKetahui": "(______________)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5F15": {
+    "plantCode": "5F15",
+    "unitName": "PKS Pelaihari",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5PPL/BA/02/VII/2026",
+    "perihal": "Equipment Aktif Di Unit PABRIK PELAIHARI",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>PABRIK PELAIHARI</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(Sam'ani)",
+    "namaKetahui": "(Wisnu Surya Adi Candra)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5F20": {
+    "plantCode": "5F20",
+    "unitName": "Tambarangan",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor:    /BA/ M-01/VII/2026",
+    "perihal": "Equipment Aktif Di Unit TAMBARANGAN",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>TAMBARANGAN</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(______________)",
+    "namaKetahui": "(______________)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5F21": {
+    "plantCode": "5F21",
+    "unitName": "PKS Samuntai",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5F21/BA/01/VII/2026",
+    "perihal": "Equipment Aktif Di Unit PKS SAMUNTAI",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>PKS SAMUNTAI</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(Tidak disebutkan)",
+    "namaKetahui": "(Muhammad Ideris)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5F22": {
+    "plantCode": "5F22",
+    "unitName": "PKS Longpinang",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5PLP/BA/____/VII/2026",
+    "perihal": "Equipment Aktif Di Unit PABRIK LONG PINANG",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>PABRIK LONG PINANG</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(Qosim)",
+    "namaKetahui": "(Welly Hitdarto)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5D01": {
+    "plantCode": "5D01",
+    "unitName": "Distrik Kalimantan Barat",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor: 5UKB/BA/06/VII/2026",
+    "perihal": "Equipment Aktif Di Unit Distrik Kalimantan Barat",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>Distrik Kalimantan Barat</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(Agustian Jalin)",
+    "namaKetahui": "(Arry Asnawi)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5D02": {
+    "plantCode": "5D02",
+    "unitName": "Distrik Kalimantan Timur",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor:    /BA/ M-01/VII/2026",
+    "perihal": "Equipment Aktif Di Unit DISTRIK KALIMANTAN TIMUR",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>DISTRIK KALIMANTAN TIMUR</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(______________)",
+    "namaKetahui": "(______________)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  },
+  "5D03": {
+    "plantCode": "5D03",
+    "unitName": "Distrik Kalimantan Selatan",
+    "titleBA": "BERITA ACARA INVENTARISASI EQUIPMENT SAP",
+    "nomorBA": "Nomor:    /BA/ M-01/VII/2026",
+    "perihal": "Equipment Aktif Di Unit DISTRIK KALIMANTAN SELATAN",
+    "penutup": "Demikian Berita Acara ini dibuat dan sejak ditandatanganinya Berita Acara ini maka manajemen unit <strong>DISTRIK KALIMANTAN SELATAN</strong> bertanggung jawab atas keakuratan data tersebut diatas.",
+    "sigBuat": "Dibuat Oleh,",
+    "sigKetahui": "Diketahui Oleh,",
+    "jabatanBuat": "Asisten Teknik",
+    "jabatanKetahui": "Manajer",
+    "namaBuat": "(______________)",
+    "namaKetahui": "(______________)",
+    "equipmentRows": [
+      {
+        "id": "2000014408",
+        "no": "1",
+        "name": "Triton KB 8602 AW",
+        "noEq": "2000014408",
+        "cc": "5E08CAR001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021339",
+        "no": "2",
+        "name": "Dump Truck KB 8263 AU",
+        "noEq": "2000021339",
+        "cc": "5E08DTR002",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021343",
+        "no": "3",
+        "name": "Dump Truck KB 8762 AY",
+        "noEq": "2000021343",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021344",
+        "no": "4",
+        "name": "Dump Truck KB 8137 AY",
+        "noEq": "2000021344",
+        "cc": "5E08DTR006",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000015128",
+        "no": "5",
+        "name": "Mower",
+        "noEq": "2000015128",
+        "cc": "5E08TRA001",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014789",
+        "no": "6",
+        "name": "Road Greader",
+        "noEq": "2000014789",
+        "cc": "5E08GRA001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014806",
+        "no": "7",
+        "name": "Vibrator Roller",
+        "noEq": "2000014806",
+        "cc": "5E08COM001",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000014916",
+        "no": "8",
+        "name": "Quick Truck 1",
+        "noEq": "2000014916",
+        "cc": "5E08QUT001",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021513",
+        "no": "9",
+        "name": "Quick Truck 3",
+        "noEq": "2000021513",
+        "cc": "5E08QUT003",
+        "status": "Baik",
+        "kepemilikan": "Perusahaan"
+      },
+      {
+        "id": "2000021514",
+        "no": "10",
+        "name": "Quick Truck 4",
+        "noEq": "2000021514",
+        "cc": "5E08QUT004",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021515",
+        "no": "11",
+        "name": "Quick Truck 5",
+        "noEq": "2000021515",
+        "cc": "5E08QUT005",
+        "status": "Baik",
+        "kepemilikan": "Sewa"
+      },
+      {
+        "id": "2000021345",
+        "no": "12",
+        "name": "Truck Tangki KB 9066 SFA",
+        "noEq": "2000021345",
+        "cc": "5E08DTR008",
+        "status": "Rusak",
+        "kepemilikan": "Perusahaan"
+      }
+    ]
+  }
+}

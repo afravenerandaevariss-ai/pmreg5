@@ -38,6 +38,9 @@ if (!envSupabaseUrl || !envSupabaseUrl.includes('supabase.co')) {
   envSupabaseAnonKey = SUPABASE_CLOUD_ANON_KEY;
 }
 
+export const SUPABASE_ACTIVE_URL = envSupabaseUrl;
+export const SUPABASE_ACTIVE_ANON_KEY = envSupabaseAnonKey;
+
 export const supabase = createClient(envSupabaseUrl, envSupabaseAnonKey);
 
 // True in dev environment (by hostname or VITE_APP_ENV)
