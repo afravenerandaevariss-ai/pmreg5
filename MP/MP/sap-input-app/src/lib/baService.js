@@ -3,7 +3,11 @@ import baSeedData from '../data/baSeedData.json';
 
 const T_HIERARCHY = 'hierarchy_data';
 const T_BA_UNIT_EDITS = 'ba_unit_edits';
+const T_MASTER_EQ = 'master_equipment';
 const BA_DOC_VERSION = 2;
+
+export const DEFAULT_VEHICLE_STATUS = 'Baik';
+export const DEFAULT_VEHICLE_KEPEMILIKAN = 'Perusahaan';
 
 export const BA_UNIT_GROUPS = [
   {
@@ -163,7 +167,17 @@ export function hydrateBaDoc(rawDoc, plantCode, unitName) {
       cc: r.cc || '',
       status: r.status || '',
       kepemilikan: r.kepemilikan || '',
+      ...(r.source ? { source: r.source } : {}),
+      ...(r.masterEqNum ? { masterEqNum: r.masterEqNum } : {}),
+      ...(r.userEditedName ? { userEditedName: true } : {}),
+      ...(r.userEditedCc ? { userEditedCc: true } : {}),
+      ...(r.userEditedStatus ? { userEditedStatus: true } : {}),
+      ...(r.userEditedKepemilikan ? { userEditedKepemilikan: true } : {}),
     })),
+    deletedMasterEqNums: Array.isArray(src.deletedMasterEqNums)
+      ? Array.from(new Set(src.deletedMasterEqNums.map((k) => String(k || '').trim()).filter(Boolean)))
+      : [],
+    masterSynced: Boolean(src.masterSynced),
     rev: Number(src.rev) || 0,
     updatedAt: src.updatedAt || null,
     updatedBy: src.updatedBy || null,
@@ -193,10 +207,215 @@ function serializeForStorage(doc) {
       cc: r.cc || '',
       status: r.status || '',
       kepemilikan: r.kepemilikan || '',
+      ...(r.source ? { source: r.source } : {}),
+      ...(r.masterEqNum ? { masterEqNum: r.masterEqNum } : {}),
+      ...(r.userEditedName ? { userEditedName: true } : {}),
+      ...(r.userEditedCc ? { userEditedCc: true } : {}),
+      ...(r.userEditedStatus ? { userEditedStatus: true } : {}),
+      ...(r.userEditedKepemilikan ? { userEditedKepemilikan: true } : {}),
     })),
+    deletedMasterEqNums: Array.isArray(doc.deletedMasterEqNums)
+      ? Array.from(new Set(doc.deletedMasterEqNums.map((k) => String(k || '').trim()).filter(Boolean)))
+      : [],
+    masterSynced: Boolean(doc.masterSynced),
     rev: Number(doc.rev) || 0,
     updatedAt: doc.updatedAt || new Date().toISOString(),
     updatedBy: doc.updatedBy || null,
+  };
+}
+
+// Mirrors MasterDataView (?tab=master): merges equipments + masterMap, then filters
+// strictly by Plant === plantCode and Jenis Equipment === Kendaraan (2) (eqNum starts with "2").
+export function getMasterVehiclesForPlant(plantCode, masterMap, equipments = []) {
+  const targetPlant = String(plantCode || '').trim().toUpperCase();
+  if (!targetPlant) return [];
+
+  const merged = new Map();
+
+  if (Array.isArray(equipments) && equipments.length > 0) {
+    equipments.forEach((e) => {
+      const eqNum = String(e?.eqNum || e?.eq_num || '').trim();
+      if (!eqNum) return;
+      merged.set(eqNum, {
+        eqNum,
+        plant: String(e?.plant || '').trim().toUpperCase(),
+        description: String(e?.description || '').trim() || eqNum,
+        costCenter: String(e?.costCenter || e?.cost_center || '').trim(),
+      });
+    });
+  }
+
+  const applyMasterEntry = (rawKey, info) => {
+    const eqNum = String(rawKey || '').trim();
+    if (!eqNum || !info) return;
+    const plant = String(typeof info === 'string' ? info : (info.plant || '')).trim().toUpperCase();
+    const description = String(typeof info === 'string' ? eqNum : (info.description || eqNum)).trim();
+    const costCenter = String(typeof info === 'string' ? '' : (info.costCenter || info.cost_center || '')).trim();
+
+    if (merged.has(eqNum)) {
+      const existing = merged.get(eqNum);
+      if (!existing.plant && plant) existing.plant = plant;
+      if ((!existing.description || existing.description === eqNum) && description) existing.description = description;
+      if (!existing.costCenter && costCenter) existing.costCenter = costCenter;
+    } else {
+      merged.set(eqNum, { eqNum, plant, description, costCenter });
+    }
+  };
+
+  if (masterMap instanceof Map && masterMap.size > 0) {
+    masterMap.forEach((info, key) => applyMasterEntry(key, info));
+  } else if (Array.isArray(masterMap) && masterMap.length > 0) {
+    masterMap.forEach((entry) => {
+      if (Array.isArray(entry) && entry.length >= 2) applyMasterEntry(entry[0], entry[1]);
+    });
+  } else if (masterMap && typeof masterMap === 'object') {
+    Object.entries(masterMap).forEach(([key, info]) => applyMasterEntry(key, info));
+  }
+
+  const vehicles = [];
+  merged.forEach((item) => {
+    if (item.plant === targetPlant && item.eqNum.startsWith('2')) {
+      vehicles.push(item);
+    }
+  });
+
+  vehicles.sort((a, b) => a.eqNum.localeCompare(b.eqNum));
+  return vehicles;
+}
+
+// Fast direct query for a single plant's Kendaraan (2) rows when App.jsx's full Master Data
+// background fetch hasn't resolved yet (e.g., direct refresh on ?tab=berita-acara).
+export async function fetchMasterVehiclesFromSupabase(plantCode) {
+  const targetPlant = String(plantCode || '').trim().toUpperCase();
+  if (!supabase || !targetPlant) return [];
+  try {
+    const { data, error } = await supabase
+      .from(T_MASTER_EQ)
+      .select('eq_num, plant, description, cost_center')
+      .eq('plant', targetPlant)
+      .like('eq_num', '2%')
+      .order('eq_num');
+
+    if (error || !Array.isArray(data)) return [];
+    const seen = new Set();
+    const result = [];
+    for (const row of data) {
+      const eqNum = String(row?.eq_num || '').trim();
+      if (!eqNum || !eqNum.startsWith('2') || seen.has(eqNum)) continue;
+      seen.add(eqNum);
+      result.push({
+        eqNum,
+        plant: String(row?.plant || targetPlant).trim().toUpperCase(),
+        description: String(row?.description || '').trim() || eqNum,
+        costCenter: String(row?.cost_center || '').trim(),
+      });
+    }
+    return result;
+  } catch (_e) {
+    return [];
+  }
+}
+
+function areEquipmentRowsEqual(a = [], b = []) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    const y = b[i];
+    if (
+      x.id !== y.id ||
+      String(x.no || '') !== String(y.no || '') ||
+      String(x.name || '') !== String(y.name || '') ||
+      String(x.noEq || '') !== String(y.noEq || '') ||
+      String(x.cc || '') !== String(y.cc || '') ||
+      String(x.status || '') !== String(y.status || '') ||
+      String(x.kepemilikan || '') !== String(y.kepemilikan || '') ||
+      (x.source || '') !== (y.source || '') ||
+      (x.masterEqNum || '') !== (y.masterEqNum || '')
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Merge Master Data Kendaraan (2) rows into a unit's BA document without duplicating rows
+// or losing saved Status Kendaraan, Kepemilikan, manual rows, or user deletions.
+export function mergeMasterVehiclesIntoBaDoc(doc, masterVehicles = [], { allowEmptyReplace = false } = {}) {
+  if (!doc) return { doc, changed: false };
+  const hasMasterVehicles = Array.isArray(masterVehicles) && masterVehicles.length > 0;
+  if (!hasMasterVehicles && !allowEmptyReplace) {
+    return { doc, changed: false };
+  }
+
+  const existingRows = Array.isArray(doc.equipmentRows) ? doc.equipmentRows : [];
+  const savedByEq = new Map();
+  existingRows.forEach((row) => {
+    const primaryKey = String(row?.masterEqNum || row?.noEq || '').trim();
+    const secondaryKey = String(row?.noEq || '').trim();
+    if (primaryKey && !savedByEq.has(primaryKey)) savedByEq.set(primaryKey, row);
+    if (secondaryKey && !savedByEq.has(secondaryKey)) savedByEq.set(secondaryKey, row);
+  });
+
+  const deletedSet = new Set(
+    (doc.deletedMasterEqNums || []).map((k) => String(k || '').trim()).filter(Boolean)
+  );
+  const seenEqNums = new Set();
+  const nextRows = [];
+
+  for (const mv of masterVehicles) {
+    const eqNum = String(mv?.eqNum || '').trim();
+    if (!eqNum || seenEqNums.has(eqNum) || deletedSet.has(eqNum)) continue;
+    seenEqNums.add(eqNum);
+
+    const saved = savedByEq.get(eqNum);
+    const preservedStatus = saved
+      ? (saved.userEditedStatus ? (saved.status || '') : (saved.status || DEFAULT_VEHICLE_STATUS))
+      : DEFAULT_VEHICLE_STATUS;
+    const preservedKepemilikan = saved
+      ? (saved.userEditedKepemilikan ? (saved.kepemilikan || '') : (saved.kepemilikan || DEFAULT_VEHICLE_KEPEMILIKAN))
+      : DEFAULT_VEHICLE_KEPEMILIKAN;
+
+    nextRows.push({
+      id: saved?.id || `master_${doc.plantCode}_${eqNum}`,
+      no: String(nextRows.length + 1),
+      name: saved?.userEditedName ? (saved.name || '') : (mv.description || saved?.name || eqNum),
+      noEq: eqNum,
+      cc: saved?.userEditedCc ? (saved.cc || '') : (mv.costCenter || saved?.cc || ''),
+      status: preservedStatus,
+      kepemilikan: preservedKepemilikan,
+      source: 'master',
+      masterEqNum: eqNum,
+      ...(saved?.userEditedName ? { userEditedName: true } : {}),
+      ...(saved?.userEditedCc ? { userEditedCc: true } : {}),
+      ...(saved?.userEditedStatus ? { userEditedStatus: true } : {}),
+      ...(saved?.userEditedKepemilikan ? { userEditedKepemilikan: true } : {}),
+    });
+  }
+
+  // Keep user-added custom rows (+ Tambah Baris) while preventing duplicates with Master Data.
+  for (const row of existingRows) {
+    const isManual = row?.source === 'manual' || String(row?.id || '').startsWith('new_');
+    if (!isManual) continue;
+    const rowNoEq = String(row?.noEq || '').trim();
+    if (rowNoEq && seenEqNums.has(rowNoEq)) continue;
+    if (rowNoEq) seenEqNums.add(rowNoEq);
+    nextRows.push({
+      ...row,
+      no: String(nextRows.length + 1),
+      source: 'manual',
+    });
+  }
+
+  const changed = !areEquipmentRowsEqual(existingRows, nextRows) || !doc.masterSynced;
+  if (!changed) return { doc, changed: false };
+
+  return {
+    doc: {
+      ...doc,
+      equipmentRows: nextRows,
+      masterSynced: true,
+    },
+    changed: true,
   };
 }
 
