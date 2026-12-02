@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   FileText, RefreshCw, Printer, ExternalLink, AlertTriangle,
   Upload, X, FolderOpen, Trash2, Clock, CheckCircle2, Loader2, FileUp
@@ -15,6 +15,9 @@ import {
   flushDirtyBaKeepalive,
   loadBaUnit,
   buildPembukaan,
+  getMasterVehiclesForPlant,
+  fetchMasterVehiclesFromSupabase,
+  mergeMasterVehiclesIntoBaDoc,
 } from '../lib/baService';
 
 const T_PDF_UPLOADS = 'pdf_uploads';
@@ -22,7 +25,7 @@ const T_PDF_UPLOADS = 'pdf_uploads';
 const DRIVE_UPLOAD_GAS_URL = 'https://script.google.com/macros/s/AKfycbyDTupiGzQkcIMB9NhPF452qcRbAsqO5GcEnzluhVim0RRZoGo7VJiF4WkUjIbXstVXEw/exec';
 const DRIVE_PARENT_FOLDER_ID = '1JbdKfnnLtFEEX1Ket-zDG-vSWUJouXOK';
 
-export default function BeritaAcaraView({ currentUser }) {
+export default function BeritaAcaraView({ currentUser, masterMap = null, equipments = [] }) {
   const [selectedUnit, setSelectedUnit] = useState(() => {
     try { return localStorage.getItem('ba_selected_unit') || ''; } catch (_e) { return ''; }
   });
@@ -31,9 +34,19 @@ export default function BeritaAcaraView({ currentUser }) {
   const [baData, setBaData] = useState(null);
   const [statusMsg, setStatusMsg] = useState('');
   const [syncState, setSyncState] = useState('idle'); // 'idle' | 'saving' | 'saved' | 'error'
+  const [loadedPlant, setLoadedPlant] = useState('');
 
   const activePlantRef = useRef('');
   const loadSeqRef = useRef(0);
+
+  const [selectedUnitName = '', selectedPlantCode = ''] = selectedUnit ? selectedUnit.split('|') : ['', ''];
+  const hasMasterCatalog =
+    (masterMap instanceof Map && masterMap.size > 0) ||
+    (Array.isArray(equipments) && equipments.length > 0);
+  const masterVehicles = useMemo(
+    () => getMasterVehiclesForPlant(selectedPlantCode, masterMap, equipments),
+    [selectedPlantCode, masterMap, equipments]
+  );
 
   // Upload PDF state
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -113,20 +126,53 @@ export default function BeritaAcaraView({ currentUser }) {
     setBaData(cached || null);
 
     try {
-      const { doc, syncError, fromCache } = await loadBaUnit(plantCode, unitName, currentUser);
+      const localMasterVehicles = getMasterVehiclesForPlant(plantCode, masterMap, equipments);
+      const [{ doc, syncError, fromCache }, fetchedMasterVehicles] = await Promise.all([
+        loadBaUnit(plantCode, unitName, currentUser),
+        hasMasterCatalog
+          ? Promise.resolve(localMasterVehicles)
+          : fetchMasterVehiclesFromSupabase(plantCode),
+      ]);
       if (seq !== loadSeqRef.current) return;
 
-      setBaData(doc);
-      if (syncError) {
+      const vehiclesForUnit = hasMasterCatalog ? localMasterVehicles : fetchedMasterVehicles;
+      const allowEmptyReplace = hasMasterCatalog || vehiclesForUnit.length > 0;
+      const { doc: mergedDoc, changed } = mergeMasterVehiclesIntoBaDoc(doc, vehiclesForUnit, {
+        allowEmptyReplace,
+      });
+
+      let finalDoc = mergedDoc;
+      let finalSyncError = syncError;
+
+      if (changed) {
+        finalDoc = {
+          ...mergedDoc,
+          rev: (Number(doc.rev) || 0) + 1,
+          updatedAt: new Date().toISOString(),
+          updatedBy: currentUser?.name || currentUser?.nik || 'master-sync',
+        };
+        saveBaDraftLocal(finalDoc, true);
+        const { error: persistErr } = await persistBaDoc(finalDoc);
+        if (persistErr) finalSyncError = persistErr;
+      }
+
+      if (seq !== loadSeqRef.current) return;
+      setBaData(finalDoc);
+      setLoadedPlant(plantCode);
+
+      const masterCount = vehiclesForUnit.length;
+      if (finalSyncError) {
         setSyncState('error');
         setStatusMsg(
           fromCache
-            ? `Menampilkan data lokal [${plantCode}] ${unitName}. Sinkronisasi server tertunda (${syncError.message || 'koneksi bermasalah'}).`
-            : `Perubahan lokal belum tersimpan ke server (${syncError.message || 'error'}).`
+            ? `Menampilkan data lokal [${plantCode}] ${unitName}. Sinkronisasi server tertunda (${finalSyncError.message || 'koneksi bermasalah'}).`
+            : `Perubahan lokal belum tersimpan ke server (${finalSyncError.message || 'error'}).`
         );
       } else {
         setSyncState('saved');
-        setStatusMsg(`Data Berita Acara [${plantCode}] ${unitName} berhasil dimuat.`);
+        setStatusMsg(
+          `Data Berita Acara [${plantCode}] ${unitName} berhasil dimuat (${masterCount} kendaraan dari Master Data).`
+        );
       }
     } catch (err) {
       if (seq !== loadSeqRef.current) return;
@@ -135,13 +181,47 @@ export default function BeritaAcaraView({ currentUser }) {
     } finally {
       if (seq === loadSeqRef.current) setLoading(false);
     }
-  }, [selectedUnit, currentUser]);
+  }, [selectedUnit, currentUser, masterMap, equipments, hasMasterCatalog]);
 
   useEffect(() => {
     if (selectedUnit) {
       handleLoad(selectedUnit);
     }
-  }, [selectedUnit, handleLoad]);
+  }, [selectedUnit]);
+
+  // Re-sync automatically if App.jsx finishes loading or updates Master Data while a unit is open.
+  useEffect(() => {
+    if (!hasMasterCatalog || !selectedPlantCode || loadedPlant !== selectedPlantCode) return;
+    const latest = readCachedBaDoc(selectedPlantCode, selectedUnitName);
+    if (!latest) return;
+
+    const { doc: mergedDoc, changed } = mergeMasterVehiclesIntoBaDoc(latest, masterVehicles, {
+      allowEmptyReplace: true,
+    });
+    if (!changed) return;
+
+    const next = {
+      ...mergedDoc,
+      rev: (Number(latest.rev) || 0) + 1,
+      updatedAt: new Date().toISOString(),
+      updatedBy: currentUser?.name || currentUser?.nik || 'master-sync',
+    };
+    saveBaDraftLocal(next, true);
+    setBaData(next);
+    setSyncState('saving');
+    persistBaDoc(next).then(({ error: saveErr }) => {
+      if (activePlantRef.current !== selectedPlantCode) return;
+      if (saveErr) {
+        setSyncState('error');
+        setStatusMsg(`Sinkronisasi Master Data tertunda (${saveErr.message || 'error'}).`);
+      } else {
+        setSyncState('saved');
+        setStatusMsg(
+          `Data Berita Acara [${selectedPlantCode}] ${selectedUnitName} tersinkronisasi (${masterVehicles.length} kendaraan dari Master Data).`
+        );
+      }
+    });
+  }, [masterVehicles, hasMasterCatalog, selectedPlantCode, selectedUnitName, loadedPlant, currentUser]);
 
   // ─── Persist BA document (localStorage outbox immediately + Supabase debounced/immediate) ───
   const flushSaveToServer = useCallback(async (doc) => {
@@ -188,10 +268,21 @@ export default function BeritaAcaraView({ currentUser }) {
   }, [baData, currentUser, flushSaveToServer]);
 
   const handleRowFieldChange = (idx, field, value, immediate = false) => {
+    const editedFlagByField = {
+      name: 'userEditedName',
+      cc: 'userEditedCc',
+      status: 'userEditedStatus',
+      kepemilikan: 'userEditedKepemilikan',
+    };
+    const flagKey = editedFlagByField[field];
     applyBaMutation(
       (doc) => ({
         ...doc,
-        equipmentRows: doc.equipmentRows.map((r, i) => (i === idx ? { ...r, [field]: value } : r)),
+        equipmentRows: doc.equipmentRows.map((r, i) =>
+          i === idx
+            ? { ...r, [field]: value, ...(flagKey ? { [flagKey]: true } : {}) }
+            : r
+        ),
       }),
       { immediate, updateState: true }
     );
@@ -220,6 +311,7 @@ export default function BeritaAcaraView({ currentUser }) {
             cc: '',
             status: '',
             kepemilikan: '',
+            source: 'manual',
           },
         ],
       }),
@@ -230,12 +322,23 @@ export default function BeritaAcaraView({ currentUser }) {
   const handleDeleteRow = (idx) => {
     if (!baData?.plantCode) return;
     applyBaMutation(
-      (doc) => ({
-        ...doc,
-        equipmentRows: doc.equipmentRows
-          .filter((_, i) => i !== idx)
-          .map((r, i) => ({ ...r, no: String(i + 1) })),
-      }),
+      (doc) => {
+        const target = doc.equipmentRows[idx];
+        const deletedKey =
+          target && (target.source === 'master' || target.masterEqNum)
+            ? String(target.masterEqNum || target.noEq || '').trim()
+            : '';
+        const deletedMasterEqNums = deletedKey
+          ? Array.from(new Set([...(doc.deletedMasterEqNums || []), deletedKey]))
+          : (doc.deletedMasterEqNums || []);
+        return {
+          ...doc,
+          deletedMasterEqNums,
+          equipmentRows: doc.equipmentRows
+            .filter((_, i) => i !== idx)
+            .map((r, i) => ({ ...r, no: String(i + 1) })),
+        };
+      },
       { immediate: true, updateState: true }
     );
   };

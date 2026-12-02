@@ -1858,7 +1858,7 @@ const normalizeTab = (rawTab) => {
           {/* TAB: BERITA ACARA */}
           {activeTab === 'berita-acara' && (
             <div className="-mx-3 -my-3 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8 min-h-[calc(100vh-100px)]">
-              <BeritaAcaraView currentUser={currentUser} />
+              <BeritaAcaraView currentUser={currentUser} masterMap={masterMap} equipments={equipments} />
             </div>
           )}
 
