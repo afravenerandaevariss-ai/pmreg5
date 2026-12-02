@@ -20,6 +20,92 @@ const T_BA_EDITS      = 'ba_edits';
 const T_BA_UNIT_EDITS = 'ba_unit_edits';
 const T_PDF_UPLOADS   = 'pdf_uploads';
 
+// supabase-js returns { error } instead of throwing, so every attempt must check it.
+// Supabase Cloud's ba_edits has no unit_code column (only no_eq is unique there), so the
+// last attempt sends the row without unit_code. The index of the attempt that worked is
+// remembered to avoid repeating known-failing requests on every keystroke save.
+const BA_SAVE_ATTEMPTS = [
+  { withUnit: true,  onConflict: 'unit_code,no_eq' },
+  { withUnit: true,  onConflict: 'no_eq' },
+  { withUnit: false, onConflict: 'no_eq' },
+];
+let baSaveAttemptIdx = 0;
+let baHasUnitCodeCol = true;
+
+async function upsertBaEdit(payload, plant) {
+  let lastError = null;
+  for (let i = baSaveAttemptIdx; i < BA_SAVE_ATTEMPTS.length; i++) {
+    const { withUnit, onConflict } = BA_SAVE_ATTEMPTS[i];
+    const row = withUnit ? { ...payload, unit_code: plant } : payload;
+    const { error } = await supabase.from(T_BA_EDITS).upsert(row, { onConflict });
+    if (!error) {
+      baSaveAttemptIdx = i;
+      return null;
+    }
+    lastError = error;
+  }
+  baSaveAttemptIdx = 0;
+  return lastError || new Error('Gagal menyimpan ke database.');
+}
+
+// Edits not yet confirmed by Supabase are kept per unit in localStorage, re-applied on
+// load and retried, so a failed save or a refresh before blur does not lose them.
+const pendingRowsKey = (plant) => 'ba_pending_' + plant;
+const pendingUnitKey = (plant) => 'ba_unit_pending_' + plant;
+
+function readJSON(key, fallback) {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key));
+    return parsed && typeof parsed === 'object' ? parsed : fallback;
+  } catch (_e) {
+    return fallback;
+  }
+}
+
+function readPendingRows(plant) {
+  return readJSON(pendingRowsKey(plant), {});
+}
+
+function markPendingRow(plant, key, payload) {
+  const map = readPendingRows(plant);
+  map[key] = payload;
+  try { localStorage.setItem(pendingRowsKey(plant), JSON.stringify(map)); } catch (_e) {}
+}
+
+// Only clear when the stored entry is the one that was saved; a newer edit stays pending.
+function clearPendingRow(plant, key, payload) {
+  const map = readPendingRows(plant);
+  if (!map[key] || JSON.stringify(map[key]) !== JSON.stringify(payload)) return;
+  delete map[key];
+  try {
+    if (Object.keys(map).length) localStorage.setItem(pendingRowsKey(plant), JSON.stringify(map));
+    else localStorage.removeItem(pendingRowsKey(plant));
+  } catch (_e) {}
+}
+
+function readPendingUnit(plant) {
+  return readJSON(pendingUnitKey(plant), null);
+}
+
+function clearPendingUnit(plant, payload) {
+  const current = readPendingUnit(plant);
+  if (current && JSON.stringify(current) === JSON.stringify(payload)) {
+    try { localStorage.removeItem(pendingUnitKey(plant)); } catch (_e) {}
+  }
+}
+
+function rowToPayload(key, row) {
+  return {
+    no_eq: key,
+    new_no_eq: row.noEq || '',
+    no_urut: row.no || '',
+    name: row.name || '',
+    cc: row.cc || '',
+    status: row.status || '',
+    kepemilikan: row.kepemilikan || ''
+  };
+}
+
 
 // ============================================================
 // GOOGLE APPS SCRIPT WEB APP URL untuk Upload ke Google Drive
@@ -97,7 +183,9 @@ function loadGoogleSheetJSONP(url) {
 }
 
 export default function BeritaAcaraView({ currentUser }) {
-  const [selectedUnit, setSelectedUnit] = useState('');
+  const [selectedUnit, setSelectedUnit] = useState(() => {
+    try { return localStorage.getItem('ba_selected_unit') || ''; } catch (_e) { return ''; }
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [baData, setBaData] = useState(null);
@@ -475,15 +563,18 @@ export default function BeritaAcaraView({ currentUser }) {
     setStatusMsg(`Memuat data ${plantCode ? '[' + plantCode + '] ' : ''}${unitName}...`);
 
     // Check localStorage cache first for immediate responsiveness
+    let hasCached = false;
     try {
       const cached = localStorage.getItem('ba_draft_' + plantCode);
       if (cached) {
         const parsedCached = JSON.parse(cached);
         if (parsedCached && parsedCached.plantCode === plantCode) {
           setBaData(parsedCached);
+          hasCached = true;
         }
       }
     } catch (e) {}
+    if (!hasCached) setBaData(null);
 
     const jsonpUrl = `https://docs.google.com/spreadsheets/d/${baSpreadsheetId}/gviz/tq?tq=&gid=${targetGid}&_ts=${Date.now()}`;
 
@@ -497,18 +588,27 @@ export default function BeritaAcaraView({ currentUser }) {
       let unitOverrides = {};
       if (supabase) {
         // ── Try unit-scoped load; fall back to full load if column not yet migrated ──
-        try {
-          const { data: ovData, error: sbError } = await supabase
-            .from(T_BA_EDITS)
-            .select('*')
-            .or(`unit_code.eq.${plantCode},unit_code.is.null`);
-          if (!sbError && ovData) {
-            overrides = ovData;
-          } else {
-            throw new Error(sbError?.message || 'filter failed');
+        if (baHasUnitCodeCol) {
+          try {
+            const { data: ovData, error: sbError } = await supabase
+              .from(T_BA_EDITS)
+              .select('*')
+              .or(`unit_code.eq.${plantCode},unit_code.eq.,unit_code.is.null`);
+            if (!sbError && ovData) {
+              overrides = ovData;
+            } else {
+              if (sbError?.code === '42703' || sbError?.message?.includes('unit_code')) {
+                baHasUnitCodeCol = false;
+              }
+              throw new Error(sbError?.message || 'filter failed');
+            }
+          } catch (_filterErr) {
+            try {
+              const { data: ovData } = await supabase.from(T_BA_EDITS).select('*');
+              if (ovData) overrides = ovData;
+            } catch (_e) {}
           }
-        } catch (_filterErr) {
-          // Fallback: load all rows (pre-migration schema: unit_code column not yet added)
+        } else {
           try {
             const { data: ovData } = await supabase.from(T_BA_EDITS).select('*');
             if (ovData) overrides = ovData;
@@ -517,6 +617,18 @@ export default function BeritaAcaraView({ currentUser }) {
         const { data: uOvData } = await supabase.from(T_BA_UNIT_EDITS).select('*').eq('unit_code', plantCode).maybeSingle();
         if (uOvData) unitOverrides = uOvData;
       }
+
+      // Edits not yet confirmed by the server win over what the server returned.
+      const pendingRows = readPendingRows(plantCode);
+      if (Object.keys(pendingRows).length) {
+        const byKey = new Map(overrides.map(ov => [ov.no_eq, ov]));
+        Object.entries(pendingRows).forEach(([key, payload]) => {
+          byKey.set(key, { ...(byKey.get(key) || {}), ...payload, unit_code: plantCode });
+        });
+        overrides = Array.from(byKey.values());
+      }
+      const pendingUnit = readPendingUnit(plantCode);
+      if (pendingUnit) unitOverrides = { ...unitOverrides, ...pendingUnit };
 
       // ── Safety net: recover new rows from localStorage that weren't saved to Supabase ──
       // This handles the case where Supabase upsert failed (e.g. migration not yet run,
@@ -553,6 +665,7 @@ export default function BeritaAcaraView({ currentUser }) {
 
       parseAndSetData(data, unitName, plantCode, overrides, unitOverrides);
       setStatusMsg(`Data Berita Acara ${plantCode ? '[' + plantCode + '] ' : ''}${unitName} berhasil dimuat.`);
+      syncPending(plantCode);
     } catch (err) {
       console.error(err);
       setError(err.message);
@@ -753,56 +866,83 @@ export default function BeritaAcaraView({ currentUser }) {
     if (!row || !originalNoEq) return;
     const plant = currentPlantCode || baData?.plantCode;
     const dataToSave = updatedBaData || baData;
+    if (!plant) return;
 
-    // Always save to localStorage first (instant, no network dependency)
-    if (plant && dataToSave) {
+    if (dataToSave) {
       try {
         localStorage.setItem('ba_draft_' + plant, JSON.stringify(dataToSave));
       } catch (e) {}
     }
 
+    const payload = rowToPayload(originalNoEq, row);
+    markPendingRow(plant, originalNoEq, payload);
+
     if (!supabase) return;
 
-    const payload = {
-      no_eq: originalNoEq,
-      new_no_eq: row.noEq || '',
-      no_urut: row.no || '',
-      name: row.name || '',
-      cc: row.cc || '',
-      status: row.status || '',
-      kepemilikan: row.kepemilikan || '',
-      updated_at: new Date().toISOString()
-    };
+    const err = await upsertBaEdit({ ...payload, updated_at: new Date().toISOString() }, plant);
+    if (err) {
+      console.error('[BA] Gagal menyimpan baris ke Supabase:', err);
+      setStatusMsg(`Perubahan belum tersimpan ke server (${err.message}). Akan dicoba lagi saat data dimuat ulang.`);
+      return;
+    }
+    clearPendingRow(plant, originalNoEq, payload);
+  };
 
-    try {
-      // Try with unit_code (post-migration schema)
-      const { error: upsertErr } = await supabase.from(T_BA_EDITS).upsert(
-        { ...payload, unit_code: plant },
-        { onConflict: 'unit_code,no_eq' }
+  // Update one cell; the edit is marked pending immediately so a refresh before blur keeps it.
+  const handleRowFieldChange = (idx, field, value, saveNow = false) => {
+    if (!baData) return;
+    const plant = baData.plantCode;
+    const newRows = baData.equipmentRows.map((r, i) => (i === idx ? { ...r, [field]: value } : r));
+    const updated = { ...baData, equipmentRows: newRows };
+    const row = newRows[idx];
+    setBaData(updated);
+    if (!plant || !row) return;
+    try { localStorage.setItem('ba_draft_' + plant, JSON.stringify(updated)); } catch (_e) {}
+    if (saveNow) {
+      handleAutoSaveEquipment(row.originalNoEq, row, plant, updated);
+    } else {
+      markPendingRow(plant, row.originalNoEq, rowToPayload(row.originalNoEq, row));
+    }
+  };
+
+  const flushRowIfPending = (originalNoEq) => {
+    const plant = baData?.plantCode;
+    if (!plant || !originalNoEq) return;
+    const pendingPayload = readPendingRows(plant)[originalNoEq];
+    if (!pendingPayload) return;
+    const draft = readJSON('ba_draft_' + plant, baData);
+    const row = draft?.equipmentRows?.find(r => r.originalNoEq === originalNoEq) || {
+      no: pendingPayload.no_urut,
+      name: pendingPayload.name,
+      noEq: pendingPayload.new_no_eq,
+      cc: pendingPayload.cc,
+      status: pendingPayload.status,
+      kepemilikan: pendingPayload.kepemilikan,
+      originalNoEq
+    };
+    handleAutoSaveEquipment(originalNoEq, row, plant, draft);
+  };
+
+  // Retry everything still pending for this unit (failed saves, refresh before blur).
+  const syncPending = async (plant) => {
+    if (!supabase || !plant) return;
+    let failed = 0;
+    let lastErr = null;
+    for (const [key, payload] of Object.entries(readPendingRows(plant))) {
+      const err = await upsertBaEdit({ ...payload, updated_at: new Date().toISOString() }, plant);
+      if (err) { failed++; lastErr = err; } else clearPendingRow(plant, key, payload);
+    }
+    const unitPayload = readPendingUnit(plant);
+    if (unitPayload) {
+      const { error } = await supabase.from(T_BA_UNIT_EDITS).upsert(
+        { ...unitPayload, updated_at: new Date().toISOString() },
+        { onConflict: 'unit_code' }
       );
-      if (upsertErr) {
-        console.warn('[BA] upsert (unit_code,no_eq) failed:', upsertErr.message, ': trying fallback');
-        throw upsertErr;
-      }
-    } catch (_unitErr) {
-      // Fallback: save without unit_code (pre-migration schema)
-      try {
-        const { error: fbErr } = await supabase.from(T_BA_EDITS).upsert(
-          { ...payload, unit_code: plant },
-          { onConflict: 'no_eq' }
-        );
-        if (fbErr) {
-          console.warn('[BA] upsert (no_eq) failed:', fbErr.message, ': trying plain insert');
-          throw fbErr;
-        }
-      } catch (_fbErr) {
-        // Last resort: plain insert (for new rows that have no existing record)
-        try {
-          await supabase.from(T_BA_EDITS).insert({ ...payload, unit_code: plant });
-        } catch (err) {
-          console.error('[BA] Error saving equipment edit to Supabase (all methods failed):', err);
-        }
-      }
+      if (error) { failed++; lastErr = error; } else clearPendingUnit(plant, unitPayload);
+    }
+    if (failed) {
+      console.error('[BA] Sinkronisasi perubahan tertunda gagal:', lastErr);
+      setStatusMsg(`${failed} perubahan belum tersimpan ke server (${lastErr?.message || 'error'}). Perubahan tetap disimpan di browser ini.`);
     }
   };
 
@@ -845,64 +985,75 @@ export default function BeritaAcaraView({ currentUser }) {
       localStorage.setItem('ba_draft_' + plant, JSON.stringify(updated));
     } catch (e) {}
 
-    if (row && supabase) {
-      try {
-        const keyToDelete = row.originalNoEq || row.noEq;
-        if (keyToDelete) {
-          const deletePayload = {
-            no_eq: keyToDelete,
-            new_no_eq: row.noEq || keyToDelete,
-            no_urut: row.no || '',
-            name: row.name || '',
-            cc: row.cc || '',
-            kepemilikan: row.kepemilikan || '',
-            status: '__DELETED__',
-            updated_at: new Date().toISOString()
-          };
-          try {
-            // Try with unit_code (post-migration schema)
-            await supabase.from(T_BA_EDITS).upsert(
-              { ...deletePayload, unit_code: plant },
-              { onConflict: 'unit_code,no_eq' }
-            );
-          } catch (_) {
-            // Fallback: pre-migration schema
-            await supabase.from(T_BA_EDITS).upsert(deletePayload, { onConflict: 'no_eq' });
+    if (row) {
+      const keyToDelete = row.originalNoEq || row.noEq;
+      if (keyToDelete) {
+        const deletePayload = {
+          ...rowToPayload(keyToDelete, row),
+          new_no_eq: row.noEq || keyToDelete,
+          status: '__DELETED__'
+        };
+        markPendingRow(plant, keyToDelete, deletePayload);
+        if (supabase) {
+          const err = await upsertBaEdit({ ...deletePayload, updated_at: new Date().toISOString() }, plant);
+          if (err) {
+            console.error('Error deleting BA equipment row:', err);
+            setStatusMsg(`Hapus baris belum tersimpan ke server (${err.message}). Akan dicoba lagi saat data dimuat ulang.`);
+          } else {
+            clearPendingRow(plant, keyToDelete, deletePayload);
           }
         }
-      } catch (e) {
-        console.error('Error deleting BA equipment row:', e);
       }
     }
   };
 
-  const handleAutoSaveUnit = async (field, value, currentData) => {
-    if (!currentData || !currentData.plantCode) return;
+  const buildUnitPayload = (plant, data) => ({
+    unit_code: plant,
+    nomor_ba: data.nomorBA,
+    perihal_text: data.perihal,
+    penutup: data.penutup,
+    sig_buat: data.sigBuat,
+    jabatan_buat: data.jabatanBuat,
+    nama_buat: data.namaBuat,
+    sig_ketahui: data.sigKetahui,
+    jabatan_ketahui: data.jabatanKetahui,
+    nama_ketahui: data.namaKetahui
+  });
+
+  // Save contentEditable changes to localStorage immediately without re-rendering (keeps caret intact).
+  const handleUnitDraftInput = (field, value) => {
+    const plant = baData?.plantCode;
+    if (!plant) return;
+    const currentData = readJSON('ba_draft_' + plant, baData);
+    if (!currentData) return;
+    const updated = { ...currentData, [field]: value };
+    try { localStorage.setItem('ba_draft_' + plant, JSON.stringify(updated)); } catch (_e) {}
+    try { localStorage.setItem(pendingUnitKey(plant), JSON.stringify(buildUnitPayload(plant, updated))); } catch (_e) {}
+  };
+
+  const handleAutoSaveUnit = async (field, value, currentDataArg) => {
+    const plant = (currentDataArg || baData)?.plantCode;
+    if (!plant) return;
+    const currentData = readJSON('ba_draft_' + plant, currentDataArg || baData);
+    if (!currentData) return;
     const updated = { ...currentData, [field]: value };
     setBaData(updated);
     try {
-      localStorage.setItem('ba_draft_' + currentData.plantCode, JSON.stringify(updated));
+      localStorage.setItem('ba_draft_' + plant, JSON.stringify(updated));
     } catch (e) {}
-    const payload = {
-      unit_code: currentData.plantCode,
-      nomor_ba: field === 'nomorBA' ? value : currentData.nomorBA,
-      perihal_text: field === 'perihal' ? value : currentData.perihal,
-      penutup: field === 'penutup' ? value : currentData.penutup,
-      sig_buat: field === 'sigBuat' ? value : currentData.sigBuat,
-      jabatan_buat: field === 'jabatanBuat' ? value : currentData.jabatanBuat,
-      nama_buat: field === 'namaBuat' ? value : currentData.namaBuat,
-      sig_ketahui: field === 'sigKetahui' ? value : currentData.sigKetahui,
-      jabatan_ketahui: field === 'jabatanKetahui' ? value : currentData.jabatanKetahui,
-      nama_ketahui: field === 'namaKetahui' ? value : currentData.namaKetahui,
-      updated_at: new Date().toISOString()
-    };
-    if (supabase) {
-      try {
-        await supabase.from(T_BA_UNIT_EDITS).upsert(payload, { onConflict: 'unit_code' });
-      } catch (err) {
-        console.error('Error saving unit edit to Supabase:', err);
-      }
+    const payload = buildUnitPayload(plant, updated);
+    try { localStorage.setItem(pendingUnitKey(plant), JSON.stringify(payload)); } catch (_e) {}
+    if (!supabase) return;
+    const { error: unitErr } = await supabase.from(T_BA_UNIT_EDITS).upsert(
+      { ...payload, updated_at: new Date().toISOString() },
+      { onConflict: 'unit_code' }
+    );
+    if (unitErr) {
+      console.error('Error saving unit edit to Supabase:', unitErr);
+      setStatusMsg(`Perubahan belum tersimpan ke server (${unitErr.message}). Akan dicoba lagi saat data dimuat ulang.`);
+      return;
     }
+    clearPendingUnit(plant, payload);
   };
 
   // ─── Parse Google Sheets GViz response into BA data ───
@@ -1071,7 +1222,10 @@ export default function BeritaAcaraView({ currentUser }) {
           </span>
           <select 
             value={selectedUnit} 
-            onChange={(e) => setSelectedUnit(e.target.value)}
+            onChange={(e) => {
+              setSelectedUnit(e.target.value);
+              try { localStorage.setItem('ba_selected_unit', e.target.value); } catch (_e) {}
+            }}
             disabled={isRestricted}
             className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-sm disabled:bg-slate-100 disabled:cursor-not-allowed"
           >
@@ -1277,6 +1431,7 @@ export default function BeritaAcaraView({ currentUser }) {
         {baData ? (
           <>
             <div 
+              key={baData.plantCode}
               className="ba-document-box"
               style={{
                 fontFamily: 'Arial, Helvetica, sans-serif',
@@ -1315,7 +1470,8 @@ export default function BeritaAcaraView({ currentUser }) {
                 <div style={{ fontSize: '13px', fontWeight: 'bold', display: 'flex', justifyContent: 'center' }}>
                   <div
                     contentEditable suppressContentEditableWarning
-                    onBlur={(e) => handleAutoSaveUnit('nomorBA', e.target.innerText, baData)}
+                    onInput={(e) => handleUnitDraftInput('nomorBA', e.currentTarget.innerText)}
+                    onBlur={(e) => handleAutoSaveUnit('nomorBA', e.currentTarget.innerText)}
                     className="hover:bg-slate-50 transition-colors cursor-text min-w-[200px]"
                     style={{ outline: 'none', borderBottom: '1px solid transparent' }}
                   >{baData.nomorBA.replace(/&nbsp;/g, ' ')}</div>
@@ -1326,7 +1482,8 @@ export default function BeritaAcaraView({ currentUser }) {
               <div style={{ borderLeft: '2.2px solid #000000', borderRight: '2.2px solid #000000', borderBottom: '1.5px solid #000000', padding: '10px 16px', fontWeight: 'bold', textAlign: 'left', margin: '0', boxSizing: 'border-box' }}>
                 Perihal : <span
                   contentEditable suppressContentEditableWarning
-                  onBlur={(e) => handleAutoSaveUnit('perihal', 'Equipment Aktif Di Unit ' + e.target.innerText, baData)}
+                  onInput={(e) => handleUnitDraftInput('perihal', 'Equipment Aktif Di Unit ' + e.currentTarget.innerText)}
+                  onBlur={(e) => handleAutoSaveUnit('perihal', 'Equipment Aktif Di Unit ' + e.currentTarget.innerText)}
                   className="hover:bg-slate-50 transition-colors cursor-text inline-block min-w-[200px]"
                   style={{ outline: 'none', borderBottom: '1px solid transparent' }}
                 >{baData.perihal.replace(/^Equipment Aktif Di Unit\s*/i, '').trim()}</span>
@@ -1383,20 +1540,8 @@ export default function BeritaAcaraView({ currentUser }) {
                                   <input 
                                     type="text" 
                                     value={eq.no} 
-                                    onChange={(e) => {
-                                      const newRows = [...baData.equipmentRows];
-                                      newRows[idx].no = e.target.value;
-                                      const updated = { ...baData, equipmentRows: newRows };
-                                      setBaData(updated);
-                                      if (baData.plantCode) {
-                                        try { localStorage.setItem('ba_draft_' + baData.plantCode, JSON.stringify(updated)); } catch (err) {}
-                                      }
-                                    }}
-                                    onBlur={(e) => {
-                                      const newRows = [...baData.equipmentRows];
-                                      const updated = { ...baData, equipmentRows: newRows };
-                                      handleAutoSaveEquipment(eq.originalNoEq, newRows[idx], baData.plantCode, updated);
-                                    }}
+                                    onChange={(e) => handleRowFieldChange(idx, 'no', e.target.value)}
+                                    onBlur={() => flushRowIfPending(eq.originalNoEq)}
                                     className="w-full text-center bg-transparent border border-transparent hover:border-slate-300 rounded px-1 py-0.5 text-xs focus:outline-none focus:border-teal-500 transition-colors"
                                   />
                                 </div>
@@ -1407,20 +1552,8 @@ export default function BeritaAcaraView({ currentUser }) {
                                   <input 
                                     type="text" 
                                     value={eq.name} 
-                                    onChange={(e) => {
-                                      const newRows = [...baData.equipmentRows];
-                                      newRows[idx].name = e.target.value;
-                                      const updated = { ...baData, equipmentRows: newRows };
-                                      setBaData(updated);
-                                      if (baData.plantCode) {
-                                        try { localStorage.setItem('ba_draft_' + baData.plantCode, JSON.stringify(updated)); } catch (err) {}
-                                      }
-                                    }}
-                                    onBlur={(e) => {
-                                      const newRows = [...baData.equipmentRows];
-                                      const updated = { ...baData, equipmentRows: newRows };
-                                      handleAutoSaveEquipment(eq.originalNoEq, newRows[idx], baData.plantCode, updated);
-                                    }}
+                                    onChange={(e) => handleRowFieldChange(idx, 'name', e.target.value)}
+                                    onBlur={() => flushRowIfPending(eq.originalNoEq)}
                                     className="w-full text-left bg-transparent border border-transparent hover:border-slate-300 rounded px-1 py-0.5 text-xs focus:outline-none focus:border-teal-500 transition-colors"
                                   />
                                 </div>
@@ -1431,20 +1564,8 @@ export default function BeritaAcaraView({ currentUser }) {
                                   <input 
                                     type="text" 
                                     value={eq.noEq} 
-                                    onChange={(e) => {
-                                      const newRows = [...baData.equipmentRows];
-                                      newRows[idx].noEq = e.target.value;
-                                      const updated = { ...baData, equipmentRows: newRows };
-                                      setBaData(updated);
-                                      if (baData.plantCode) {
-                                        try { localStorage.setItem('ba_draft_' + baData.plantCode, JSON.stringify(updated)); } catch (err) {}
-                                      }
-                                    }}
-                                    onBlur={(e) => {
-                                      const newRows = [...baData.equipmentRows];
-                                      const updated = { ...baData, equipmentRows: newRows };
-                                      handleAutoSaveEquipment(eq.originalNoEq, newRows[idx], baData.plantCode, updated);
-                                    }}
+                                    onChange={(e) => handleRowFieldChange(idx, 'noEq', e.target.value)}
+                                    onBlur={() => flushRowIfPending(eq.originalNoEq)}
                                     className="w-full text-center bg-transparent border border-transparent hover:border-slate-300 rounded px-1 py-0.5 text-xs focus:outline-none focus:border-teal-500 transition-colors"
                                   />
                                 </div>
@@ -1455,20 +1576,8 @@ export default function BeritaAcaraView({ currentUser }) {
                                   <input 
                                     type="text" 
                                     value={eq.cc} 
-                                    onChange={(e) => {
-                                      const newRows = [...baData.equipmentRows];
-                                      newRows[idx].cc = e.target.value;
-                                      const updated = { ...baData, equipmentRows: newRows };
-                                      setBaData(updated);
-                                      if (baData.plantCode) {
-                                        try { localStorage.setItem('ba_draft_' + baData.plantCode, JSON.stringify(updated)); } catch (err) {}
-                                      }
-                                    }}
-                                    onBlur={(e) => {
-                                      const newRows = [...baData.equipmentRows];
-                                      const updated = { ...baData, equipmentRows: newRows };
-                                      handleAutoSaveEquipment(eq.originalNoEq, newRows[idx], baData.plantCode, updated);
-                                    }}
+                                    onChange={(e) => handleRowFieldChange(idx, 'cc', e.target.value)}
+                                    onBlur={() => flushRowIfPending(eq.originalNoEq)}
                                     className="w-full text-center bg-transparent border border-transparent hover:border-slate-300 rounded px-1 py-0.5 text-xs focus:outline-none focus:border-teal-500 transition-colors"
                                   />
                                 </div>
@@ -1478,16 +1587,7 @@ export default function BeritaAcaraView({ currentUser }) {
                                 <div className="no-print">
                                   <select 
                                     value={eq.status || ''} 
-                                    onChange={(e) => {
-                                      const newRows = [...baData.equipmentRows];
-                                      newRows[idx].status = e.target.value;
-                                      const updated = { ...baData, equipmentRows: newRows };
-                                      setBaData(updated);
-                                      if (baData.plantCode) {
-                                        try { localStorage.setItem('ba_draft_' + baData.plantCode, JSON.stringify(updated)); } catch (err) {}
-                                      }
-                                      handleAutoSaveEquipment(eq.originalNoEq, newRows[idx], baData.plantCode, updated);
-                                    }}
+                                    onChange={(e) => handleRowFieldChange(idx, 'status', e.target.value, true)}
                                     className="w-full text-center bg-transparent border border-transparent hover:border-slate-300 rounded px-1 py-0.5 text-xs focus:outline-none focus:border-teal-500 transition-colors cursor-pointer appearance-none"
                                     style={{ textAlignLast: 'center' }}
                                   >
@@ -1502,16 +1602,7 @@ export default function BeritaAcaraView({ currentUser }) {
                                 <div className="no-print flex items-center gap-1">
                                   <select 
                                     value={eq.kepemilikan || ''} 
-                                    onChange={(e) => {
-                                      const newRows = [...baData.equipmentRows];
-                                      newRows[idx].kepemilikan = e.target.value;
-                                      const updated = { ...baData, equipmentRows: newRows };
-                                      setBaData(updated);
-                                      if (baData.plantCode) {
-                                        try { localStorage.setItem('ba_draft_' + baData.plantCode, JSON.stringify(updated)); } catch (err) {}
-                                      }
-                                      handleAutoSaveEquipment(eq.originalNoEq, newRows[idx], baData.plantCode, updated);
-                                    }}
+                                    onChange={(e) => handleRowFieldChange(idx, 'kepemilikan', e.target.value, true)}
                                     className="w-full text-center bg-transparent border border-transparent hover:border-slate-300 rounded px-1 py-0.5 text-xs focus:outline-none focus:border-teal-500 transition-colors cursor-pointer appearance-none"
                                     style={{ textAlignLast: 'center' }}
                                   >
@@ -1584,7 +1675,8 @@ export default function BeritaAcaraView({ currentUser }) {
               <div 
                 contentEditable 
                 suppressContentEditableWarning
-                onBlur={(e) => handleAutoSaveUnit('penutup', e.target.innerHTML, baData)}
+                onInput={(e) => handleUnitDraftInput('penutup', e.currentTarget.innerHTML)}
+                onBlur={(e) => handleAutoSaveUnit('penutup', e.currentTarget.innerHTML)}
                 dangerouslySetInnerHTML={{ __html: baData.penutup }}
                 className="hover:bg-slate-50 transition-colors cursor-text"
                 style={{ 
@@ -1624,20 +1716,23 @@ export default function BeritaAcaraView({ currentUser }) {
                     <div>
                       <div 
                         contentEditable suppressContentEditableWarning
-                        onBlur={(e) => handleAutoSaveUnit('sigBuat', e.target.innerText, baData)}
+                        onInput={(e) => handleUnitDraftInput('sigBuat', e.currentTarget.innerText)}
+                        onBlur={(e) => handleAutoSaveUnit('sigBuat', e.currentTarget.innerText)}
                         className="hover:bg-slate-50 transition-colors cursor-text"
                         style={{ fontWeight: 'bold', fontSize: '13px', outline: 'none', minWidth: '100px' }}
                       >{baData.sigBuat}</div>
                       <div 
                         contentEditable suppressContentEditableWarning
-                        onBlur={(e) => handleAutoSaveUnit('jabatanBuat', e.target.innerText, baData)}
+                        onInput={(e) => handleUnitDraftInput('jabatanBuat', e.currentTarget.innerText)}
+                        onBlur={(e) => handleAutoSaveUnit('jabatanBuat', e.currentTarget.innerText)}
                         className="hover:bg-slate-50 transition-colors cursor-text"
                         style={{ fontWeight: 'bold', fontSize: '13px', outline: 'none', minWidth: '100px' }}
                       >{baData.jabatanBuat}</div>
                     </div>
                     <div 
                       contentEditable suppressContentEditableWarning
-                      onBlur={(e) => handleAutoSaveUnit('namaBuat', e.target.innerText, baData)}
+                      onInput={(e) => handleUnitDraftInput('namaBuat', e.currentTarget.innerText)}
+                      onBlur={(e) => handleAutoSaveUnit('namaBuat', e.currentTarget.innerText)}
                       className="hover:bg-slate-50 transition-colors cursor-text"
                       style={{ width: '180px', fontWeight: 'bold', fontSize: '13px', paddingBottom: '2px', outline: 'none', borderBottom: '1px solid transparent' }}
                     >{baData.namaBuat}</div>
@@ -1646,20 +1741,23 @@ export default function BeritaAcaraView({ currentUser }) {
                     <div>
                       <div 
                         contentEditable suppressContentEditableWarning
-                        onBlur={(e) => handleAutoSaveUnit('sigKetahui', e.target.innerText, baData)}
+                        onInput={(e) => handleUnitDraftInput('sigKetahui', e.currentTarget.innerText)}
+                        onBlur={(e) => handleAutoSaveUnit('sigKetahui', e.currentTarget.innerText)}
                         className="hover:bg-slate-50 transition-colors cursor-text"
                         style={{ fontWeight: 'bold', fontSize: '13px', outline: 'none', minWidth: '100px' }}
                       >{baData.sigKetahui}</div>
                       <div 
                         contentEditable suppressContentEditableWarning
-                        onBlur={(e) => handleAutoSaveUnit('jabatanKetahui', e.target.innerText, baData)}
+                        onInput={(e) => handleUnitDraftInput('jabatanKetahui', e.currentTarget.innerText)}
+                        onBlur={(e) => handleAutoSaveUnit('jabatanKetahui', e.currentTarget.innerText)}
                         className="hover:bg-slate-50 transition-colors cursor-text"
                         style={{ fontWeight: 'bold', fontSize: '13px', outline: 'none', minWidth: '100px' }}
                       >{baData.jabatanKetahui}</div>
                     </div>
                     <div 
                       contentEditable suppressContentEditableWarning
-                      onBlur={(e) => handleAutoSaveUnit('namaKetahui', e.target.innerText, baData)}
+                      onInput={(e) => handleUnitDraftInput('namaKetahui', e.currentTarget.innerText)}
+                      onBlur={(e) => handleAutoSaveUnit('namaKetahui', e.currentTarget.innerText)}
                       className="hover:bg-slate-50 transition-colors cursor-text"
                       style={{ width: '180px', fontWeight: 'bold', fontSize: '13px', paddingBottom: '2px', outline: 'none', borderBottom: '1px solid transparent' }}
                     >{baData.namaKetahui}</div>
