@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { format, startOfWeek, addDays, startOfMonth, endOfMonth, isSameDay, subMonths, addMonths, getDaysInMonth, subDays } from 'date-fns';
 import { id } from 'date-fns/locale';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Filter, Search, Plus, Minus, X, Save, Clock, AlertTriangle, CheckCircle, ClipboardList, Download, FileDown, Trash2, Eye, Upload, History, Flag, FileSpreadsheet, RefreshCw, Layers, Lock, ExternalLink } from 'lucide-react';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Filter, Search, Plus, Minus, X, Save, Clock, AlertTriangle, CheckCircle, ClipboardList, Download, FileDown, Trash2, Eye, Upload, History, Flag, FileSpreadsheet, RefreshCw, Layers, Lock } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { exportDailyToSAP, exportCumulativeToSAP, exportAccumulatedToSAP, validateDailyHours, DEFAULT_SAP_HEADERS, getEquipmentPlant } from '../utils/excel';
 import { supabase, IS_DEV_ENV } from '../lib/supabase';
@@ -10,6 +10,7 @@ const T_DAILY_LOGS = 'daily_logs';
 
 import { insertDailyLog, insertDailyLogs, deleteDailyLog, fetchDailyLogs, invalidateDailyLogsCache, saveGSheetHistory, getGSheetHistory, saveSystemConfig, getSystemConfig, saveImportLog } from '../lib/supabaseService';
 import RekapMonitoringView from './RekapMonitoringView';
+import MachineRunningHourView from './MachineRunningHourView';
 
 /**
  * Batas waktu untuk panggilan jaringan saat export.
@@ -71,12 +72,20 @@ export default function DailyDashboard({
   currentUser,
   templateData,
   sapSyncedDates = [],
-  setSapSyncedDates
+  setSapSyncedDates,
+  initialSubTab = 'isi',
+  onOpenNormaReference
 }) {
   const [selectedDate, setSelectedDate] = useState(new Date());
 
-  // Sub-Tab State for Jam Jalan Mesin Pabrik: 'isi' (Isi Jam Jalan Web Matrix) vs 'riwayat' (Calendar & History)
-  const [dashboardSubTab, setDashboardSubTab] = useState('isi');
+  // Sub-Tab State for Jam Jalan Mesin Pabrik: 'isi' | 'riwayat' | 'rekap' | 'hm-norma'
+  const [dashboardSubTab, setDashboardSubTab] = useState(initialSubTab || 'isi');
+
+  useEffect(() => {
+    if (initialSubTab) {
+      setDashboardSubTab(initialSubTab);
+    }
+  }, [initialSubTab]);
   const [matrixMonth, setMatrixMonth] = useState(format(new Date(), 'yyyy-MM'));
   const [simulatedToday, setSimulatedToday] = useState(new Date());
 
@@ -1840,96 +1849,30 @@ export default function DailyDashboard({
 
   return (
     <div className="flex flex-col h-full w-full bg-slate-50 overflow-hidden">
-      
-      {/* Sub-Tab Header Bar */}
-      <div className="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between flex-wrap gap-3 flex-shrink-0 shadow-xs z-30">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 bg-slate-100/80 p-1 rounded-xl border border-slate-200/70">
-            <button
-              onClick={() => setDashboardSubTab('isi')}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
-                dashboardSubTab === 'isi'
-                  ? 'bg-[#064e3b] text-white shadow-md shadow-emerald-900/20'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
-              }`}
-            >
-              <FileSpreadsheet size={16} />
-              Isi Jam Jalan Pabrik
-            </button>
-            <button
-              onClick={() => setDashboardSubTab('riwayat')}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
-                dashboardSubTab === 'riwayat'
-                  ? 'bg-[#064e3b] text-white shadow-md shadow-emerald-900/20'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
-              }`}
-            >
-              <CalendarIcon size={16} />
-              Riwayat &amp; Kalender Jam Jalan
-            </button>
-            <button
-              onClick={() => setDashboardSubTab('rekap')}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
-                dashboardSubTab === 'rekap'
-                  ? 'bg-[#7c3aed] text-white shadow-md shadow-violet-900/20'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
-              }`}
-            >
-              <ClipboardList size={16} />
-              Rekap Monitoring Regional
-            </button>
-            <a
-              href="https://cmms.ptpn4.co.id/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300/80 shadow-xs group"
-              title="Buka CMMS PTPN IV (cmms.ptpn4.co.id)"
-            >
-              <ExternalLink size={15} className="text-emerald-600 group-hover:scale-110 transition-transform" />
-              <span>CMMS PTPN IV</span>
-            </a>
-          </div>
-
-        </div>
-
-        {/* Global Action Buttons */}
-        <div className="flex items-center gap-2">
-          {!isUserRole && (
-            <button
-              onClick={openExportModal}
-              className="bg-[#0f172a] hover:bg-slate-700 text-white px-3.5 py-2 rounded-xl shadow-xs transition-colors flex items-center gap-1.5 font-bold text-xs"
-            >
-              <FileDown size={14} />
-              Export SAP
-            </button>
-          )}
-        </div>
-      </div>
-
       {/* Main Content Area */}
       {dashboardSubTab === 'isi' ? (
         /* SUB-TAB 1: ISI JAM JALAN PABRIK WEB MATRIX */
-        <div className="flex-1 p-5 flex flex-col gap-4 overflow-hidden">
+        <div className="flex-1 p-3 sm:p-5 flex flex-col gap-3 sm:gap-4 overflow-y-auto lg:overflow-hidden">
           {/* Control & Filter Bar */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between flex-wrap gap-4 shadow-sm">
-            <div className="flex items-center gap-4 flex-wrap">
-              <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Pilih Bulan</label>
+          <div className="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 flex items-stretch sm:items-center justify-between flex-wrap gap-3 sm:gap-4 shadow-sm">
+            <div className="flex items-stretch sm:items-center gap-3 sm:gap-4 flex-wrap w-full lg:w-auto">
+              <div className="w-full sm:w-auto">
+                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Pilih Bulan</label>
                 <input
                   type="month"
                   value={matrixMonth}
                   onChange={e => setMatrixMonth(e.target.value)}
-                  className="px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-slate-50 focus:ring-2 focus:ring-[#064e3b]/20 focus:border-[#064e3b] outline-none"
+                  className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-slate-50 focus:ring-2 focus:ring-[#064e3b]/20 focus:border-[#064e3b] outline-none"
                 />
               </div>
 
               {isAdminUser ? (
-                <div>
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Filter Plant Pabrik (5F)</label>
+                <div className="w-full sm:w-auto">
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Filter Plant Pabrik (5F)</label>
                   <select
                     value={matrixPlantFilter}
                     onChange={e => setMatrixPlantFilter(e.target.value)}
-                    className="px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white focus:ring-2 focus:ring-[#064e3b]/20 focus:border-[#064e3b] outline-none cursor-pointer"
+                    className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white focus:ring-2 focus:ring-[#064e3b]/20 focus:border-[#064e3b] outline-none cursor-pointer"
                   >
                     <option value="">Semua Plant Pabrik ({matrixPlants.length} Plant 5F)</option>
                     {matrixPlants.map(p => (
@@ -1938,17 +1881,17 @@ export default function DailyDashboard({
                   </select>
                 </div>
               ) : (
-                <div>
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Plant / Pabrik Unit</label>
-                  <div className="px-3 py-1.5 bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <div className="w-full sm:w-auto">
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Plant / Pabrik Unit</label>
+                  <div className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                     {currentUser?.plant || '5F01'}
                   </div>
                 </div>
               )}
 
-              <div className="min-w-[180px]">
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Cari Equipment / Mesin</label>
+              <div className="w-full sm:w-auto sm:min-w-[180px]">
+                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Cari Equipment / Mesin</label>
                 <div className="relative">
                   <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
@@ -1956,14 +1899,14 @@ export default function DailyDashboard({
                     value={matrixSearch}
                     onChange={e => setMatrixSearch(e.target.value)}
                     placeholder="Ketik No EQ / Deskripsi..."
-                    className="w-full pl-8 pr-3 py-1.5 border border-slate-300 rounded-xl text-xs text-slate-800 bg-slate-50 focus:ring-2 focus:ring-[#064e3b]/20 focus:border-[#064e3b] outline-none"
+                    className="w-full min-h-[44px] sm:min-h-[36px] pl-8 pr-3 py-1.5 border border-slate-300 rounded-xl text-xs text-slate-800 bg-slate-50 focus:ring-2 focus:ring-[#064e3b]/20 focus:border-[#064e3b] outline-none"
                   />
                 </div>
               </div>
 
               {/* Simulasi Tanggal Control for Testing (Khusus Afra Veneranda Evaris) */}
               {isAfraUser && (
-                <div className="bg-emerald-50/70 border border-emerald-200 px-3 py-1.5 rounded-xl">
+                <div className="w-full sm:w-auto bg-emerald-50/70 border border-emerald-200 px-3 py-1.5 rounded-xl">
                   <label className="block text-[10px] font-bold text-emerald-800 uppercase tracking-wider mb-0.5 flex items-center gap-1">
                     <Clock size={11} /> Simulasi Tanggal Hari Ini (Testing)
                   </label>
@@ -1976,21 +1919,22 @@ export default function DailyDashboard({
                         setSimulatedToday(new Date(y, m - 1, d, 12, 0, 0));
                       }
                     }}
-                    className="px-2.5 py-1 border border-emerald-300 rounded-lg text-xs font-bold text-emerald-950 bg-white focus:ring-2 focus:ring-emerald-500/20 outline-none cursor-pointer"
+                    className="w-full sm:w-auto min-h-[40px] sm:min-h-[32px] px-2.5 py-1 border border-emerald-300 rounded-lg text-xs font-bold text-emerald-950 bg-white focus:ring-2 focus:ring-emerald-500/20 outline-none cursor-pointer"
                     title="Ubah simulasi tanggal hari ini untuk menguji penguncian H-1"
                   />
                 </div>
               )}
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
               <button
+                type="button"
                 onClick={openExportModal}
-                className="px-3.5 py-2 bg-[#0f172a] hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] justify-center px-3.5 py-2 bg-[#0f172a] hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
                 title="Buka opsi download Excel untuk format upload SAP"
               >
-                <FileDown size={14} />
-                Export SAP
+                <FileDown size={14} aria-hidden="true" />
+                <span>Export SAP</span>
               </button>
             </div>
           </div>
@@ -2164,9 +2108,9 @@ export default function DailyDashboard({
         </div>
       ) : dashboardSubTab === 'riwayat' ? (
         /* SUB-TAB 2: RIWAYAT & KALENDER JAM JALAN */
-        <div className="flex-1 flex p-5 gap-5 overflow-hidden">
+        <div className="flex-1 flex flex-col lg:flex-row p-3 sm:p-5 gap-3 sm:gap-5 overflow-y-auto lg:overflow-hidden">
           {/* Left Panel: Calendar */}
-          <div className="flex-none w-80 flex flex-col gap-4">
+          <div className="w-full lg:w-80 shrink-0 flex flex-col gap-3 sm:gap-4">
             <div className="bg-white rounded-xl border border-slate-200 p-3 flex items-center gap-2.5 shadow-sm">
               <Search size={16} className="text-slate-400 flex-shrink-0" />
               <input type="text" placeholder="Cari Log..." className="w-full text-xs outline-none bg-transparent placeholder-slate-400 text-slate-700 font-medium" />
@@ -2176,18 +2120,18 @@ export default function DailyDashboard({
           </div>
 
           {/* Right Panel: Data Table */}
-          <div className="flex-1 bg-white rounded-2xl border border-slate-100 flex flex-col overflow-hidden shadow-lg shadow-emerald-900/5">
-            <div className="px-6 py-4 border-b border-emerald-100/50 flex justify-between items-center bg-[#fafafa] sticky top-0 z-20 flex-wrap gap-4">
-              <div className="flex items-center gap-4">
+          <div className="flex-1 min-w-0 bg-white rounded-2xl border border-slate-100 flex flex-col overflow-hidden shadow-lg shadow-emerald-900/5">
+            <div className="px-3.5 sm:px-6 py-3 sm:py-4 border-b border-emerald-100/50 flex justify-between items-center bg-[#fafafa] sticky top-0 z-20 flex-wrap gap-3 sm:gap-4">
+              <div className="flex items-center gap-3 flex-wrap">
                 <div>
-                  <h2 className="text-base font-black text-slate-800 tracking-tight">Riwayat Input Jam Jalan</h2>
+                  <h2 className="text-[clamp(0.95rem,1.6vw,1rem)] font-black text-slate-800 tracking-tight">Riwayat Input Jam Jalan</h2>
                   <p className="text-xs text-emerald-600 font-semibold">{format(selectedDate, 'EEEE, dd MMMM yyyy', { locale: id })}</p>
                 </div>
                 {isAfraUser ? (
                   <select
                     value={logPlantFilter}
                     onChange={(e) => setLogPlantFilter(e.target.value)}
-                    className="px-3 py-1.5 border border-slate-200 rounded-xl text-xs text-slate-700 font-bold focus:ring-2 focus:ring-[#064e3b]/20 focus:border-[#064e3b] focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors"
+                    className="min-h-[40px] sm:min-h-[34px] px-3 py-1.5 border border-slate-200 rounded-xl text-xs text-slate-700 font-bold focus:ring-2 focus:ring-[#064e3b]/20 focus:border-[#064e3b] focus:outline-none bg-slate-50 hover:bg-slate-100 transition-colors"
                   >
                     <option value="">Semua Plant / Unit ({matrixPlants.length} Unit)</option>
                     {matrixPlants.map(p => (
@@ -2201,7 +2145,7 @@ export default function DailyDashboard({
                   </div>
                 )}
               </div>
-              <div className="flex items-center gap-2 flex-nowrap overflow-x-auto pb-1 sm:pb-0">
+              <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap overflow-x-auto pb-1 sm:pb-0">
 
             {/* Buttons in Red Box: ONLY DEV */}
             {isAfraUser && (
@@ -2383,6 +2327,15 @@ export default function DailyDashboard({
         </div>
       </div>
     </div>
+      ) : dashboardSubTab === 'hm-norma' ? (
+        /* SUB-TAB 4: MONITORING HM & NORMA PEMELIHARAAN */
+        <div className="flex-1 overflow-y-auto">
+          <MachineRunningHourView
+            equipments={equipments}
+            currentUser={currentUser}
+            onOpenNormaReference={onOpenNormaReference}
+          />
+        </div>
       ) : (
         /* SUB-TAB 3: REKAP MONITORING REGIONAL */
         <div className="flex-1 overflow-hidden">

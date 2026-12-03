@@ -1171,7 +1171,7 @@ export async function saveKnowledgeBase(dataList) {
 // DEV-isolated Machine Running Hour (IK17) storage in hierarchy_data (IDs 95000000+ / 960000000+).
 // Completely separate from production IDs (0..22, 100..101, 202609, 230101..230112).
 const DEV_HM_INDEX_ID = 95000000;
-const DEV_HM_DEDUP_CHUNK_SIZE = 12000;
+const DEV_HM_DEDUP_CHUNK_SIZE = 7000;
 
 function devHmSummaryId(yearMonth) {
   const ymNum = parseInt(String(yearMonth || '').replace(/[^0-9]/g, ''), 10);
@@ -1339,6 +1339,7 @@ export async function uploadDevHmIK17Data(parsedResult, fileName = '', uploadedB
     if (sumErr) return { error: `Gagal menyimpan ringkasan bulan ${ym}: ${sumErr.message}` };
 
     memoryCache.delete(`dev_hm_sum_${summaryId}`);
+    memoryCache.delete(`dev_hm_raw_${ym}`);
 
     let minDate = '';
     let maxDate = '';
@@ -1412,5 +1413,171 @@ export async function deleteDevHmMonth(yearMonth) {
 
   memoryCache.delete(`dev_hm_idx_${DEV_HM_INDEX_ID}`);
   memoryCache.delete(`dev_hm_sum_${devHmSummaryId(yearMonth)}`);
+  memoryCache.delete(`dev_hm_raw_${yearMonth}`);
   return { data: nextIndex, error: null };
+}
+
+/**
+ * Fetch all deduplicated IK17 measurement document rows for a single equipment
+ * across all uploaded months up to targetYearMonth, with per-month memory caching.
+ */
+export async function fetchDevHmEquipmentIK17Rows(eqNum, targetYearMonth = '', forceRefresh = false) {
+  if (!supabase) return { data: null, error: 'Supabase not configured' };
+  const targetEq = String(eqNum || '').trim();
+  const targetEqTrimmed = targetEq.replace(/^0+/, '');
+  if (!targetEq) return { data: null, error: 'Nomor equipment tidak valid' };
+
+  const { data: idxData, error: idxErr } = await fetchDevHmIndex(forceRefresh);
+  if (idxErr) return { data: null, error: idxErr };
+
+  const availableMonths = (idxData.months || [])
+    .filter((ym) => !targetYearMonth || ym <= targetYearMonth)
+    .sort();
+
+  if (availableMonths.length === 0) {
+    return {
+      data: {
+        rows: [],
+        sourceFiles: [],
+        stats: { totalRecords: 0, totalDiffSum: 0, minDate: '', maxDate: '', minTot: 0, maxTot: 0 },
+      },
+      error: null,
+    };
+  }
+
+  try {
+    const matchedRows = [];
+    const sourceFiles = [];
+
+    for (const ym of availableMonths) {
+      const meta = idxData.statsByMonth?.[ym] || {};
+      const cacheKey = `dev_hm_raw_${ym}`;
+      let rawMonthRows = !forceRefresh && memoryCache.has(cacheKey)
+        ? memoryCache.get(cacheKey)
+        : null;
+
+      if (!rawMonthRows) {
+        rawMonthRows = await fetchExistingDedupRows(ym, meta.chunkCount || 1);
+        memoryCache.set(cacheKey, rawMonthRows);
+      }
+
+      // Read monthly summary to enrich legacy 7-tuple chunks with real EQ summary metadata (mp, cb, latest doc text)
+      const { data: monthSummaries } = await fetchDevHmMonthSummary(ym, forceRefresh);
+      const eqSummary = (monthSummaries || []).find(
+        (s) => s.eq === targetEq || String(s.eq || '').replace(/^0+/, '') === targetEqTrimmed
+      ) || null;
+
+      let monthEqCount = 0;
+      let monthDiffSum = 0;
+      let monthLatestTot = 0;
+      let monthLatestKey = '';
+      let hasMissingRowText = false;
+
+      for (const r of rawMonthRows) {
+        const obj = Array.isArray(r)
+          ? {
+              doc: String(r[0] || ''),
+              date: String(r[1] || ''),
+              time: String(r[2] || '00:00:00'),
+              eq: String(r[3] || '').trim(),
+              diff: Number(r[4]) || 0,
+              tot: Number(r[5]) || 0,
+              plant: String(r[6] || ''),
+              mp: String(r[7] || ''),
+              cb: String(r[8] || ''),
+              text: String(r[9] || ''),
+            }
+          : r;
+
+        if (!obj || !obj.eq) continue;
+        if (obj.eq !== targetEq && obj.eq.replace(/^0+/, '') !== targetEqTrimmed) continue;
+
+        const isLatestSummaryRow = Boolean(
+          eqSummary &&
+          ((eqSummary.latestDoc && obj.doc === eqSummary.latestDoc) ||
+            (eqSummary.latestDate && obj.date === eqSummary.latestDate && obj.time === eqSummary.latestTime))
+        );
+        const resolvedMp = obj.mp || eqSummary?.mp || '';
+        const resolvedCb = obj.cb || eqSummary?.cb || '';
+        const resolvedText = obj.text || (isLatestSummaryRow ? (eqSummary?.lastText || '') : '');
+        if (!resolvedText) hasMissingRowText = true;
+
+        monthEqCount += 1;
+        monthDiffSum = Math.round((monthDiffSum + (Number(obj.diff) || 0)) * 100) / 100;
+        const sortKey = `${obj.date}|${obj.time}|${String(obj.doc || '').padStart(14, '0')}`;
+        if (!monthLatestKey || sortKey >= monthLatestKey) {
+          monthLatestKey = sortKey;
+          monthLatestTot = Number(obj.tot) || 0;
+        }
+
+        matchedRows.push({
+          ...obj,
+          mp: resolvedMp,
+          cb: resolvedCb,
+          text: resolvedText,
+          month: ym,
+          sourceFile: meta.fileName || `IK17_${ym}.xlsx`,
+          uploadedBy: meta.uploadedBy || '',
+          updatedAt: meta.updatedAt || '',
+        });
+      }
+
+      if (monthEqCount > 0) {
+        sourceFiles.push({
+          month: ym,
+          fileName: meta.fileName || `IK17_${ym}.xlsx`,
+          uploadedBy: meta.uploadedBy || '',
+          updatedAt: meta.updatedAt || '',
+          rowCountForEq: monthEqCount,
+          monthDiffSum,
+          latestTot: monthLatestTot,
+          hasLegacyChunkMissingText: hasMissingRowText,
+        });
+      }
+    }
+
+    // Sort newest first: date desc -> time desc -> MeasDocument numeric desc
+    matchedRows.sort((a, b) => {
+      if (a.date !== b.date) return b.date.localeCompare(a.date);
+      if (a.time !== b.time) return b.time.localeCompare(a.time);
+      const docA = parseInt(String(a.doc || '0').replace(/\D/g, ''), 10) || 0;
+      const docB = parseInt(String(b.doc || '0').replace(/\D/g, ''), 10) || 0;
+      return docB - docA;
+    });
+
+    let totalDiffSum = 0;
+    let minDate = '';
+    let maxDate = '';
+    let minTot = null;
+    let maxTot = null;
+
+    for (const row of matchedRows) {
+      totalDiffSum = Math.round((totalDiffSum + (Number(row.diff) || 0)) * 100) / 100;
+      if (row.date) {
+        if (!minDate || row.date < minDate) minDate = row.date;
+        if (!maxDate || row.date > maxDate) maxDate = row.date;
+      }
+      const t = Number(row.tot) || 0;
+      if (minTot === null || t < minTot) minTot = t;
+      if (maxTot === null || t > maxTot) maxTot = t;
+    }
+
+    return {
+      data: {
+        rows: matchedRows,
+        sourceFiles: sourceFiles.reverse(),
+        stats: {
+          totalRecords: matchedRows.length,
+          totalDiffSum,
+          minDate,
+          maxDate,
+          minTot: minTot ?? 0,
+          maxTot: maxTot ?? 0,
+        },
+      },
+      error: null,
+    };
+  } catch (err) {
+    return { data: null, error: err.message || String(err) };
+  }
 }

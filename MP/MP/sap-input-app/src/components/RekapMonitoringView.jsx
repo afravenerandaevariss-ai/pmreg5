@@ -122,13 +122,16 @@ function SkeletonTable() {
 /* ════════════════════════════════════════════════════════════
    Main component
 ════════════════════════════════════════════════════════════ */
-export default function RekapMonitoringView({ currentUser, equipments }) {
+export default function RekapMonitoringView({ currentUser, equipments, screenshotMode = false, initialMonth = '' }) {
   const today     = new Date();
   const yesterday = subDays(today, 1);
   const target_str = format(yesterday, 'yyyy-MM-dd');
   const today_str  = format(today,    'yyyy-MM-dd');
 
-  const [rekapMonth,   setRekapMonth]   = useState(format(today, 'yyyy-MM'));
+  const resolvedInitialMonth = initialMonth && /^\d{4}-\d{2}$/.test(initialMonth)
+    ? initialMonth
+    : format(today, 'yyyy-MM');
+  const [rekapMonth,   setRekapMonth]   = useState(resolvedInitialMonth);
   const [logsData,     setLogsData]     = useState([]);
   const [isLoading,    setIsLoading]    = useState(false);
   const [fetchError,   setFetchError]   = useState(null);
@@ -257,7 +260,15 @@ export default function RekapMonitoringView({ currentUser, equipments }) {
      RENDER
   ════════════════════════════════════════════════════════ */
   return (
-    <div className="flex flex-col h-full overflow-hidden bg-[#f8fafc]">
+    <div
+      id="rekap-report-sheet"
+      data-ready={!isLoading && lastUpdated ? 'true' : 'false'}
+      className={screenshotMode ? 'flex flex-col bg-[#f8fafc]' : 'flex flex-col h-full overflow-hidden bg-[#f8fafc]'}
+      style={screenshotMode ? { width: 'max-content', maxWidth: 'none', overflow: 'visible' } : undefined}
+    >
+      {screenshotMode && !isLoading && lastUpdated && (
+        <div id="rekap-data-ready" style={{ display: 'none' }} />
+      )}
 
       {/* ── Toolbar ─────────────────────────────────────── */}
       <div className="flex-shrink-0 bg-white border-b border-slate-200 px-5 py-2.5 flex items-center justify-between gap-4 flex-wrap">
@@ -275,6 +286,11 @@ export default function RekapMonitoringView({ currentUser, equipments }) {
           </div>
         </div>
 
+        {screenshotMode ? (
+          <div className="text-xs font-bold text-[#064e3b] bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-lg uppercase tracking-wide">
+            {monthLabel}
+          </div>
+        ) : (
         <div className="flex items-center gap-2 flex-shrink-0">
           <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden">
             <button
@@ -318,6 +334,7 @@ export default function RekapMonitoringView({ currentUser, equipments }) {
             Export Excel
           </button>
         </div>
+        )}
       </div>
 
       {/* ── KPI Strip ───────────────────────────────────── */}
@@ -420,7 +437,7 @@ export default function RekapMonitoringView({ currentUser, equipments }) {
       )}
 
       {/* ── Matrix + Detail ──────────────────────────────── */}
-      <div className="flex-1 overflow-auto px-5 py-4 space-y-4">
+      <div className={screenshotMode ? 'px-5 py-4 space-y-4 overflow-visible' : 'flex-1 overflow-auto px-5 py-4 space-y-4'}>
 
         {isLoading ? (
           <SkeletonTable />
@@ -454,7 +471,7 @@ export default function RekapMonitoringView({ currentUser, equipments }) {
               </span>
             </div>
 
-            <div className="overflow-auto">
+            <div className={screenshotMode ? 'overflow-visible' : 'overflow-auto'}>
               <table
                 className="border-collapse"
                 style={{ minWidth: 'max-content', fontSize: 11 }}
@@ -464,7 +481,7 @@ export default function RekapMonitoringView({ currentUser, equipments }) {
                   <tr className="bg-[#064e3b] text-emerald-100">
                     <th
                       scope="col"
-                      className="sticky left-0 z-20 bg-[#064e3b] text-left px-3 py-2 font-bold text-[11px] uppercase tracking-wide border-r border-emerald-800 min-w-[136px] whitespace-nowrap"
+                      className={`${screenshotMode ? '' : 'sticky left-0 z-20 '}bg-[#064e3b] text-left px-3 py-2 font-bold text-[11px] uppercase tracking-wide border-r border-emerald-800 min-w-[136px] whitespace-nowrap`}
                     >
                       Plant / Unit
                     </th>
@@ -517,7 +534,7 @@ export default function RekapMonitoringView({ currentUser, equipments }) {
                         }`}
                       >
                         {/* Sticky plant cell */}
-                        <td className={`sticky left-0 z-10 px-3 py-2.5 border-r border-slate-200 whitespace-nowrap ${
+                        <td className={`${screenshotMode ? '' : 'sticky left-0 z-10 '}px-3 py-2.5 border-r border-slate-200 whitespace-nowrap ${
                           rowOk  ? 'bg-emerald-50/60' :
                           rowBad ? 'bg-red-50/50'     :
                           idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'
@@ -589,7 +606,7 @@ export default function RekapMonitoringView({ currentUser, equipments }) {
 
                   {/* Footer totals */}
                   <tr className="bg-[#1e293b] text-white">
-                    <td className="sticky left-0 z-10 bg-[#1e293b] px-3 py-2.5 font-bold text-[11px] text-slate-300 border-r border-slate-600 whitespace-nowrap uppercase tracking-wide">
+                    <td className={`${screenshotMode ? '' : 'sticky left-0 z-10 '}bg-[#1e293b] px-3 py-2.5 font-bold text-[11px] text-slate-300 border-r border-slate-600 whitespace-nowrap uppercase tracking-wide`}>
                       Total / {pabrikList.length}
                     </td>
                     {dayColumns.map(({ day, dateStr, isToday, isFuture }) => {

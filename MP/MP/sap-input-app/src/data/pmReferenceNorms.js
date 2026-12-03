@@ -691,3 +691,160 @@ export const VEHICLE_MAINTENANCE_NORMS = [
     ],
   },
 ];
+
+/**
+ * Human-readable translation of SAP SALRD/SLARC form fields and Solar Monitoring rules
+ * (aligned 1:1 with VehicleMonitoringView.jsx ingestion & evaluateFuelEfficiency).
+ */
+export const SOLAR_FORM_TRANSLATION_ITEMS = [
+  {
+    id: 'tr-salrd-ce',
+    sourceForm: 'SALRD (Debit Solar)',
+    sapField: 'Cost Element = 51100057 & UoM = L / LTR / LITER',
+    meaning: 'Transaksi pengambilan BBM Solar yang sah dihitung ke konsumsi liter. Cost Element non-solar (51100064, 51100065, 51100104) atau satuan bukan liter otomatis dikecualikan.',
+  },
+  {
+    id: 'tr-salrd-drcr',
+    sourceForm: 'SALRD (Debit Solar)',
+    sapField: 'Dr/Cr Indicator (C / H vs Debit)',
+    meaning: 'Indikator C atau H diterjemahkan sebagai koreksi/reversal sehingga jumlah liter dan rupiah bernilai negatif (-). Transaksi normal dihitung positif (+).',
+  },
+  {
+    id: 'tr-slarc-ce',
+    sourceForm: 'SLARC (Credit Aktivitas)',
+    sapField: 'CE 90043002 (KM) / CE 90043003 (HM atau HR)',
+    meaning: 'Realisasi kerja unit dari logbook SAP. Nilai Total Quantity pada kolom kredit (-) otomatis dibalik tandanya menjadi realisasi positif (+) dalam KM atau HM.',
+  },
+  {
+    id: 'tr-cc-mid',
+    sourceForm: 'Cost Center SAP',
+    sapField: 'MID(Cost Center, 5, 3) (Karakter ke-5 s.d. ke-7)',
+    meaning: 'Menentukan kelompok kendaraan/alat, basis ukur (KM/L atau L/HM), serta norma target otomatis. Contoh: 5E01DTR001 -> kode DTR (Dump Truck, target min 5,0 KM/L).',
+  },
+  {
+    id: 'tr-standby',
+    sourceForm: 'SLARC + Keterangan',
+    sapField: 'Solar = 0 L, Aktivitas 1-2 KM/HM + Teks Status',
+    meaning: 'Input dummy 1 s.d. 2 KM/HM dengan keterangan standby, rusak, libur, perbaikan, servis, atau breakdown diterjemahkan sebagai Standby / Rusak (bukan anomali).',
+  },
+  {
+    id: 'tr-tolerance',
+    sourceForm: 'Evaluasi Efisiensi',
+    sapField: 'Toleransi Penyimpangan 10%',
+    meaning: 'Penyimpangan hingga 10% dari norma masuk status Waspada (10%). Melewati batas 10% masuk status Boros dan wajib verifikasi logbook atau pemeriksaan teknis mesin.',
+  },
+];
+
+export const SOLAR_FORMULA_GUIDE = [
+  {
+    id: 'formula-kml',
+    basis: 'KM/L',
+    units: 'CAR (Mobil), DTR (Dump Truck), MOT (Sepeda Motor)',
+    direction: 'Semakin tinggi nilai KM/L, konsumsi semakin hemat.',
+    formulaText: 'Rasio (KM/L) = Total Credit KM / Total Debit Solar (Liter)',
+    thresholds: [
+      { label: 'Efisien', rule: 'Rasio >= Target Minimal (mis. DTR >= 5,00 KM/L)' },
+      { label: 'Waspada (10%)', rule: 'Target x 0,90 <= Rasio < Target (mis. DTR 4,50 - 4,99 KM/L)' },
+      { label: 'Boros', rule: 'Rasio < Target x 0,90 (mis. DTR < 4,50 KM/L)' },
+    ],
+    example: 'Contoh DTR: jarak 240 KM memakai 50 L solar -> 240 / 50 = 4,80 KM/L -> Status Waspada (10%).',
+  },
+  {
+    id: 'formula-lhm',
+    basis: 'L/HM',
+    units: 'QUT, WLD, TRA, COM, TRB, GRA, WLO, EXC (Alat Berat & Traktor)',
+    direction: 'Semakin rendah nilai L/HM, konsumsi semakin hemat.',
+    formulaText: 'Rasio (L/HM) = Total Debit Solar (Liter) / Total Credit HM',
+    thresholds: [
+      { label: 'Efisien', rule: 'Rasio <= Target Maksimal (mis. GRA <= 12,00 L/HM)' },
+      { label: 'Waspada (10%)', rule: 'Target < Rasio <= Target x 1,10 (mis. GRA 12,01 - 13,20 L/HM)' },
+      { label: 'Boros', rule: 'Rasio > Target x 1,10 (mis. GRA > 13,20 L/HM)' },
+    ],
+    example: 'Contoh GRA: operasi 10 HM memakai 135 L solar -> 135 / 10 = 13,50 L/HM -> Status Boros.',
+  },
+];
+
+/**
+ * Exact system formulas implemented in devpmreg5 (displayed exclusively for DEV role).
+ */
+export const DEV_SYSTEM_FORMULAS = [
+  {
+    id: 'dev-solar',
+    title: 'Rumusan Monitoring & Evaluasi BBM Solar',
+    sourceFile: 'src/components/VehicleMonitoringView.jsx',
+    scope: 'Ingesti SALRD/SLARC & evaluateFuelEfficiency()',
+    rules: [
+      {
+        name: 'Filter Ingesti SALRD (Debit Solar)',
+        expression: "CE === '51100057' && (UoM in ['L','LTR','LITER'] || UoM.startsWith('L'))\nreversal = (DrCr === 'C' || DrCr === 'H') => liters = -|qty|, rupiah = -|val|",
+        note: 'Cost Element 51100064, 51100065, dan 51100104 (non-solar) dikecualikan secara ketat.',
+      },
+      {
+        name: 'Filter Ingesti SLARC (Credit KM/HM)',
+        expression: "isKm = (CE === '90043002' || UoM includes 'KM' || coObjName endsWith '/ E-KM')\nisHm = (CE === '90043003' || UoM in ['HR','HM'] || coObjName endsWith '/ E-HM')\nqty = (rawQty === 0 ? 0 : -rawQty)",
+        note: 'Deduplikasi credit menggunakan kunci cc_doc_date_qty_uom agar nomor dokumen unik tetap terjaga.',
+      },
+      {
+        name: 'Resolusi Kode Tipe Unit',
+        expression: 'code = costCenter.substring(4, 7)  // MID(5,3)\nfallback = keyword match pada costCenter/fallbackType, default = CAR',
+        note: 'Mengambil 3 karakter kategori (CAR, DTR, MOT, QUT, WLD, TRA, COM, TRB, GRA, WLO, EXC).',
+      },
+      {
+        name: 'Guard Status Khusus',
+        expression: 'STANDBY     : debitL === 0 && (0 < creditK <= 2 || 0 < creditH <= 2) && /standby|standbaye|rusak|libur|perbaikan|servis|breakdown/i\nNO_DATA     : debitL === 0 && creditK === 0 && creditH === 0\nNO_FUEL     : debitL === 0 (aktivitas > 0)\nNO_ACTIVITY : (isKmL && creditK === 0) || (!isKmL && creditH === 0)',
+        note: 'Dijalankan berurutan sebelum perhitungan rasio pembagian agar tidak terjadi division-by-zero.',
+      },
+      {
+        name: 'Evaluasi Rasio & Toleransi 10%',
+        expression: 'KM/L : ratio = round2(creditK / debitL); warningMin = round2(target * 0.90)\n       ratio >= target -> OPTIMAL | ratio >= warningMin -> NORMAL (Waspada) | else -> BOROS\nL/HM : ratio = round2(debitL / creditH); warningMax = round2(target * 1.10)\n       ratio <= target -> OPTIMAL | ratio <= warningMax -> NORMAL (Waspada) | else -> BOROS',
+        note: 'Seluruh konstanta target berada pada VEHICLE_EFFICIENCY_RULES dengan tolerance = 0.10.',
+      },
+    ],
+  },
+  {
+    id: 'dev-hm-norma',
+    title: 'Rumusan Evaluasi Monitoring HM & Norma Pemeliharaan',
+    sourceFile: 'src/data/maintenanceNorms.js',
+    scope: 'matchEquipmentToNorms() & evaluateEquipmentNorms()',
+    rules: [
+      {
+        name: 'Prioritas Pemetaan Equipment ke Kategori Norma',
+        expression: '1. Sub-komponen spesifik (prefix desc): ELECTROMOTOR/ELMOT, GEARBOX/GEARMOTOR, PANEL/CONTROLLERS/MEASURING INSTRUMENT, IDF/FDF/SDF/FAN ASSY, PUMP\n   Override khusus: GEARBOX + SCREW PRESS => umur unit 40.000 HM (RKAP 2027 Hal. 90)\n2. Mesin induk: matchParentMachine(desc) || matchParentMachine(desc + induk)',
+        note: 'Memastikan sub-komponen (motor, gearbox, pompa, panel) mendapat norma sesuai perannya, bukan norma mesin induk secara mentah.',
+      },
+      {
+        name: 'Perhitungan Siklus & Sisa Jam Jalan',
+        expression: 'cyclesPassed    = Math.floor(hm / interval)\nlastMilestoneHm = cyclesPassed * interval\nnextMilestoneHm = (cyclesPassed + 1) * interval\nhoursInCycle    = hm - lastMilestoneHm\nremainingHm     = Math.max(0, nextMilestoneHm - hm)\nprogressPct     = Math.min(100, Math.round((hoursInCycle / interval) * 100))',
+        note: 'Dihitung untuk setiap item hourNorm pada kategori equipment yang cocok.',
+      },
+      {
+        name: 'Jendela Status Jatuh Tempo & Mendekati',
+        expression: 'dueWindow      = Math.min(500, Math.max(50, Math.round(interval * 0.12)))\napproachWindow = Math.min(750, Math.max(100, Math.round(interval * 0.15)))\noverdue     : (isMajorAssetLife && hm >= interval) || (cyclesPassed >= 1 && hoursInCycle <= dueWindow)\napproaching : remainingHm <= approachWindow\nnormal      : kondisi selain di atas',
+        note: 'Status equipment mengambil kondisi paling kritis: overdue > approaching > normal; primaryActions mengambil 3 tindakan teratas.',
+      },
+    ],
+  },
+  {
+    id: 'dev-ik17',
+    title: 'Rumusan Parser, Deduplikasi & Kumulatif SAP IK17',
+    sourceFile: 'src/utils/ik17Parser.js & src/lib/supabaseService.js',
+    scope: 'parseIK17Workbook(), mergeAndSummarizeMonthRows() & buildCumulativeMonitoringDataset()',
+    rules: [
+      {
+        name: 'Filter Validasi Baris & Kunci Deduplikasi',
+        expression: "Valid jika: eq != '' && date != '' && (docUnit === '' || docUnit === 'HM')\ndedupKey = doc ? ('doc:' + doc) : ('edt:' + eq + '|' + date + '|' + time)",
+        note: 'Baris non-HM (mis. KM) dilewati. Upload ulang bulan yang sama akan memperbarui dokumen identik tanpa menggandakan data.',
+      },
+      {
+        name: 'Penentuan Pembacaan Counter Terbaru',
+        expression: 'isNewerReading(cand, curr):\n  1. cand.date > curr.date\n  2. cand.time > curr.time\n  3. numeric(cand.doc) >= numeric(curr.doc)',
+        note: 'Total HM kumulatif (totalHm) selalu mengambil Meas/TotCtrRdg dari dokumen pengukuran paling akhir s.d. bulan terpilih.',
+      },
+      {
+        name: 'Ringkasan Bulanan & Penyimpanan Chunk DEV',
+        expression: 'monthDiffHm = sum(r.diff) untuk semua baris pada bulan target\nChunk ID    = 960000000 + YYYYMM * 10 + chunkIdx (maks 12.000 baris/chunk)\nSummary ID  = 95000000 + YYYYMM | Index ID = 95000000',
+        note: 'Terisolasi penuh dari ID produksi pada tabel hierarchy_data.',
+      },
+    ],
+  },
+];

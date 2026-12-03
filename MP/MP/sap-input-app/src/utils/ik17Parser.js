@@ -363,8 +363,8 @@ export function mergeAndSummarizeMonthRows(existingCompactRows, incomingRows) {
     }
   }
 
-  // Compact 7-tuple keeps JSON payload small (~2.1 MB for 39k rows);
-  // lastText, mp, and cb are preserved on summaries.
+  // Compact 10-tuple preserves full SAP IK17 audit columns per row
+  // [doc, date, time, eq, diff, tot, plant, mp, cb, text].
   const compactRows = mergedObjects.map((r) => [
     r.doc || '',
     r.date,
@@ -373,6 +373,9 @@ export function mergeAndSummarizeMonthRows(existingCompactRows, incomingRows) {
     r.diff,
     r.tot,
     r.plant || '',
+    r.mp || '',
+    r.cb || '',
+    r.text || '',
   ]);
 
   const summaries = Array.from(byEq.values()).sort((a, b) => a.eq.localeCompare(b.eq));

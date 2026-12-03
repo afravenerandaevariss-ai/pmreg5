@@ -14,6 +14,7 @@ import SapTcodeDropdown from './SapTcodeDropdown';
 import { FLOW_WORKFLOWS } from '../data/sapFlowWorkflows';
 import { SAP_TCODE_CATALOG, dedupeSapTcodeCatalog } from '../data/sapTcodeCatalog';
 import NormaPMReferenceView from './NormaPMReferenceView';
+import { MAINTENANCE_NORM_CATEGORIES } from '../data/maintenanceNorms';
 import {
   PM_OVERHAUL_INSPECTION_NORMS,
   PM_SPARE_PART_NORMS,
@@ -121,7 +122,7 @@ const TROUBLESHOOT_TOPICS = [
   },
 ];
 
-export default function SAPTransactionGuideView() {
+export default function SAPTransactionGuideView({ isDev = false } = {}) {
   // Dev-only check: strictly true in local dev / localhost only
   const isLocalDev = Boolean(
     import.meta.env.DEV || 
@@ -130,7 +131,7 @@ export default function SAPTransactionGuideView() {
 
   // Navigation State
   const [activeTab, setActiveTab] = useState('pilar3'); // 'flow' | 'pilar1' | 'pilar2' | 'pilar3' | 'troubleshoot' | 'catalog' | 'norma'
-  const [normaSubTab, setNormaSubTab] = useState('overhaul');
+  const [normaSubTab, setNormaSubTab] = useState('katalog-hm');
   const [normaSearch, setNormaSearch] = useState('');
   const [normaMountKey, setNormaMountKey] = useState(0);
   const [selectedTcodeKey, setSelectedTcodeKey] = useState('iw31');
@@ -1741,6 +1742,14 @@ export default function SAPTransactionGuideView() {
     // Search across Norma Plant Maintenance & Evaluasi BBM Solar
     const normaTopics = [
       {
+        id: 'norma-katalog-hm',
+        subTab: 'katalog-hm',
+        badge: 'KATALOG HM',
+        title: `Katalog Norma HM Mesin Pabrik (${MAINTENANCE_NORM_CATEGORIES.length} Kategori)`,
+        subtitle: 'Standar interval jam jalan (HM) mesin PKS & PKR, biaya Eksploitasi/Investasi & checklist periodik',
+        haystack: MAINTENANCE_NORM_CATEGORIES.map((c) => `${c.name} ${c.station} ${c.facilityType} ${c.hourNorms.map((h) => h.task).join(' ')}`).join(' '),
+      },
+      {
         id: 'norma-overhaul',
         subTab: 'overhaul',
         badge: 'NORMA PM',
@@ -2703,10 +2712,12 @@ export default function SAPTransactionGuideView() {
                     Norma Plant Maintenance:
                   </div>
                   {[
+                    { subTab: 'katalog-hm', label: `Katalog HM Mesin (${MAINTENANCE_NORM_CATEGORIES.length})`, desc: 'Seluruh standar interval jam jalan mesin PKS & PKR' },
                     { subTab: 'overhaul', label: 'Overhaul & Inspeksi', desc: 'Top/General Overhaul (5.000/10.000 HM) & IPNKK' },
                     { subTab: 'sparepart', label: 'Umur Spare Part & Pelumas', desc: 'Interval jam jalan PKS/PKR & jenis biaya' },
                     { subTab: 'preventif', label: 'Preventif Berkala', desc: 'Checklist Harian, Mingguan, Bulanan & Tahunan' },
                     { subTab: 'bbm', label: 'Evaluasi BBM Solar & Alat/Kendaraan', desc: 'Target KM/L, L/HM, Genset, Alat Berat & Truk' },
+                    ...(isDev ? [{ subTab: 'dev-rumusan', label: 'Rumusan Sistem (DEV)', desc: 'Rumusan aktif monitoring HM, Solar & IK17' }] : []),
                   ].map((nItem) => (
                     <button
                       key={nItem.subTab}
@@ -3541,6 +3552,7 @@ session.findById("wnd[0]").sendVKey 0`}
             key={normaMountKey}
             initialSubTab={normaSubTab}
             initialSearch={normaSearch}
+            isDev={isDev}
           />
         )}
 
