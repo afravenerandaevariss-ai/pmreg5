@@ -40,6 +40,25 @@ const isDev = process.env.VITE_APP_ENV === 'dev' ||
 
 let TARGET_GROUP_JIDS = [];
 let CMMS_TARGET_JIDS = null;
+
+function filterDevTargets(candidateList, label = 'TARGET_GROUP_JIDS') {
+  if (!isDev) return candidateList;
+  // STRICTLY strip any production group IDs — KECUALI jika admin sudah
+  // mendeklarasikannya secara eksplisit di DEV_TARGET_WA (opt-in sadar).
+  // Tanpa pengecualian ini, DEV tidak akan pernah bisa mengirim apa pun
+  // ketika DEV_TARGET_WA diset ke grup yang sama dengan grup PROD.
+  const explicitlyOptedIn = (process.env.DEV_TARGET_WA || '')
+    .split(',').map(s => s.trim()).filter(Boolean);
+  const filtered = candidateList.filter(id =>
+    explicitlyOptedIn.includes(id) || !PROD_GROUP_JIDS.some(prodId => id.includes(prodId))
+  );
+  const blocked = candidateList.length - filtered.length;
+  if (blocked > 0) {
+    console.warn(`⚠️ [SAFETY GUARD] Blocked ${blocked} PROD group(s) from ${label} in DEV mode!`);
+  }
+  return filtered;
+}
+
 if (isDev) {
   console.log('='.repeat(65));
   console.log('🛡️ [SAFETY GUARD] ENVIRONMENT: DEV / TESTING DETECTED');
@@ -49,20 +68,10 @@ if (isDev) {
   const devTarget = process.env.DEV_TARGET_WA || process.env.TARGET_GROUP_JIDS;
   if (devTarget) {
     const candidateList = devTarget.split(',').map(s => s.trim()).filter(Boolean);
-    // STRICTLY strip any production group IDs — KECUALI jika admin sudah
-    // mendeklarasikannya secara eksplisit di DEV_TARGET_WA (opt-in sadar).
-    // Tanpa pengecualian ini, DEV tidak akan pernah bisa mengirim apa pun
-    // ketika DEV_TARGET_WA diset ke grup yang sama dengan grup PROD.
     const explicitlyOptedIn = (process.env.DEV_TARGET_WA || '')
       .split(',').map(s => s.trim()).filter(Boolean);
 
-    TARGET_GROUP_JIDS = candidateList.filter(id =>
-      explicitlyOptedIn.includes(id) || !PROD_GROUP_JIDS.some(prodId => id.includes(prodId))
-    );
-    const blocked = candidateList.length - TARGET_GROUP_JIDS.length;
-    if (blocked > 0) {
-      console.warn(`⚠️ [SAFETY GUARD] Blocked ${blocked} PROD group(s) in DEV mode!`);
-    }
+    TARGET_GROUP_JIDS = filterDevTargets(candidateList, 'TARGET_GROUP_JIDS');
     if (explicitlyOptedIn.length > 0) {
       console.log(`✅ [SAFETY GUARD] DEV_TARGET_WA opt-in eksplisit: ${explicitlyOptedIn.join(', ')}`);
     }
@@ -411,11 +420,12 @@ async function sendCmmsScreenshot(pngBuffer, deviceId, authHeader) {
   let caption = isDev ? `🧪 *[DEV TESTING - BUKAN DATA RESMI]*\n` : ``;
   caption += `*Update Running Hour Submission Monitoring ${isDev ? '(DEV SIMULATION)' : ''}*\n🗓️ ${dateFormatted} ⏰ ${timeFormatted} WIB`;
 
-  const cmmsTargets = (CMMS_TARGET_JIDS && CMMS_TARGET_JIDS.length > 0)
+  const rawCmmsTargets = (CMMS_TARGET_JIDS && CMMS_TARGET_JIDS.length > 0)
     ? CMMS_TARGET_JIDS
     : (process.env.CMMS_TARGET_JIDS
       ? process.env.CMMS_TARGET_JIDS.split(',').map(s => s.trim()).filter(Boolean)
       : TARGET_GROUP_JIDS);
+  const cmmsTargets = filterDevTargets(rawCmmsTargets, 'CMMS_TARGET_JIDS');
 
   if (isDev && cmmsTargets.length === 0) {
     console.log('[DEV SAFETY GUARD] ✅ CMMS Screenshot saved locally to public/cmms_screenshot.png.');
@@ -558,25 +568,45 @@ async function captureCmmsScreenshot() {
       }, absoluteY);
       await new Promise(r => setTimeout(r, 2000));
 
-      logStep('Searching for "Reg 5" to click...');
-      const clicked = await page.evaluate((headingY) => {
-        const els = Array.from(document.querySelectorAll('*')).reverse();
-        for (let el of els) {
-          if ((el.textContent || '').trim() === 'Reg 5') {
+      logStep('Searching for "Reg 5" to click (preferring left table row)...');
+      let drilledDown = false;
+      for (const preferLeftTable of [true, false]) {
+        const clicked = await page.evaluate((headingY, leftOnly) => {
+          const els = Array.from(document.querySelectorAll('*'));
+          for (const el of els) {
+            if ((el.textContent || '').trim() !== 'Reg 5') continue;
             const rect = el.getBoundingClientRect();
             const pageY = rect.top + window.scrollY;
-            if (pageY > headingY && pageY < headingY + 800) {
-              el.click();
-              return true;
-            }
+            if (pageY <= headingY || pageY >= headingY + 900) continue;
+            if (leftOnly && rect.left >= window.innerWidth * 0.6) continue;
+            const target = el.closest('button, a') || el;
+            target.click();
+            return `${el.tagName} (${Math.round(rect.left)},${Math.round(pageY)})`;
+          }
+          return null;
+        }, absoluteY, preferLeftTable);
+
+        if (clicked) {
+          logStep(`Clicked "Reg 5" [${clicked}]! Waiting for PKS drill-down...`);
+          try {
+            await page.waitForFunction(
+              () => {
+                const txt = document.body?.innerText || '';
+                return txt.includes('Peringkat PKS') || txt.includes('Kembali ke regional');
+              },
+              { timeout: 15000, polling: 400 }
+            );
+            drilledDown = true;
+            await new Promise(r => setTimeout(r, 2000));
+            break;
+          } catch {
+            logStep('Drill-down not detected yet after click; trying fallback candidate...');
           }
         }
-        return false;
-      }, absoluteY);
+      }
 
-      if (clicked) {
-        logStep('Clicked "Reg 5"! Waiting for drill-down to load...');
-        await new Promise(r => setTimeout(r, 6000));
+      if (!drilledDown) {
+        throw new Error('CMMS drill-down to Reg 5 (Peringkat PKS) did not activate.');
       }
 
       // Delete the legend row inside the red box ("delete in the red box" requested by user)
