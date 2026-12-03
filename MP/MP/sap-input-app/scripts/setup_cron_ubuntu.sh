@@ -134,8 +134,8 @@ CHROME_PATH=$CHROME_BIN
 0 8 * * * cd /var/www/pmreg5 && /usr/bin/node scripts/run_wa_report.js --action=07:00 >> /var/log/pmreg5/wa_report.log 2>&1
 0 15 * * * cd /var/www/pmreg5 && /usr/bin/node scripts/run_wa_report.js --action=14:00 >> /var/log/pmreg5/wa_report.log 2>&1
 # 2. 09:10 WIB (PMReg5: grup + 6285250225496; CMMS: grup + 6285250225496 + 120363427588107428@g.us), 15:00 WIB (khusus CMMS Reg 5), & 16:00 WIB (grup)
-10 10 * * * cd /var/www/pmreg5 && TARGET_GROUP_JIDS=120363430505509462@g.us,6285250225496@s.whatsapp.net CMMS_TARGET_JIDS=120363430505509462@g.us,6285250225496@s.whatsapp.net,120363427588107428@g.us /usr/bin/node scripts/run_wa_report.js --action=09:10 >> /var/log/pmreg5/wa_report.log 2>&1
-0 16 * * * cd /var/www/pmreg5 && CMMS_TARGET_JIDS=120363430505509462@g.us,6285250225496@s.whatsapp.net,120363427588107428@g.us /usr/bin/node scripts/run_wa_report.js --action=cmms >> /var/log/pmreg5/wa_report.log 2>&1
+10 10 * * * cd /var/www/pmreg5 && TARGET_GROUP_JIDS=120363041780234935@g.us,6285250225496@s.whatsapp.net CMMS_TARGET_JIDS=120363041780234935@g.us,6285250225496@s.whatsapp.net,120363427588107428@g.us /usr/bin/node scripts/run_wa_report.js --action=09:10 >> /var/log/pmreg5/wa_report.log 2>&1
+0 16 * * * cd /var/www/pmreg5 && CMMS_TARGET_JIDS=120363041780234935@g.us,6285250225496@s.whatsapp.net,120363427588107428@g.us /usr/bin/node scripts/run_wa_report.js --action=cmms >> /var/log/pmreg5/wa_report.log 2>&1
 0 17 * * * cd /var/www/pmreg5 && /usr/bin/node scripts/run_wa_report.js --action=16:00 >> /var/log/pmreg5/wa_report.log 2>&1
 # <<< PMREG5 WA AUTO-SEND <<<
 EOF

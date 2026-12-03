@@ -29,7 +29,7 @@ const GOWA_PASS = process.env.GOWA_PASS || 'Akuhebat#1';
 // ─────────────────────────────────────────────────────────────
 // SAFETY GUARD: STRICT DEV / PROD ISOLATION
 // ─────────────────────────────────────────────────────────────
-const PROD_GROUP_JIDS = ['120363430505509462@g.us'];
+const PROD_GROUP_JIDS = ['120363041780234935@g.us', '120363430505509462@g.us'];
 
 // Detect whether running in DEV or PROD
 const APP_URL = process.env.APP_URL || process.env.VITE_APP_BASE_URL || process.env.VITE_SUPABASE_URL || 'https://devpmreg5.afratarigan.my.id';
@@ -88,7 +88,7 @@ if (isDev) {
   console.log('='.repeat(65));
 } else {
   // PROD mode: Send to official groups
-  TARGET_GROUP_JIDS = process.env.TARGET_GROUP_JIDS ? process.env.TARGET_GROUP_JIDS.split(',').map(s => s.trim()).filter(Boolean) : ['120363430505509462@g.us'];
+  TARGET_GROUP_JIDS = process.env.TARGET_GROUP_JIDS ? process.env.TARGET_GROUP_JIDS.split(',').map(s => s.trim()).filter(Boolean) : ['120363041780234935@g.us'];
   console.log('🚀 [ENVIRONMENT]: PRODUCTION MODE ACTIVE');
 }
 
@@ -746,17 +746,17 @@ async function main() {
       result = await sendReminder(actionArg === '07:00' ? 7 : 14);
     } else if (actionArg === 'cmms' || actionArg === '15:00') {
       if (!isDev && !process.env.CMMS_TARGET_JIDS) {
-        CMMS_TARGET_JIDS = ['120363430505509462@g.us', '6285250225496@s.whatsapp.net', '120363427588107428@g.us'];
+        CMMS_TARGET_JIDS = ['120363041780234935@g.us', '6285250225496@s.whatsapp.net', '120363427588107428@g.us'];
       }
       console.log('\n--- STARTING CMMS-ONLY REPORT ---');
       result = await captureCmmsScreenshot();
     } else if (actionArg === '08:00' || actionArg === '09:10' || actionArg === '16:00') {
       if (actionArg === '09:10' && !isDev) {
         if (!process.env.TARGET_GROUP_JIDS) {
-          TARGET_GROUP_JIDS = ['120363430505509462@g.us', '6285250225496@s.whatsapp.net'];
+          TARGET_GROUP_JIDS = ['120363041780234935@g.us', '6285250225496@s.whatsapp.net'];
         }
         if (!process.env.CMMS_TARGET_JIDS) {
-          CMMS_TARGET_JIDS = ['120363430505509462@g.us', '6285250225496@s.whatsapp.net', '120363427588107428@g.us'];
+          CMMS_TARGET_JIDS = ['120363041780234935@g.us', '6285250225496@s.whatsapp.net', '120363427588107428@g.us'];
         }
       }
       result = await sendBothReports();
