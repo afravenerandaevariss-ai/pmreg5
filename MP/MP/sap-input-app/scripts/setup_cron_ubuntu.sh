@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Script: setup_cron_ubuntu.sh
-# Purpose: Mengaktifkan penjadwalan kirim WA 100% di server Ubuntu (Tanpa Vercel)
-# Server: 43.134.84.59 (Ubuntu 24.04 LTS)
+# Purpose: Mengaktifkan penjadwalan kirim WA di server Ubuntu (opsional)
 # ==============================================================================
 
 set -e
