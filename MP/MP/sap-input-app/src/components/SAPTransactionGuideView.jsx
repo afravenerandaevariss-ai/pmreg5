@@ -13,6 +13,14 @@ import SapFlowMap from './SapFlowMap';
 import SapTcodeDropdown from './SapTcodeDropdown';
 import { FLOW_WORKFLOWS } from '../data/sapFlowWorkflows';
 import { SAP_TCODE_CATALOG, dedupeSapTcodeCatalog } from '../data/sapTcodeCatalog';
+import NormaPMReferenceView from './NormaPMReferenceView';
+import { MAINTENANCE_NORM_CATEGORIES } from '../data/maintenanceNorms';
+import {
+  PM_OVERHAUL_INSPECTION_NORMS,
+  PM_SPARE_PART_NORMS,
+  PM_PREVENTIVE_SCHEDULES,
+  BBM_SOLAR_CONSUMPTION_NORMS,
+} from '../data/pmReferenceNorms';
 
 // Tema visual per pilar mengikuti DESIGN.md (Forest Canopy, Slate Ink, Harvest Gold)
 // dan kelas ditulis literal agar tetap terbaca oleh scanner Tailwind v4.
@@ -114,7 +122,7 @@ const TROUBLESHOOT_TOPICS = [
   },
 ];
 
-export default function SAPTransactionGuideView() {
+export default function SAPTransactionGuideView({ isDev = false } = {}) {
   // Dev-only check: strictly true in local dev / localhost only
   const isLocalDev = Boolean(
     import.meta.env.DEV || 
@@ -122,7 +130,10 @@ export default function SAPTransactionGuideView() {
   );
 
   // Navigation State
-  const [activeTab, setActiveTab] = useState('pilar3'); // 'flow' | 'pilar1' | 'pilar2' | 'pilar3' | 'troubleshoot' | 'catalog'
+  const [activeTab, setActiveTab] = useState('pilar3'); // 'flow' | 'pilar1' | 'pilar2' | 'pilar3' | 'troubleshoot' | 'catalog' | 'norma'
+  const [normaSubTab, setNormaSubTab] = useState('katalog-hm');
+  const [normaSearch, setNormaSearch] = useState('');
+  const [normaMountKey, setNormaMountKey] = useState(0);
   const [selectedTcodeKey, setSelectedTcodeKey] = useState('iw31');
   const [detailViewMode, setDetailViewMode] = useState('steps'); // 'steps' | 'fields' | 'all'
   const [searchQuery, setSearchQuery] = useState('');
@@ -1728,6 +1739,63 @@ export default function SAPTransactionGuideView() {
       });
     });
 
+    // Search across Norma Plant Maintenance & Evaluasi BBM Solar
+    const normaTopics = [
+      {
+        id: 'norma-katalog-hm',
+        subTab: 'katalog-hm',
+        badge: 'KATALOG HM',
+        title: `Katalog Norma HM Mesin Pabrik (${MAINTENANCE_NORM_CATEGORIES.length} Kategori)`,
+        subtitle: 'Standar interval jam jalan (HM) mesin PKS & PKR, biaya Eksploitasi/Investasi & checklist periodik',
+        haystack: MAINTENANCE_NORM_CATEGORIES.map((c) => `${c.name} ${c.station} ${c.facilityType} ${c.hourNorms.map((h) => h.task).join(' ')}`).join(' '),
+      },
+      {
+        id: 'norma-overhaul',
+        subTab: 'overhaul',
+        badge: 'NORMA PM',
+        title: 'Norma Overhaul & Inspeksi (5.000 / 10.000 HM & IPNKK)',
+        subtitle: 'Top/General Overhaul mesin pabrik, alat berat & jadwal IPNKK',
+        haystack: PM_OVERHAUL_INSPECTION_NORMS.map((n) => `${n.equipment} ${n.group} ${n.periodicInspection} ${n.note}`).join(' '),
+      },
+      {
+        id: 'norma-sparepart',
+        subTab: 'sparepart',
+        badge: 'NORMA PM',
+        title: 'Norma Umur Pakai Spare Part & Pelumas (PKS / PKR)',
+        subtitle: 'Screw Press, Digester, Ripple Mill, Sludge Separator, Bearing & Pelumas',
+        haystack: PM_SPARE_PART_NORMS.map((n) => `${n.machine} ${n.part} ${n.action} ${n.interval}`).join(' '),
+      },
+      {
+        id: 'norma-preventif',
+        subTab: 'preventif',
+        badge: 'NORMA PM',
+        title: 'Jadwal Pemeliharaan Preventif Berkala (Harian s.d. Tahunan)',
+        subtitle: 'Checklist Harian, Mingguan, Bulanan & Tahunan per stasiun PKS & PKR',
+        haystack: PM_PREVENTIVE_SCHEDULES.map((n) => `${n.station} ${n.machine} ${n.harian.join(' ')} ${n.mingguan.join(' ')}`).join(' '),
+      },
+      {
+        id: 'norma-bbm',
+        subTab: 'bbm',
+        badge: 'BBM SOLAR',
+        title: 'Norma Evaluasi BBM Solar & Perawatan Alat/Kendaraan',
+        subtitle: 'Target KM/L, L/HM, toleransi 10%, Genset, Pompa Air, Alat Berat & Truk',
+        haystack: BBM_SOLAR_CONSUMPTION_NORMS.map((n) => `${n.code} ${n.unitName} ${n.targetText} solar bbm`).join(' '),
+      },
+    ];
+    normaTopics.forEach((nt) => {
+      if (`${nt.title} ${nt.subtitle} ${nt.haystack}`.toLowerCase().includes(normalizedHeroQuery)) {
+        results.push({
+          kind: 'norma',
+          id: nt.id,
+          badge: nt.badge,
+          title: nt.title,
+          subtitle: nt.subtitle,
+          subTab: nt.subTab,
+          initialSearch: normalizedHeroQuery,
+        });
+      }
+    });
+
     return results.slice(0, 12);
   })();
 
@@ -1813,6 +1881,15 @@ export default function SAPTransactionGuideView() {
 
     if (item.kind === 'catalog' && item.catalogItem) {
       handleSelectTcodeCatalogItem(item.catalogItem);
+      return;
+    }
+    if (item.kind === 'norma') {
+      setSelectedCatalogEntry(null);
+      setActiveTab('norma');
+      setNormaSubTab(item.subTab || 'overhaul');
+      setNormaSearch(item.initialSearch || '');
+      setNormaMountKey((k) => k + 1);
+      scrollToGuideTop(scrollBehavior);
       return;
     }
 
@@ -2280,6 +2357,22 @@ export default function SAPTransactionGuideView() {
                 >
                   Cancel TECO
                 </button>
+                <span>,</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setHeroSearchOpen(false);
+                    setSelectedCatalogEntry(null);
+                    setActiveTab('norma');
+                    setNormaSubTab('bbm');
+                    setNormaSearch('');
+                    setNormaMountKey((k) => k + 1);
+                  }}
+                  className="cursor-pointer font-semibold text-emerald-800 hover:underline focus-visible:outline-2 focus-visible:outline-emerald-700 rounded px-0.5"
+                >
+                  Norma Solar
+                </button>
               </span>
               <span className="shrink-0 text-slate-800 font-bold bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-300">18 Modul</span>
             </div>
@@ -2591,6 +2684,60 @@ export default function SAPTransactionGuideView() {
                     <span className="font-bold text-emerald-900">Matriks 18 Modul Resmi</span>
                     <span className="text-[11px] text-slate-600 mt-0.5">Lihat matriks SOP & relasi bisnis proses</span>
                   </button>
+                </div>
+              )}
+            </div>
+
+            {/* 6B. NORMA PLANT MAINTENANCE */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setHeroSearchOpen(false);
+                  setActiveDropdown(activeDropdown === 'norma' ? null : 'norma');
+                }}
+                aria-expanded={activeDropdown === 'norma'}
+                className={`group w-full md:w-auto justify-between md:justify-start inline-flex min-h-[44px] md:min-h-[36px] shrink-0 cursor-pointer items-center gap-1 2xl:gap-1.5 rounded-lg px-2.5 2xl:px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                  activeTab === 'norma' || activeDropdown === 'norma'
+                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-300 font-bold'
+                    : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <span>Norma PM</span>
+                {activeDropdown === 'norma' ? <ChevronUp size={13} aria-hidden="true" className="text-emerald-800" /> : <ChevronDown size={13} aria-hidden="true" className="text-slate-600 group-hover:text-slate-900" />}
+              </button>
+              {activeDropdown === 'norma' && (
+                <div className="static md:absolute md:top-full md:left-0 mt-1.5 md:mt-2 z-50 bg-white border border-slate-200 rounded-2xl p-2 shadow-sm md:shadow-xl w-full md:w-auto md:min-w-[300px] flex flex-col gap-1">
+                  <div className="px-3 py-1.5 text-[11px] font-mono font-bold text-slate-600 uppercase tracking-wider border-b border-slate-100 mb-1">
+                    Norma Plant Maintenance:
+                  </div>
+                  {[
+                    { subTab: 'katalog-hm', label: `Katalog HM Mesin (${MAINTENANCE_NORM_CATEGORIES.length})`, desc: 'Seluruh standar interval jam jalan mesin PKS & PKR' },
+                    { subTab: 'overhaul', label: 'Overhaul & Inspeksi', desc: 'Top/General Overhaul (5.000/10.000 HM) & IPNKK' },
+                    { subTab: 'sparepart', label: 'Umur Spare Part & Pelumas', desc: 'Interval jam jalan PKS/PKR & jenis biaya' },
+                    { subTab: 'preventif', label: 'Preventif Berkala', desc: 'Checklist Harian, Mingguan, Bulanan & Tahunan' },
+                    { subTab: 'bbm', label: 'Evaluasi BBM Solar & Alat/Kendaraan', desc: 'Target KM/L, L/HM, Genset, Alat Berat & Truk' },
+                    ...(isDev ? [{ subTab: 'dev-rumusan', label: 'Rumusan Sistem (DEV)', desc: 'Rumusan aktif monitoring HM, Solar & IK17' }] : []),
+                  ].map((nItem) => (
+                    <button
+                      key={nItem.subTab}
+                      type="button"
+                      onClick={() => {
+                        setNormaSubTab(nItem.subTab);
+                        setNormaSearch('');
+                        setNormaMountKey((k) => k + 1);
+                        handleDropdownSelect('norma');
+                      }}
+                      className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium text-left transition-colors cursor-pointer flex flex-col focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+                        activeTab === 'norma' && normaSubTab === nItem.subTab
+                          ? 'bg-emerald-50 text-emerald-900 font-bold border border-emerald-300'
+                          : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="font-bold text-emerald-900">{nItem.label}</span>
+                      <span className="text-[11px] text-slate-600 mt-0.5">{nItem.desc}</span>
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
@@ -3398,6 +3545,15 @@ session.findById("wnd[0]").sendVKey 0`}
               </div>
             </div>
           </div>
+        )}
+
+        {activeTab === 'norma' && (
+          <NormaPMReferenceView
+            key={normaMountKey}
+            initialSubTab={normaSubTab}
+            initialSearch={normaSearch}
+            isDev={isDev}
+          />
         )}
 
       </div>

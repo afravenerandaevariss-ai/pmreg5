@@ -7,9 +7,9 @@ on:
 
 jobs:
   deploy-dev-vercel:
-    name: Build & assign devpmreg5 alias on Vercel
+    name: Verify & deploy devpmreg5 on Vercel
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -19,27 +19,27 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: MP/MP/sap-input-app/package-lock.json
 
-      - name: Install Vercel CLI
-        run: npm install -g vercel@latest
-
-      - name: Get latest devpmreg5 preview URL from GitHub deployments
-        id: preview
+      - name: Install dependencies
+        working-directory: MP/MP/sap-input-app
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          COMMIT_SHA="${{ github.sha }}"
-          echo "Commit: $COMMIT_SHA"
-          sleep 30
-          URL=$(curl -s -H "Authorization: Bearer $GH_TOKEN" \
-            "https://api.github.com/repos/${{ github.repository }}/deployments?sha=$COMMIT_SHA&per_page=5" \
-            | python3 -c "import sys,json; d=json.load(sys.stdin); print(next((s['target_url'] for dep in d for s in [{'target_url': dep.get('payload',{}).get('web_url','')}] if s['target_url']), ''))")
-          echo "preview_url=$URL" >> $GITHUB_OUTPUT
-          echo "Preview URL: $URL"
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+          PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: 'true'
+        run: npm ci --prefer-offline
+
+      - name: Build DEV (verify only - Vercel builds devpmreg5 branch automatically)
+        working-directory: MP/MP/sap-input-app
+        env:
+          VITE_APP_ENV: dev
+          VITE_SUPABASE_URL: https://pabnvxlvrussdfhisxzn.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_btvgcbyES8_4w5x3dE-atg_kYfUAii4
+          VITE_APP_BASE_URL: https://devpmreg5.afratarigan.my.id
+        run: npx vite build --mode dev --outDir dist-dev
 
       - name: Report DEV deploy
         run: |
-          echo "✅ DEV branch devpmreg5 pushed!"
-          echo "   Vercel auto-builds preview for each commit."
-          echo "   Latest preview: https://pmreg5-git-devpmreg5-keyusersapreg5-5782s-projects.vercel.app"
-          echo "   Shared alias  : https://devpmreg5.vercel.app"
+          echo "✅ DEV branch devpmreg5 build verified!"
+          echo "   Vercel auto-deploys devpmreg5 branch → https://devpmreg5.afratarigan.my.id"
+          echo "   Vercel project alias              → https://devpmreg5-one.vercel.app"

@@ -40,12 +40,22 @@
   --color-danger: #ef4444; 
 }
 
+html,
 body {
   background-color: #f8fafc;
   color: #0f172a;
   font-family: 'Instrument Sans', 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Glassmorphism for PTPN Modern */

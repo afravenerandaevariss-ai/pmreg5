@@ -7,7 +7,7 @@ import {
   Filter, BarChart2, Layers, TrendingUp, Activity, Truck, Calendar,
   XCircle, Info, Eye, EyeOff, FileDown, Check, X, ArrowRight,
   Copy, Printer, Coins, ShieldAlert, Send, Lock, Clock, MessageSquare,
-  Fuel, Gauge, Droplet, ArrowUpRight, ArrowDownRight
+  Fuel, Gauge, Droplet, ArrowUpRight, ArrowDownRight, BookOpen
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { toPng } from 'html-to-image';
@@ -372,7 +372,7 @@ function WAScheduleBadge({ onOpen }) {
 }
 
 // ─── Main Component ───────────────────────────────────────────────────────────
-export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
+export default function VehicleMonitoringView({ currentUser, screenshotMode, initialSubTab = '', onSubTabChange, onOpenNormaReference }) {
   // Dev-only check: strictly true in local dev / localhost only
   const isLocalDev = Boolean(
     import.meta.env.DEV || 
@@ -419,7 +419,13 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
   const [dataReady, setDataReady] = useState(false);
 
   // View control - Unit users default to unit-checklist
-  const [activeTab, setActiveTab]           = useState(() => isAdmin ? 'summary-regional' : 'unit-checklist');
+  const [activeTab, setActiveTab]           = useState(() => {
+    const allowedUserTabs = ['unit-checklist', 'summary-regional', 'log-raw', 'zco-reconciliation', 'fuel-evaluation'];
+    if (initialSubTab && (isAdmin || allowedUserTabs.includes(initialSubTab))) {
+      return initialSubTab;
+    }
+    return isAdmin ? 'summary-regional' : 'unit-checklist';
+  });
   const [selectedWilayah, setSelectedWilayah] = useState('ALL');
   const [searchPlant, setSearchPlant]       = useState('');
   const [searchVehicle, setSearchVehicle]   = useState('');
@@ -656,7 +662,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
     }
   }, [isUserRole, loadData]);
 
-  // Lock activeTab to allowed tabs based on role
+  // Lock activeTab to allowed tabs based on role and keep sidebar submenu in sync
   // USER: can see unit-checklist, summary-regional, log-raw, zco-reconciliation (filtered by their plant)
   // ADMIN/DEV: can see all tabs
   useEffect(() => {
@@ -665,6 +671,21 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
       setActiveTab('unit-checklist');
     }
   }, [isAdmin, activeTab]);
+
+  useEffect(() => {
+    if (!initialSubTab) return;
+    const allowedUserTabs = ['unit-checklist', 'summary-regional', 'log-raw', 'zco-reconciliation', 'fuel-evaluation'];
+    if (isAdmin || allowedUserTabs.includes(initialSubTab)) {
+      setActiveTab(initialSubTab);
+      setError(null);
+    }
+  }, [initialSubTab, isAdmin]);
+
+  useEffect(() => {
+    if (onSubTabChange && activeTab) {
+      onSubTabChange(activeTab);
+    }
+  }, [activeTab, onSubTabChange]);
 
 
   // ── Excel Upload ─────────────────────────────────────────────────────────────
@@ -3493,13 +3514,13 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
         `}</style>
 
         {/* ── Header ─────────────────────────────────────────────── */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm no-print">
-          <div>
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3.5 sm:gap-4 bg-slate-900 border border-slate-800 p-3.5 sm:p-5 rounded-2xl shadow-sm no-print">
+          <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1">
-              <Truck size={20} className="text-emerald-400" />
-              <span className="text-emerald-400 text-xs font-semibold uppercase tracking-widest text-[10px]">ZESTHLP16PA SAP</span>
+              <Truck size={18} className="text-emerald-400 shrink-0" aria-hidden="true" />
+              <span className="text-emerald-400 font-semibold uppercase tracking-widest text-[10px]">ZESTHLP16PA SAP</span>
             </div>
-            <h2 className="text-xl font-bold text-white">Monitoring Logbook Kendaraan</h2>
+            <h2 className="text-[clamp(1.0625rem,2vw,1.35rem)] font-bold text-white leading-snug">Monitoring Logbook Kendaraan</h2>
             <p className="text-slate-400 text-xs mt-0.5">
               Dashboard monitoring operasional kendaraan Regional 5: Bulan {targetMonth}
             </p>
@@ -3618,47 +3639,28 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
           </div>
         )}
 
-        {/* ── Tab Navigation ──────────────────────────────────────── */}
-        {!screenshotMode && (
-          <div className="flex gap-1 bg-slate-200/60 p-1.5 rounded-xl w-fit flex-wrap">
-            {[
-              { key: 'unit-checklist',    label: '📋 Checklist Kebun (Unit)', icon: Calendar,        show: true },
-              { key: 'summary-regional',  label: '📊 Rekap Regional 5',      icon: BarChart2,       show: true },
-              { key: 'detail-veh',        label: '🚚 Daftar Kendaraan',      icon: Truck,           show: isAdmin },
-              { key: 'log-raw',           label: '📄 Log Transaksi Asli',    icon: FileSpreadsheet, show: true },
-              { key: 'zco-reconciliation',label: '🔗 Verifikasi Biaya (ZCO)', icon: Coins,          show: true },
-              { key: 'fuel-evaluation',   label: '⛽ Evaluasi BBM (Solar)',    icon: Fuel,           show: true },
-            ].filter(t => t.show).map(({ key, label, icon: Icon }) => (
-              <button key={key} onClick={() => { setActiveTab(key); setError(null); }}
-                className={`flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold transition-colors duration-300 ${activeTab === key ? 'bg-[#064e3b] text-white shadow-xs' : 'text-slate-600 hover:text-[#064e3b] hover:bg-emerald-50'}`}>
-                <Icon size={14} /> {label}
-              </button>
-            ))}
-          </div>
-        )}
-
         {/* ── Controls (Adapts based on active tab) ────────────────── */}
         {!screenshotMode && activeTab !== 'fuel-evaluation' && (
           <div className={`${
             isLocalDev 
-              ? 'bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs' 
-              : 'bg-[#fafafa] p-5 rounded-2xl border border-emerald-100 shadow-lg shadow-emerald-900/5'
-          } grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 items-end sticky top-0 z-40 transition-all`}>
+              ? 'bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-2xs' 
+              : 'bg-[#fafafa] p-3.5 sm:p-5 rounded-2xl border border-emerald-100 shadow-lg shadow-emerald-900/5'
+          } grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 items-end md:sticky md:top-0 z-40 transition-all`}>
             {/* Dev Mode Banner Badge */}
             {isLocalDev && (
-              <div className="col-span-2 sm:col-span-3 lg:col-span-5 flex items-center justify-between pb-2 border-b border-slate-100 text-[10px]">
+              <div className="col-span-1 sm:col-span-2 md:col-span-3 lg:col-span-5 flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 text-[10px]">
                 <span className="font-black uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse inline-block"></span>
                   MDS DATA-DENSE MODE (MORNINGSTAR X PTPN IV HYBRID)
                 </span>
-                <span className="font-mono text-slate-400 font-semibold">LOCAL DEV ONLY • COMPACT NUMERALS</span>
+                <span className="font-mono text-slate-500 font-semibold hidden sm:inline">LOCAL DEV ONLY • COMPACT NUMERALS</span>
               </div>
             )}
 
             <div className="flex flex-col">
               <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Pilih Bulan</label>
               <input type="month" value={targetMonth} onChange={e => setTargetMonth(e.target.value)}
-                className={`px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 font-medium ${
+                className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 font-medium ${
                   isLocalDev ? 'bg-slate-50/70' : 'rounded-2xl'
                 }`} />
             </div>
@@ -3666,14 +3668,14 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
             <div className="flex flex-col">
               <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Tanggal Cek Status</label>
               <input type="date" value={targetInputDate} onChange={e => setTargetInputDate(e.target.value)}
-                className={`px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 font-medium ${
+                className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 font-medium ${
                   isLocalDev ? 'bg-slate-50/70' : 'rounded-2xl'
                 }`} />
             </div>
           {activeTab === 'unit-checklist' ? (
             // Unit view controls: plant selection
             // ADMIN/DEV → full dropdown; USER → locked read-only badge
-            <div className="flex flex-col col-span-2">
+            <div className="flex flex-col col-span-1 sm:col-span-2">
               <label className="text-[10px] font-bold text-slate-400 uppercase mb-1">
                 {isAdmin ? 'Pilih Kebun / Unit' : 'Unit / Kebun Anda'}
               </label>
@@ -4851,15 +4853,15 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
     {activeTab === 'fuel-evaluation' && (
       <div className="relative z-10 bg-white/95 backdrop-blur-xs rounded-2xl border border-slate-300 shadow-sm overflow-hidden w-full font-sans">
         {/* ── Single Unified Filter Bar (Compact Row with Month Checkbox Dropdown) ── */}
-        <div className="p-4 border-b border-slate-200 bg-slate-50/80 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:16px_16px] flex flex-col md:flex-row md:items-center justify-between gap-3 flex-wrap no-print">
-          <div className="flex items-center gap-2.5 flex-wrap flex-1">
+        <div className="p-3 sm:p-4 border-b border-slate-200 bg-slate-50/80 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:16px_16px] flex flex-col lg:flex-row lg:items-center justify-between gap-3 flex-wrap no-print">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 lg:flex-wrap flex-1 w-full">
             {/* 1. Pilih Tahun */}
             <div className="flex flex-col">
               <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mb-0.5">Tahun</label>
               <select
                 value={fuelYear}
                 onChange={e => { setFuelYear(e.target.value); setFuelPage(1); }}
-                className="px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 cursor-pointer"
               >
                 {fuelAvailableYears.map(yr => (
                   <option key={yr} value={yr}>{yr}</option>
@@ -4880,7 +4882,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
               <button
                 type="button"
                 onClick={() => setShowMonthDropdown(prev => !prev)}
-                className="px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 flex items-center justify-between gap-2 min-w-[170px] cursor-pointer text-left shadow-2xs"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 flex items-center justify-between gap-2 sm:min-w-[170px] cursor-pointer text-left shadow-2xs"
                 title="Klik untuk memilih bulan (dapat memilih bulan 1-9, bulan 1-8, atau centang bebas)"
               >
                 <span className="truncate">{monthDropdownLabel}</span>
@@ -4891,7 +4893,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
               {showMonthDropdown && (() => {
                 const isAllSelected = fuelMonths.includes('ALL') || fuelMonths.length === 12;
                 return (
-                  <div className="absolute top-full left-0 mt-1.5 z-50 bg-white border border-slate-200/90 rounded-2xl shadow-2xl p-3.5 w-84 animate-in fade-in duration-150 ring-1 ring-black/5">
+                  <div className="absolute top-full left-0 mt-1.5 z-50 bg-white border border-slate-200/90 rounded-2xl shadow-2xl p-3.5 w-[min(21rem,calc(100vw-2rem))] animate-in fade-in duration-150 ring-1 ring-black/5">
                     {/* Header: Toggle Semua Bulan (Sekali klik tercentang semua, klik lagi batal semua) */}
                     <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 mb-2.5">
                       <label className="flex items-center gap-2 cursor-pointer select-none group">
@@ -4996,36 +4998,36 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
             </div>
 
             {/* 3. Rentang Tanggal (Optional / Drill-down) */}
-            <div className="flex flex-col">
+            <div className="flex flex-col sm:col-span-2 lg:col-span-1">
               <div className="flex items-center justify-between mb-0.5">
                 <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Tanggal (Opsional)</label>
                 {(fuelStartDate || fuelEndDate) && (
                   <button
                     type="button"
                     onClick={() => { setFuelStartDate(''); setFuelEndDate(''); setFuelPage(1); }}
-                    className="text-[9px] font-bold text-red-600 hover:text-red-700 ml-1.5 cursor-pointer"
+                    className="text-[10px] font-bold text-red-600 hover:text-red-700 ml-1.5 cursor-pointer"
                     title="Reset rentang tanggal"
                   >
                     ✕ Reset
                   </button>
                 )}
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
                 <input
                   type="date"
                   value={fuelStartDate}
                   onChange={e => { setFuelStartDate(e.target.value); setFuelPage(1); }}
                   placeholder="Mulai"
-                  className="px-2.5 py-1.5 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30"
+                  className="flex-1 min-w-0 min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30"
                   title="Tanggal Mulai"
                 />
-                <span className="text-slate-400 text-xs font-bold">s/d</span>
+                <span className="text-slate-400 text-xs font-bold shrink-0">s/d</span>
                 <input
                   type="date"
                   value={fuelEndDate}
                   onChange={e => { setFuelEndDate(e.target.value); setFuelPage(1); }}
                   placeholder="Akhir"
-                  className="px-2.5 py-1.5 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30"
+                  className="flex-1 min-w-0 min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30"
                   title="Tanggal Akhir"
                 />
               </div>
@@ -5038,7 +5040,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                 <select
                   value={fuelPlant}
                   onChange={e => { setFuelPlant(e.target.value); setFuelPage(1); }}
-                  className="px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 max-w-[190px] cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 lg:max-w-[190px] cursor-pointer"
                 >
                   <option value="ALL">Semua Kebun / Unit</option>
                   {allPlantsList.map(p => (
@@ -5046,7 +5048,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                   ))}
                 </select>
               ) : (
-                <div className="px-3 py-1.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-800">
+                <div className="min-h-[44px] sm:min-h-[36px] flex items-center px-3 py-1.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-800">
                   {currentUser?.plant || selectedPlant}
                 </div>
               )}
@@ -5058,7 +5060,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
               <select
                 value={fuelStatusFilter}
                 onChange={e => { setFuelStatusFilter(e.target.value); setFuelPage(1); }}
-                className="px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 cursor-pointer"
               >
                 <option value="ALL">Semua Status ({fuelStatusCounts.total})</option>
                 <option value="OPTIMAL">Efisien ({fuelStatusCounts.optimal})</option>
@@ -5073,42 +5075,55 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
             </div>
 
             {/* 6. Pencarian (Plat / Equipment / Cost Center / Reference) */}
-            <div className="flex flex-col flex-1 min-w-[210px]">
+            <div className="flex flex-col sm:col-span-2 lg:flex-1 lg:min-w-[210px]">
               <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mb-0.5">Cari Kendaraan / Rute</label>
               <div className="relative">
-                <Search className="absolute left-3 top-2 text-slate-400" size={14} />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={14} />
                 <input
                   type="text"
                   placeholder="Plat / Equipment / CC / Reference..."
                   value={searchFuel}
                   onChange={e => { setSearchFuel(e.target.value); setFuelPage(1); }}
-                  className="w-full pl-9 pr-3 py-1.5 border border-slate-300 rounded-xl text-xs font-medium text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30"
+                  className="w-full min-h-[44px] sm:min-h-[36px] pl-9 pr-3 py-1.5 border border-slate-300 rounded-xl text-xs font-medium text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30"
                 />
               </div>
             </div>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-2 shrink-0 self-end">
+          <div className="flex items-center gap-2 shrink-0 w-full lg:w-auto lg:self-end flex-wrap">
+            {onOpenNormaReference && (
+              <button
+                type="button"
+                onClick={() => onOpenNormaReference({ subTab: 'bbm', search: '' })}
+                className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 bg-white hover:bg-emerald-50 text-[#064e3b] border border-emerald-800/30 px-3 py-2 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer"
+                title="Buka Referensi Norma BBM Solar & Rumusan SAP PM"
+              >
+                <BookOpen size={13} aria-hidden="true" />
+                <span>Norma BBM</span>
+              </button>
+            )}
             <button
+              type="button"
               onClick={handlePrint}
-              className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white px-3 py-2 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white px-3 py-2 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer"
             >
-              <Printer size={13} /> Cetak
+              <Printer size={13} aria-hidden="true" /> Cetak
             </button>
             <button
+              type="button"
               onClick={handleExportFuel}
-              className="flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer"
             >
-              <FileDown size={13} /> Ekspor Excel
+              <FileDown size={13} aria-hidden="true" /> Ekspor Excel
             </button>
           </div>
         </div>
 
         {/* ── 3 Essential Summary Cards (Executive Redesign with Generous Padding & Polish) ── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-5 bg-white no-print">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 p-3.5 sm:p-5 bg-white no-print">
           {/* Card 1: TOTAL PEMAKAIAN SOLAR */}
-          <div className="bg-gradient-to-br from-amber-50/90 via-amber-50/40 to-white border border-amber-200 rounded-2xl p-5 flex flex-col justify-between shadow-xs hover:shadow-sm transition">
+          <div className="bg-gradient-to-br from-amber-50/90 via-amber-50/40 to-white border border-amber-200 rounded-2xl p-4 sm:p-5 flex flex-col justify-between shadow-xs hover:shadow-sm transition">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-amber-950 uppercase tracking-wider flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-2xs"></span>
@@ -5118,8 +5133,8 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                 <Droplet size={18} />
               </div>
             </div>
-            <div className="mt-3.5">
-              <div className="text-2xl lg:text-3xl font-black text-amber-950 font-mono tracking-tight">
+            <div className="mt-3">
+              <div className="text-[clamp(1.25rem,2.6vw,1.875rem)] font-black text-amber-950 font-mono tracking-tight">
                 {fuelKPIs.totalLiters.toLocaleString('id-ID')} <span className="text-sm font-bold text-amber-800">Liter</span>
               </div>
               <div className="text-xs font-semibold text-amber-900 mt-1.5 flex items-center gap-1.5 flex-wrap">
@@ -5132,7 +5147,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
           </div>
 
           {/* Card 2: TOTAL REALISASI KERJA */}
-          <div className="bg-gradient-to-br from-blue-50/90 via-blue-50/40 to-white border border-blue-200 rounded-2xl p-5 flex flex-col justify-between shadow-xs hover:shadow-sm transition">
+          <div className="bg-gradient-to-br from-blue-50/90 via-blue-50/40 to-white border border-blue-200 rounded-2xl p-4 sm:p-5 flex flex-col justify-between shadow-xs hover:shadow-sm transition">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-blue-950 uppercase tracking-wider flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-2xs"></span>
@@ -5142,11 +5157,11 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                 <Activity size={18} />
               </div>
             </div>
-            <div className="mt-3.5">
-              <div className="text-2xl lg:text-3xl font-black text-blue-950 font-mono tracking-tight flex items-baseline gap-2 flex-wrap">
+            <div className="mt-3">
+              <div className="text-[clamp(1.25rem,2.6vw,1.875rem)] font-black text-blue-950 font-mono tracking-tight flex items-baseline gap-2 flex-wrap">
                 <span>{fuelKPIs.totalKm.toLocaleString('id-ID')} <span className="text-sm font-bold text-blue-800">KM</span></span>
                 {fuelKPIs.totalHm > 0 && (
-                  <span className="text-slate-600 font-bold text-xl"> · {fuelKPIs.totalHm.toLocaleString('id-ID')} <span className="text-xs font-bold text-blue-800">HM</span></span>
+                  <span className="text-slate-600 font-bold text-[clamp(1rem,2vw,1.25rem)]"> · {fuelKPIs.totalHm.toLocaleString('id-ID')} <span className="text-xs font-bold text-blue-800">HM</span></span>
                 )}
               </div>
               <div className="text-xs font-semibold text-blue-800 mt-1.5">
@@ -5156,7 +5171,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
           </div>
 
           {/* Card 3: RATA-RATA EFISIENSI BBM */}
-          <div className="bg-gradient-to-br from-emerald-50/90 via-emerald-50/40 to-white border border-emerald-200 rounded-2xl p-5 flex flex-col justify-between shadow-xs hover:shadow-sm transition">
+          <div className="sm:col-span-2 lg:col-span-1 bg-gradient-to-br from-emerald-50/90 via-emerald-50/40 to-white border border-emerald-200 rounded-2xl p-4 sm:p-5 flex flex-col justify-between shadow-xs hover:shadow-sm transition">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-emerald-950 uppercase tracking-wider flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-2xs"></span>
@@ -5166,20 +5181,20 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                 <Gauge size={18} />
               </div>
             </div>
-            <div className="mt-3.5">
+            <div className="mt-3">
               <div className="flex items-baseline gap-3 flex-wrap">
                 {fuelKPIs.avgKmL > 0 && (
-                  <span className="text-2xl lg:text-3xl font-black text-emerald-950 font-mono tracking-tight">
+                  <span className="text-[clamp(1.25rem,2.6vw,1.875rem)] font-black text-emerald-950 font-mono tracking-tight">
                     {fuelKPIs.avgKmL} <span className="text-sm font-bold text-emerald-800">KM / L</span>
                   </span>
                 )}
                 {fuelKPIs.avgLHm > 0 && (
-                  <span className="text-2xl lg:text-3xl font-black text-purple-950 font-mono tracking-tight">
+                  <span className="text-[clamp(1.25rem,2.6vw,1.875rem)] font-black text-purple-950 font-mono tracking-tight">
                     {fuelKPIs.avgLHm} <span className="text-sm font-bold text-purple-800">L / HM</span>
                   </span>
                 )}
                 {fuelKPIs.avgKmL === 0 && fuelKPIs.avgLHm === 0 && (
-                  <span className="text-2xl font-bold text-slate-400">-</span>
+                  <span className="text-xl sm:text-2xl font-bold text-slate-400">-</span>
                 )}
               </div>
               <div className="text-xs font-semibold text-emerald-800 mt-1.5">
@@ -5190,7 +5205,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
         </div>
 
         {/* ── Active Filter Status & Segmented Filter Pills Bar ── */}
-        <div className="sticky top-0 z-20 px-5 py-3 bg-white/95 backdrop-blur-md border-y border-slate-200/90 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-2xs">
+        <div className="md:sticky md:top-0 z-20 px-3.5 sm:px-5 py-2.5 sm:py-3 bg-white/95 backdrop-blur-md border-y border-slate-200/90 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3 shadow-2xs">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-bold text-slate-500">Filter Aktif:</span>
             <span className="bg-slate-100 border border-slate-200 px-3 py-1 rounded-lg text-xs font-bold text-slate-800 flex items-center gap-1.5 shadow-2xs">
@@ -5226,7 +5241,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
           </div>
 
           {/* Quick Status Filter Pills */}
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex overflow-x-auto no-scrollbar md:flex-wrap items-center gap-1.5 pb-0.5 md:pb-0">
             <span className="text-xs font-bold text-slate-500 mr-1 hidden 2xl:inline">Status:</span>
             {[
               { key: 'ALL', label: 'Semua', count: fuelStatusCounts.total, activeClass: 'bg-slate-900 text-white border-slate-900' },
@@ -5242,7 +5257,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                   key={tab.key}
                   type="button"
                   onClick={() => { setFuelStatusFilter(tab.key); setFuelPage(1); }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 border shadow-2xs ${
+                  className={`min-h-[44px] sm:min-h-[32px] shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 border shadow-2xs whitespace-nowrap ${
                     isActive
                       ? `${tab.activeClass} shadow-xs`
                       : 'bg-white text-slate-600 hover:bg-slate-50 border-slate-300'

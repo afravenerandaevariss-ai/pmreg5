@@ -1,5 +1,5 @@
-﻿import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { Upload, FileSpreadsheet, Download, ChevronDown, ChevronUp, ChevronRight, CheckCircle, AlertCircle, Trash2, Calendar, Clock, User, FileText, Search, Filter, LogOut, Menu, Bell, MessageSquare, Database, ClipboardList, Settings, ChevronsLeft, ChevronsRight, LayoutDashboard, Plus, Minus, Activity, Share2, Copy, ClipboardCheck, Truck, Leaf, Flame, Zap, Cog, Wind, Hammer, Wrench, BookOpen, Eye, EyeOff, RefreshCw, ExternalLink, Lock, X, Edit3, Key, Check, ArrowRight } from 'lucide-react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { Upload, FileSpreadsheet, Download, ChevronDown, ChevronUp, ChevronRight, CheckCircle, AlertCircle, Trash2, Calendar, Clock, User, FileText, Search, Filter, LogOut, Menu, Bell, MessageSquare, Database, ClipboardList, Settings, ChevronsLeft, ChevronsRight, LayoutDashboard, Plus, Minus, Activity, Share2, Copy, ClipboardCheck, Truck, Leaf, Flame, Zap, Cog, Wind, Hammer, Wrench, BookOpen, Eye, EyeOff, RefreshCw, ExternalLink, Lock, X, Edit3, Key, Check, ArrowRight, Terminal, BarChart2, Coins, Fuel } from 'lucide-react';
 import { parseMasterEQ, parseRegionalMP, exportToSAP, parseHierarchyReference } from './utils/excel';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
@@ -8,11 +8,13 @@ import DailyDashboard from './components/DailyDashboard';
 import MonitoringDashboard from './components/MonitoringDashboard';
 import SAPVerificationView from './components/SAPVerificationView';
 import VehicleMonitoringView from './components/VehicleMonitoringView';
+import RekapMonitoringView from './components/RekapMonitoringView';
 import SAPTransactionGuideView from './components/SAPTransactionGuideView';
 import BeritaAcaraView from './components/BeritaAcaraView';
 import Dendrogram from './components/ui/Dendrogram';
 import AfraChatbot from './components/AfraChatbot';
 import WorkOrderMonitoringView from './components/WorkOrderMonitoringView';
+import NormaPMReferenceView from './components/NormaPMReferenceView';
 import AdminInbox from './components/AdminInbox';
 import KnowledgeBaseManager from './components/KnowledgeBaseManager';
 import DocsKnowledgeBaseView from './components/DocsKnowledgeBaseView';
@@ -693,23 +695,101 @@ const normalizeTab = (rawTab) => {
   if (!rawTab) return 'dashboard';
   const lower = String(rawTab).toLowerCase().trim();
   if (lower === 'guide' || lower === 'sop' || lower === 'panduan' || lower === 'sap-guide') return 'sap-guide';
+  if (lower === 'norma' || lower === 'norma-pm' || lower === 'referensi-norma') return 'norma-pm';
   if (lower === 'wo' || lower === 'workorder') return 'work-order';
+  if (lower === 'hm' || lower === 'running-hour' || lower === 'hm-norma' || lower === 'riwayat' || lower === 'rekap' || lower === 'isi') return 'dashboard';
   if (lower === 'ba') return 'berita-acara';
   if (lower === 'kb' || lower === 'docs') return 'knowledge-base';
-  const validTabs = ['dashboard', 'monitoring', 'verifikasi', 'vehicle', 'berita-acara', 'sap-guide', 'work-order', 'knowledge-base', 'settings', 'master', 'table', 'inbox'];
+  const validTabs = ['dashboard', 'monitoring', 'verifikasi', 'vehicle', 'berita-acara', 'sap-guide', 'norma-pm', 'work-order', 'knowledge-base', 'settings', 'master', 'table', 'inbox'];
   return validTabs.includes(lower) ? lower : 'dashboard';
+};
+
+const getInitialDashboardSubTab = (rawTab) => {
+  const lower = String(rawTab || '').toLowerCase().trim();
+  if (lower === 'hm' || lower === 'running-hour' || lower === 'hm-norma') return 'hm-norma';
+  if (lower === 'riwayat') return 'riwayat';
+  if (lower === 'rekap') return 'rekap';
+  return 'isi';
 };
 
   const [activeTab, setActiveTab] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     return normalizeTab(params.get('tab'));
   });
+  const [dashboardSubTab, setDashboardSubTab] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return getInitialDashboardSubTab(params.get('tab'));
+  });
+  const [isDashboardMenuOpen, setIsDashboardMenuOpen] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return normalizeTab(params.get('tab')) === 'dashboard';
+  });
+  const [vehicleSubTab, setVehicleSubTab] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const vtab = params.get('vtab') || '';
+    const validVTabs = ['unit-checklist', 'summary-regional', 'detail-veh', 'log-raw', 'zco-reconciliation', 'fuel-evaluation'];
+    return validVTabs.includes(vtab) ? vtab : '';
+  });
+  const [isVehicleMenuOpen, setIsVehicleMenuOpen] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return normalizeTab(params.get('tab')) === 'vehicle';
+  });
+  const [normaRefParams, setNormaRefParams] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sub = params.get('normaTab') || 'katalog-hm';
+    const validSubs = ['katalog-hm', 'overhaul', 'sparepart', 'preventif', 'bbm', 'dev-rumusan'];
+    return { subTab: validSubs.includes(sub) ? sub : 'katalog-hm', search: '', key: 0 };
+  });
 
-  // Keep activeTab in sync with browser forward/back buttons & URL parameters
+  const selectDashboardSubTab = (sub) => {
+    setActiveTab('dashboard');
+    setDashboardSubTab(sub);
+    setIsDashboardMenuOpen(true);
+    const nextUrl = sub === 'isi' ? window.location.pathname : `?tab=${encodeURIComponent(sub)}`;
+    window.history.pushState({}, '', nextUrl);
+    setIsMobileMenuOpen(false);
+  };
+
+  const selectVehicleSubTab = (sub) => {
+    setActiveTab('vehicle');
+    if (sub) setVehicleSubTab(sub);
+    setIsVehicleMenuOpen(true);
+    const nextUrl = sub ? `?tab=vehicle&vtab=${encodeURIComponent(sub)}` : '?tab=vehicle';
+    window.history.pushState({}, '', nextUrl);
+    setIsMobileMenuOpen(false);
+  };
+
+  const openNormaReference = ({ subTab = 'katalog-hm', search = '' } = {}) => {
+    setNormaRefParams((prev) => ({ subTab, search, key: (prev?.key || 0) + 1 }));
+    setActiveTab('norma-pm');
+    const url = subTab && subTab !== 'katalog-hm'
+      ? `?tab=norma-pm&normaTab=${encodeURIComponent(subTab)}`
+      : '?tab=norma-pm';
+    window.history.pushState({}, '', url);
+    setIsMobileMenuOpen(false);
+  };
+
+  // Keep activeTab & dashboardSubTab in sync with browser forward/back buttons & URL parameters
   useEffect(() => {
     const handlePopState = () => {
       const params = new URLSearchParams(window.location.search);
-      setActiveTab(normalizeTab(params.get('tab')));
+      const raw = params.get('tab');
+      const nextTab = normalizeTab(raw);
+      setActiveTab(nextTab);
+      setDashboardSubTab(getInitialDashboardSubTab(raw));
+      if (nextTab === 'dashboard') {
+        setIsDashboardMenuOpen(true);
+      }
+      if (nextTab === 'vehicle') {
+        setIsVehicleMenuOpen(true);
+        const vtab = params.get('vtab') || '';
+        const validVTabs = ['unit-checklist', 'summary-regional', 'detail-veh', 'log-raw', 'zco-reconciliation', 'fuel-evaluation'];
+        if (validVTabs.includes(vtab)) setVehicleSubTab(vtab);
+      }
+      const sub = params.get('normaTab');
+      if (sub) {
+        setNormaRefParams((prev) => ({ ...prev, subTab: sub, key: (prev?.key || 0) + 1 }));
+      }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -855,6 +935,13 @@ const normalizeTab = (rawTab) => {
   );
 
   const isDev = currentUser && (currentUser.role?.toUpperCase() === 'DEV' || currentUser.role?.toUpperCase() === 'TRIAL');
+  const canViewDevFormulas = Boolean(
+    isDev ||
+    (IS_DEV_ENV && currentUser && (
+      String(currentUser.nik || '').toLowerCase() === 'admin' ||
+      String(currentUser.name || '').toUpperCase().includes('DEV')
+    ))
+  );
   const isViewOnly = currentUser && currentUser.role?.toUpperCase() === 'TRIAL';
 
   // Guard: Automatically redirect non-DEV users away from DEV-only tabs
@@ -900,6 +987,17 @@ const normalizeTab = (rawTab) => {
         }
         const sessionNik = localStorage.getItem('sapApp_session_nik');
         if (sessionNik) {
+          if (IS_DEV_ENV && sessionNik.toLowerCase() === 'admin') {
+            if (!cancelled) {
+              setCurrentUser({
+                nik: 'Admin',
+                role: 'Admin',
+                plant: 'ALL',
+                name: 'Administrator DEV',
+              });
+            }
+            return;
+          }
           const userRes = await getUserByNik(sessionNik);
           if (!cancelled) {
             if (userRes.data) {
@@ -1349,10 +1447,22 @@ const normalizeTab = (rawTab) => {
   }
 
   if (isScreenshotMode) {
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = (params.get('tab') || '').toLowerCase().trim();
+    const monthParam = params.get('month') || '';
     const screenshotUser = currentUser || { nik: 'SYSTEM_BOT', name: 'Bot Monitoring', role: 'admin' };
     return (
       <div className="bg-white">
-        <VehicleMonitoringView currentUser={screenshotUser} screenshotMode={true} />
+        {tabParam === 'rekap' ? (
+          <RekapMonitoringView
+            currentUser={screenshotUser}
+            equipments={equipments}
+            screenshotMode={true}
+            initialMonth={monthParam}
+          />
+        ) : (
+          <VehicleMonitoringView currentUser={screenshotUser} screenshotMode={true} />
+        )}
       </div>
     );
   }
@@ -1394,7 +1504,7 @@ const normalizeTab = (rawTab) => {
   }
 
   return (
-    <div className="flex h-screen bg-slate-50 font-sans overflow-hidden bg-[radial-gradient(#e2e8f0_1.5px,transparent_1.5px)] [background-size:24px_24px] print:h-auto print:overflow-visible print:bg-white">
+    <div className="flex h-[100dvh] bg-slate-50 font-sans overflow-hidden bg-[radial-gradient(#e2e8f0_1.5px,transparent_1.5px)] [background-size:24px_24px] print:h-auto print:overflow-visible print:bg-white">
       
       {/* Mobile Sidebar Overlay */}
       {isMobileMenuOpen && (
@@ -1465,35 +1575,142 @@ const normalizeTab = (rawTab) => {
             <p className={`text-[10px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
               Logbook Transaksi (IK11)
             </p>
-            <button 
-              onClick={() => {
-                setActiveTab('dashboard');
-                window.history.pushState({}, '', window.location.pathname);
-                setIsMobileMenuOpen(false);
-              }} 
-              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'dashboard' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
-              title="Jam Jalan Mesin Pabrik"
-            >
-              <LayoutDashboard size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
-              <span className={`text-xs font-semibold ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
-                Jam Jalan Mesin Pabrik
-              </span>
-            </button>
+            <div className="space-y-1">
+              <button
+                type="button"
+                aria-expanded={isDashboardMenuOpen}
+                onClick={() => {
+                  if (activeTab === 'dashboard') {
+                    setIsDashboardMenuOpen((prev) => !prev);
+                  } else {
+                    selectDashboardSubTab(dashboardSubTab || 'isi');
+                  }
+                }}
+                className={`w-full min-h-[44px] md:min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl transition-colors border-l-2 ${activeTab === 'dashboard' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-300 hover:bg-slate-800/50 hover:text-white'}`}
+                title="Jam Jalan Mesin Pabrik"
+              >
+                <span className="flex items-center min-w-0">
+                  <LayoutDashboard size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto group-hover:mr-4 group-hover:mx-0 shrink-0"} />
+                  <span className={`text-xs font-semibold truncate ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+                    Jam Jalan Mesin Pabrik
+                  </span>
+                </span>
+                <ChevronDown
+                  size={14}
+                  aria-hidden="true"
+                  className={`shrink-0 transition-transform duration-200 ${isDashboardMenuOpen ? 'rotate-180' : ''} ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}
+                />
+              </button>
 
-            <button 
-              onClick={() => {
-                setActiveTab('vehicle');
-                window.history.pushState({}, '', '?tab=vehicle');
-                setIsMobileMenuOpen(false);
-              }} 
-              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'vehicle' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
-              title="Logbook Kendaraan"
-            >
-              <Truck size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
-              <span className={`text-xs font-semibold ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
-                Logbook Kendaraan
-              </span>
-            </button>
+              {isDashboardMenuOpen && (
+                <div
+                  role="group"
+                  aria-label="Sub-menu Jam Jalan Mesin Pabrik"
+                  className={`ml-4 pl-2.5 border-l border-white/15 space-y-0.5 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}
+                >
+                  {[
+                    { id: 'isi', label: 'Isi Jam Jalan Pabrik', icon: FileSpreadsheet },
+                    { id: 'riwayat', label: 'Riwayat & Kalender', icon: Calendar },
+                    { id: 'rekap', label: 'Rekap Monitoring Regional', icon: ClipboardList },
+                    { id: 'hm-norma', label: 'Monitoring HM', icon: Wrench },
+                  ].map((sub) => {
+                    const SubIcon = sub.icon;
+                    const isSubActive = activeTab === 'dashboard' && dashboardSubTab === sub.id;
+                    return (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        onClick={() => selectDashboardSubTab(sub.id)}
+                        className={`w-full min-h-[44px] md:min-h-[34px] flex items-center gap-2.5 px-2.5 py-2 md:py-1.5 rounded-lg text-xs md:text-[11px] transition-colors text-left ${
+                          isSubActive
+                            ? 'bg-white/15 text-white font-bold shadow-2xs'
+                            : 'text-slate-200 hover:bg-white/10 hover:text-white font-medium'
+                        }`}
+                      >
+                        <SubIcon size={14} aria-hidden="true" className={`shrink-0 ${isSubActive ? 'text-[#34d399]' : 'text-slate-300'}`} />
+                        <span className="truncate">{sub.label}</span>
+                      </button>
+                    );
+                  })}
+
+                  <a
+                    href="https://cmms.ptpn4.co.id/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full min-h-[44px] md:min-h-[34px] flex items-center gap-2.5 px-2.5 py-2 md:py-1.5 rounded-lg text-xs md:text-[11px] font-medium text-emerald-200 hover:bg-white/10 hover:text-white transition-colors"
+                    title="Buka CMMS PTPN IV (cmms.ptpn4.co.id)"
+                  >
+                    <ExternalLink size={14} aria-hidden="true" className="shrink-0 text-emerald-300" />
+                    <span className="truncate">CMMS PTPN IV</span>
+                  </a>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-1">
+              <button
+                type="button"
+                aria-expanded={isVehicleMenuOpen}
+                onClick={() => {
+                  if (activeTab === 'vehicle') {
+                    setIsVehicleMenuOpen((prev) => !prev);
+                  } else {
+                    const defaultVSub = vehicleSubTab || (isAdmin ? 'summary-regional' : 'unit-checklist');
+                    selectVehicleSubTab(defaultVSub);
+                  }
+                }}
+                className={`w-full min-h-[44px] md:min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl transition-colors border-l-2 ${activeTab === 'vehicle' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-300 hover:bg-slate-800/50 hover:text-white'}`}
+                title="Logbook Kendaraan"
+              >
+                <span className="flex items-center min-w-0">
+                  <Truck size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto group-hover:mr-4 group-hover:mx-0 shrink-0"} />
+                  <span className={`text-xs font-semibold truncate ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+                    Logbook Kendaraan
+                  </span>
+                </span>
+                <ChevronDown
+                  size={14}
+                  aria-hidden="true"
+                  className={`shrink-0 transition-transform duration-200 ${isVehicleMenuOpen ? 'rotate-180' : ''} ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}
+                />
+              </button>
+
+              {isVehicleMenuOpen && (
+                <div
+                  role="group"
+                  aria-label="Sub-menu Logbook Kendaraan"
+                  className={`ml-4 pl-2.5 border-l border-white/15 space-y-0.5 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}
+                >
+                  {[
+                    { id: 'unit-checklist', label: 'Checklist Kebun (Unit)', icon: Calendar, show: true },
+                    { id: 'summary-regional', label: 'Rekap Regional 5', icon: BarChart2, show: true },
+                    { id: 'detail-veh', label: 'Daftar Kendaraan', icon: Truck, show: isAdmin },
+                    { id: 'log-raw', label: 'Log Transaksi Asli', icon: FileSpreadsheet, show: true },
+                    { id: 'zco-reconciliation', label: 'Verifikasi Biaya (ZCO)', icon: Coins, show: true },
+                    { id: 'fuel-evaluation', label: 'Evaluasi BBM (Solar)', icon: Fuel, show: true },
+                  ].filter((sub) => sub.show).map((sub) => {
+                    const SubIcon = sub.icon;
+                    const resolvedVehicleSub = vehicleSubTab || (isAdmin ? 'summary-regional' : 'unit-checklist');
+                    const isSubActive = activeTab === 'vehicle' && resolvedVehicleSub === sub.id;
+                    return (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        onClick={() => selectVehicleSubTab(sub.id)}
+                        className={`w-full min-h-[44px] md:min-h-[34px] flex items-center gap-2.5 px-2.5 py-2 md:py-1.5 rounded-lg text-xs md:text-[11px] transition-colors text-left ${
+                          isSubActive
+                            ? 'bg-white/15 text-white font-bold shadow-2xs'
+                            : 'text-slate-200 hover:bg-white/10 hover:text-white font-medium'
+                        }`}
+                      >
+                        <SubIcon size={14} aria-hidden="true" className={`shrink-0 ${isSubActive ? 'text-[#34d399]' : 'text-slate-300'}`} />
+                        <span className="truncate">{sub.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Group 3: Reconciliation & Reports */}
@@ -1583,42 +1800,78 @@ const normalizeTab = (rawTab) => {
             </button>
           </div>
 
-          {/* Group 4: SAP PM Guide & Settings */}
-          <div className="space-y-1">
-            <p className={`text-[10px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
-              Referensi ERP SAP PM
+          {/* Group 4: Referensi SAP PM */}
+          <div className="space-y-1 pt-2 border-t border-white/10">
+            <p className={`text-[10px] font-bold text-slate-400 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+              Referensi SAP PM
             </p>
             <button 
+              type="button"
               onClick={() => {
                 setActiveTab('sap-guide');
                 window.history.pushState({}, '', '?tab=sap-guide');
                 setIsMobileMenuOpen(false);
               }} 
-              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${(activeTab === 'sap-guide' || activeTab === 'guide') ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
+              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${(activeTab === 'sap-guide' || activeTab === 'guide') ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-300 hover:bg-slate-800/50 hover:text-white'}`}
               title="Panduan T-Code SAP PM"
             >
-              <BookOpen size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
-              <span className={`text-xs font-semibold ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+              <BookOpen size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto group-hover:mr-4 group-hover:mx-0 shrink-0"} />
+              <span className={`text-xs font-semibold truncate ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
                 Panduan T-Code SAP
               </span>
             </button>
 
+            <button 
+              type="button"
+              onClick={() => openNormaReference({ subTab: 'katalog-hm', search: '' })} 
+              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'norma-pm' && normaRefParams.subTab !== 'dev-rumusan' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-300 hover:bg-slate-800/50 hover:text-white'}`}
+              title="Referensi Norma PM & Monitoring Solar"
+            >
+              <Wrench size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto group-hover:mr-4 group-hover:mx-0 shrink-0"} />
+              <span className={`text-xs font-semibold truncate ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+                Referensi Norma PM
+              </span>
+            </button>
+
+            {canViewDevFormulas && (
+              <button 
+                type="button"
+                onClick={() => openNormaReference({ subTab: 'dev-rumusan', search: '' })} 
+                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'norma-pm' && normaRefParams.subTab === 'dev-rumusan' ? 'bg-amber-500/15 text-amber-200 border-amber-400' : 'border-transparent text-slate-300 hover:bg-slate-800/50 hover:text-white'}`}
+                title="Rumusan Sistem Aktif (Khusus DEV)"
+              >
+                <Terminal size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0 text-amber-300" : "mx-auto group-hover:mr-4 group-hover:mx-0 shrink-0 text-amber-300"} />
+                <span className={`text-xs font-semibold truncate ${isSidebarOpen || isMobileMenuOpen ? 'flex items-center gap-2' : 'hidden group-hover:flex items-center gap-2'}`}>
+                  <span>Rumusan Sistem</span>
+                  <span className="font-mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 border border-amber-300/30">
+                    DEV
+                  </span>
+                </span>
+              </button>
+            )}
 
             <a 
               href="https://cmms.ptpn4.co.id/"
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 border-transparent text-slate-300 hover:bg-slate-800/60 hover:text-emerald-300 group"
-              title="CMMS PTPN IV (cmms.ptpn4.co.id)"
+              className="w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 border-transparent text-slate-300 hover:bg-slate-800/50 hover:text-emerald-300"
+              title="Portal CMMS PTPN IV (cmms.ptpn4.co.id)"
             >
-              <ExternalLink size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4 text-emerald-400" : "mx-auto text-emerald-400 group-hover:mr-4 group-hover:mx-0"} />
-              <span className={`text-xs font-bold text-emerald-400 group-hover:text-emerald-300 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
-                CMMS PTPN IV
+              <ExternalLink size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0 text-emerald-400" : "mx-auto shrink-0 text-emerald-400 group-hover:mr-4 group-hover:mx-0"} />
+              <span className={`text-xs font-semibold truncate ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+                Portal CMMS PTPN IV
               </span>
             </a>
+          </div>
 
+          {/* Group 5: Sistem & Akun */}
+          <div className="space-y-1 pt-2 border-t border-white/10">
+            <p className={`text-[10px] font-bold text-slate-400 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+              Sistem &amp; Akun
+            </p>
             {isAdmin ? (
               <button 
+                type="button"
                 onClick={() => {
                   setActiveTab('settings');
                   setIsMobileMenuOpen(false);
@@ -1626,14 +1879,14 @@ const normalizeTab = (rawTab) => {
                 className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'settings' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
                 title="Pengaturan Sistem"
               >
-                <Settings size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
+                <Settings size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto group-hover:mr-4 group-hover:mx-0 shrink-0"} />
                 <span className={`text-xs font-semibold ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
                   Pengaturan
                 </span>
-                {activeTab === 'settings' && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-[#10b981] rounded-r-full" />}
               </button>
             ) : (
               <button 
+                type="button"
                 onClick={() => {
                   setActiveTab('settings');
                   setIsMobileMenuOpen(false);
@@ -1641,26 +1894,25 @@ const normalizeTab = (rawTab) => {
                 className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'settings' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
                 title="Informasi Akun"
               >
-                <User size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
+                <User size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto group-hover:mr-4 group-hover:mx-0 shrink-0"} />
                 <span className={`text-xs font-semibold ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
                   Info Akun
                 </span>
-                {activeTab === 'settings' && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-[#10b981] rounded-r-full" />}
               </button>
             )}
 
             {/* Inbox Tab - visible only for DEV */}
             {isDev && (
               <button
+                type="button"
                 onClick={() => { setActiveTab('inbox'); setIsMobileMenuOpen(false); }}
                 className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'inbox' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
                 title="Inbox Bantuan"
               >
-                <MessageSquare size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
+                <MessageSquare size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto group-hover:mr-4 group-hover:mx-0 shrink-0"} />
                 <span className={`text-xs font-semibold truncate ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
                   Inbox Bantuan
                 </span>
-                {activeTab === 'inbox' && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-[#10b981] rounded-r-full" />}
               </button>
             )}
           </div>
@@ -1675,46 +1927,54 @@ const normalizeTab = (rawTab) => {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden print:h-auto print:overflow-visible print:w-full print:block">
+      <div className="flex-1 min-w-0 flex flex-col h-[100dvh] overflow-hidden print:h-auto print:overflow-visible print:w-full print:block">
         {/* Top Navbar */}
-        <header className="bg-white border-b border-slate-200 h-[64px] flex items-center justify-between px-4 sm:px-6 shrink-0 z-[100] shadow-sm relative print:hidden">
-          <div className="flex items-center gap-2 sm:gap-3">
-            <button 
-              className="md:hidden p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+        <header className="bg-white border-b border-slate-200 h-[60px] sm:h-[64px] flex items-center justify-between px-3 sm:px-6 shrink-0 z-[100] shadow-sm relative print:hidden">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <button
+              type="button"
+              aria-label="Buka menu navigasi"
+              aria-expanded={isMobileMenuOpen}
+              className="md:hidden min-h-[44px] px-2.5 -ml-1 inline-flex items-center gap-1.5 text-slate-700 hover:bg-slate-100 active:bg-slate-200 rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-[#064e3b] shrink-0"
               onClick={() => setIsMobileMenuOpen(true)}
             >
-              <Menu size={20} />
+              <Menu size={18} aria-hidden="true" />
+              <span className="text-xs font-bold">Menu</span>
             </button>
-            <Database className="text-[#0f766e] hidden sm:block" size={20} />
-            <div className="flex items-center gap-2">
-              <h1 className="text-base font-bold text-slate-800 tracking-tight">PM Regional 5</h1>
+            <Database className="text-[#0f766e] hidden sm:block shrink-0" size={20} aria-hidden="true" />
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <h1 className="text-[clamp(0.875rem,1.5vw,1rem)] font-bold text-slate-800 tracking-tight truncate">PM Regional 5</h1>
               {IS_DEV_ENV && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-700 border border-amber-500/30">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                  DEV PLAYGROUND
+                <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-800 border border-amber-500/30 shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
+                  <span className="hidden sm:inline">DEV PLAYGROUND</span>
+                  <span className="sm:hidden">DEV</span>
                 </span>
               )}
             </div>
           </div>
           
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
             <HeaderClock />
 
-            <div className="h-6 w-px bg-slate-200"></div>
+            <div className="hidden lg:block h-6 w-px bg-slate-200" aria-hidden="true"></div>
             
             <div className="relative">
-              <div 
-                className="flex items-center gap-3 cursor-pointer hover:bg-slate-50 p-1.5 rounded-lg transition-colors"
+              <button
+                type="button"
+                aria-expanded={isProfileDropdownOpen}
+                aria-label={`Menu akun ${currentUser.name}`}
+                className="flex items-center gap-2.5 min-h-[44px] px-1.5 sm:px-2 rounded-lg hover:bg-slate-50 active:bg-slate-100 transition-colors focus-visible:outline-2 focus-visible:outline-[#064e3b]"
                 onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
               >
                 <div className="bg-[#0f766e]/10 p-2 rounded-full border border-[#0f766e]/20 text-[#0f766e]">
-                  <User size={16} />
+                  <User size={16} aria-hidden="true" />
                 </div>
                 <div className="hidden md:flex items-center gap-1">
                   <span className="text-xs font-bold text-slate-700 uppercase tracking-wide truncate max-w-[150px]">{currentUser.name}</span>
-                  <ChevronDown size={12} className={`text-slate-400 transition-transform ${isProfileDropdownOpen ? 'rotate-180' : ''}`} />
+                  <ChevronDown size={12} aria-hidden="true" className={`text-slate-400 transition-transform ${isProfileDropdownOpen ? 'rotate-180' : ''}`} />
                 </div>
-              </div>
+              </button>
 
               {/* Dropdown Menu */}
               {isProfileDropdownOpen && (
@@ -1777,9 +2037,9 @@ const normalizeTab = (rawTab) => {
         </header>
 
         {/* Scrollable Content */}
-        <main className={`flex-1 overflow-y-auto ${(activeTab === 'sap-guide' || activeTab === 'guide') ? 'p-0' : 'p-3 sm:p-6 lg:p-8'} print:overflow-visible print:block print:p-0`}>
+        <main className={`flex-1 overflow-y-auto ${(activeTab === 'sap-guide' || activeTab === 'guide' || activeTab === 'norma-pm') ? 'p-0' : 'p-3 sm:p-6 lg:p-8'} print:overflow-visible print:block print:p-0`}>
           
-          {activeTab !== 'dashboard' && activeTab !== 'monitoring' && activeTab !== 'verifikasi' && activeTab !== 'berita-acara' && activeTab !== 'sap-guide' && activeTab !== 'guide' && activeTab !== 'work-order' && activeTab !== 'inbox' && activeTab !== 'knowledge-base' && (
+          {activeTab !== 'dashboard' && activeTab !== 'monitoring' && activeTab !== 'verifikasi' && activeTab !== 'berita-acara' && activeTab !== 'sap-guide' && activeTab !== 'guide' && activeTab !== 'norma-pm' && activeTab !== 'work-order' && activeTab !== 'inbox' && activeTab !== 'knowledge-base' && (
             <div className="flex justify-between items-end mb-8">
               <h2 className="text-[26px] font-light text-slate-800 tracking-tight">
                 {activeTab === 'table' && 'Tabel & Ekspor SAP'}
@@ -1802,7 +2062,7 @@ const normalizeTab = (rawTab) => {
 
           {/* TAB: DASHBOARD */}
           {activeTab === 'dashboard' && (
-            <div className="-mx-3 -my-3 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8 h-[calc(100vh-100px)]">
+            <div className="-mx-3 -my-3 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8 h-[calc(100dvh-60px)] sm:h-[calc(100dvh-64px)]">
               {loading ? (
                 <div className="flex flex-col items-center justify-center py-28 bg-white rounded-2xl shadow-sm border border-slate-200 m-8 space-y-4">
                   <div className="relative flex items-center justify-center">
@@ -1823,6 +2083,8 @@ const normalizeTab = (rawTab) => {
                   currentUser={currentUser}
                   sapSyncedDates={sapSyncedDates}
                   setSapSyncedDates={setSapSyncedDates}
+                  initialSubTab={dashboardSubTab}
+                  onOpenNormaReference={openNormaReference}
                 />
               )}
             </div>
@@ -1851,7 +2113,12 @@ const normalizeTab = (rawTab) => {
           {/* TAB: VEHICLE MONITORING */}
           {activeTab === 'vehicle' && (
             <div className="-mx-3 -my-3 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8 min-h-[calc(100vh-100px)]">
-              <VehicleMonitoringView currentUser={currentUser} />
+              <VehicleMonitoringView
+                currentUser={currentUser}
+                initialSubTab={vehicleSubTab}
+                onSubTabChange={setVehicleSubTab}
+                onOpenNormaReference={openNormaReference}
+              />
             </div>
           )}
 
@@ -1865,7 +2132,7 @@ const normalizeTab = (rawTab) => {
           {/* TAB: SAP GUIDE */}
           {(activeTab === 'sap-guide' || activeTab === 'guide') && (
             <div className="min-h-full">
-              <SAPTransactionGuideView />
+              <SAPTransactionGuideView isDev={canViewDevFormulas} />
             </div>
           )}
 
@@ -1873,6 +2140,19 @@ const normalizeTab = (rawTab) => {
           {activeTab === 'work-order' && (
             <div className="-mx-3 -my-3 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8 min-h-[calc(100vh-100px)]">
               <WorkOrderMonitoringView currentUser={currentUser} />
+            </div>
+          )}
+
+          {/* TAB: REFERENSI NORMA PM (ALL NORMS UNIFIED) */}
+          {activeTab === 'norma-pm' && (
+            <div className="min-h-full bg-[#f8fafc]">
+              <NormaPMReferenceView
+                key={normaRefParams.key}
+                initialSubTab={normaRefParams.subTab}
+                initialSearch={normaRefParams.search}
+                standalone
+                isDev={canViewDevFormulas}
+              />
             </div>
           )}
 
