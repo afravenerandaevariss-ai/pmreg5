@@ -348,25 +348,26 @@ function WAScheduleBadge({ onOpen }) {
 
   return (
     <button
+      type="button"
       onClick={onOpen}
       title="Klik untuk buka Pengaturan WA Otomatis"
-      className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold border transition shadow-sm ${
+      className={`flex items-center gap-2 px-3 py-2 min-h-[40px] sm:min-h-[36px] rounded-xl text-xs font-bold border transition shadow-xs ${
         isActive
-          ? 'bg-emerald-50 border-emerald-400 text-emerald-800 animate-pulse'
-          : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-emerald-50 hover:border-emerald-400 hover:text-emerald-800'
+          ? 'bg-emerald-50 border-emerald-500 text-emerald-900'
+          : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-emerald-50 hover:border-emerald-400 hover:text-emerald-900'
       }`}
     >
-      <MessageSquare size={13} className={isActive ? 'text-emerald-600' : 'text-slate-500'} />
+      <MessageSquare size={13} className={isActive ? 'text-[#064e3b]' : 'text-slate-600'} aria-hidden="true" />
       <span className="hidden sm:inline">WA Auto-Send:</span>
-      <span className={`font-extrabold ${isActive ? 'text-emerald-700' : 'text-slate-800'}`}>
+      <span className={`font-extrabold ${isActive ? 'text-[#064e3b]' : 'text-slate-900'}`}>
         {nextLabel}
       </span>
       <span className={`font-mono text-[11px] px-1.5 py-0.5 rounded-lg ${
-        isActive ? 'bg-emerald-200 text-emerald-900' : 'bg-slate-200 text-slate-600'
+        isActive ? 'bg-emerald-200 text-emerald-950' : 'bg-slate-200 text-slate-700'
       }`}>
-        {isActive ? '🟢 Segera!' : countdown}
+        {isActive ? 'Segera' : countdown}
       </span>
-      <Clock size={11} className="text-slate-400" />
+      <Clock size={11} className="text-slate-600" aria-hidden="true" />
     </button>
   );
 }
@@ -1891,7 +1892,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
     });
 
     // 5. Rank calculation:
-    //    Primary : lastLogDate desc — yang paling baru input logbook rank tertinggi
+    //    Primary : lastLogDate desc, yang paling baru input logbook rank tertinggi
     //    Final   : plantCode asc (tiebreaker jika tanggal sama)
     const rankableList = list
       .filter(item => item.totalTx > 0 && item.lastLogDate)
@@ -3650,10 +3651,10 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
             {isLocalDev && (
               <div className="col-span-1 sm:col-span-2 md:col-span-3 lg:col-span-5 flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 text-[10px]">
                 <span className="font-black uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse inline-block"></span>
+                  <span className="w-2 h-2 rounded-full bg-[#064e3b] inline-block" aria-hidden="true"></span>
                   MDS DATA-DENSE MODE (MORNINGSTAR X PTPN IV HYBRID)
                 </span>
-                <span className="font-mono text-slate-500 font-semibold hidden sm:inline">LOCAL DEV ONLY • COMPACT NUMERALS</span>
+                <span className="font-mono text-slate-600 font-semibold hidden sm:inline">LOCAL DEV ONLY • COMPACT NUMERALS</span>
               </div>
             )}
 
@@ -3935,8 +3936,8 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
                                     title={`Tanggal ${dayNum} (${dayName}): ${state ? state.desc : 'Belum Ada Input'}`}
                                     className={`${isLocalDev ? 'w-5 h-5 text-[8.5px]' : 'w-6 h-6 text-[9px]'} rounded flex items-center justify-center font-mono font-bold transition cursor-help border ${
                                       state 
-                                        ? 'bg-emerald-600 text-white border-emerald-700' 
-                                        : 'bg-red-50 text-red-500 hover:bg-red-100 border-red-200'
+                                        ? 'bg-[#047857] text-white border-[#064e3b]' 
+                                        : 'bg-red-50 text-red-700 hover:bg-red-100 border-red-200'
                                     } ${isCurrentDate ? 'ring-2 ring-emerald-700 ring-offset-1 scale-105 z-10 shadow-xs' : ''}`}
                                   >
                                     {dayNum}
@@ -4328,10 +4329,10 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
                             setActiveTab('log-raw');
                             window.scrollTo({ top: 0, behavior: 'smooth' });
                           }}
-                          className="text-[#064e3b] hover:underline hover:text-emerald-700 transition font-mono font-bold text-left"
+                          className="text-[#064e3b] hover:underline hover:text-[#047857] transition font-mono font-bold text-left"
                           title={`Lihat Log Transaksi Asli untuk ${v.vehicle_code}`}
                         >
-                          {v.vehicle_code} ↗
+                          {v.vehicle_code}
                         </button>
                       </td>
                       <td className="px-3 py-2.5 text-center font-bold text-[#064e3b]">{v.plant}</td>
@@ -4429,10 +4430,10 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
                 </button>
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-xs text-slate-400 font-medium">{filteredLogs.length} transaksi</span>
-                <button onClick={handleExportDetail}
-                  className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-2xl text-xs font-semibold shadow-sm transition">
-                  <FileDown size={14} /> Ekspor Detail
+                <span className="text-xs text-slate-600 font-medium">{filteredLogs.length} transaksi</span>
+                <button type="button" onClick={handleExportDetail}
+                  className="flex items-center gap-2 bg-[#064e3b] hover:bg-[#047857] text-white px-4 py-2 min-h-[40px] sm:min-h-[36px] rounded-xl text-xs font-semibold shadow-xs transition">
+                  <FileDown size={14} aria-hidden="true" /> Ekspor Detail
                 </button>
               </div>
             </div>
@@ -4575,15 +4576,12 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
               className="px-3 py-2 border border-slate-200 rounded-2xl text-xs focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 focus:border-[#064e3b] bg-white font-semibold text-slate-700"
             >
               <option value="ALL">Semua Status</option>
-              <option value="Cek">⚠️ Cek</option>
-              <option value="Oke">🟢 Oke</option>
+              <option value="Cek">Cek</option>
+              <option value="Oke">Oke</option>
             </select>
             {zcoFilterStatus === 'Cek' && totalCekRows > 0 && (
               <div className="flex items-center gap-1.5 bg-red-50 border border-red-200 text-red-700 px-3 py-1.5 rounded-2xl text-[11px] font-bold shadow-sm">
-                <span className="flex h-2 w-2 relative">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
-                </span>
+                <span className="inline-flex rounded-full h-2 w-2 bg-red-600" aria-hidden="true"></span>
                 <span>Perlu Perbaikan: <strong className="text-xs font-extrabold">{totalCekRows}</strong></span>
               </div>
             )}
@@ -4712,11 +4710,11 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
                             Cek
                           </span>
                         ) : row.statusColor === 'green' ? (
-                          <span className="inline-flex items-center gap-1 bg-emerald-500 text-white px-2.5 py-0.5 rounded text-[10px] font-extrabold shadow-sm border border-emerald-600">
+                          <span className="inline-flex items-center gap-1 bg-[#047857] text-white px-2.5 py-0.5 rounded text-[10px] font-extrabold shadow-xs border border-[#064e3b]">
                             Oke
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 text-slate-400 px-2.5 py-0.5 rounded text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 text-slate-600 px-2.5 py-0.5 rounded text-[10px] font-bold">
                             -
                           </span>
                         )}
@@ -4774,7 +4772,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
       </div>
     )}
 
-      {/* 🔥 Danger Zone (Regional only) 🔥 */}
+      {/* Danger Zone (Regional only) */}
       {isAdmin && (
         <div className="no-print">
           <button
@@ -5113,7 +5111,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
             <button
               type="button"
               onClick={handleExportFuel}
-              className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 bg-amber-700 hover:bg-amber-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer"
             >
               <FileDown size={13} aria-hidden="true" /> Ekspor Excel
             </button>
@@ -5204,8 +5202,8 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
           </div>
         </div>
 
-        {/* ── Active Filter Status & Segmented Filter Pills Bar ── */}
-        <div className="md:sticky md:top-0 z-20 px-3.5 sm:px-5 py-2.5 sm:py-3 bg-white/95 backdrop-blur-md border-y border-slate-200/90 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3 shadow-2xs">
+        {/* Active Filter Status & Segmented Filter Pills Bar */}
+        <div className="md:sticky md:top-0 z-20 px-3.5 sm:px-5 py-2.5 sm:py-3 bg-white border-y border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3 shadow-2xs">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-bold text-slate-500">Filter Aktif:</span>
             <span className="bg-slate-100 border border-slate-200 px-3 py-1 rounded-lg text-xs font-bold text-slate-800 flex items-center gap-1.5 shadow-2xs">
@@ -5246,7 +5244,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
             {[
               { key: 'ALL', label: 'Semua', count: fuelStatusCounts.total, activeClass: 'bg-slate-900 text-white border-slate-900' },
               { key: 'OPTIMAL', label: 'Efisien', count: fuelStatusCounts.optimal, activeClass: 'bg-emerald-700 text-white border-emerald-700' },
-              { key: 'NORMAL', label: 'Waspada', count: fuelStatusCounts.normal, activeClass: 'bg-amber-600 text-white border-amber-600' },
+              { key: 'NORMAL', label: 'Waspada', count: fuelStatusCounts.normal, activeClass: 'bg-amber-700 text-white border-amber-700' },
               { key: 'BOROS', label: 'Boros', count: fuelStatusCounts.boros, activeClass: 'bg-rose-700 text-white border-rose-700' },
               { key: 'STANDBY', label: 'Standby / Rusak', count: fuelStatusCounts.standby, activeClass: 'bg-slate-700 text-white border-slate-700' },
               { key: 'NO_FUEL', label: 'Tanpa Solar', count: fuelStatusCounts.noFuel, activeClass: 'bg-amber-700 text-white border-amber-700' },
@@ -6310,24 +6308,26 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
           const totalActUpload = matchedUploadRows.reduce((sum, r) => sum + (r.activityQty || 0), 0);
 
           return (
-            <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 no-print">
-              <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
+            <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="zco-modal-title">
+              <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
                 {/* Header */}
-                <div className="p-5 bg-gradient-to-r from-emerald-800 to-teal-800 text-white flex justify-between items-center">
+                <div className="p-5 bg-[#064e3b] text-white flex justify-between items-center">
                   <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-xl bg-emerald-700/60 border border-emerald-500/30">
-                      <FileSpreadsheet size={20} className="text-emerald-200" />
+                    <div className="p-2 rounded-xl bg-white/15 border border-white/20">
+                      <FileSpreadsheet size={20} className="text-emerald-100" aria-hidden="true" />
                     </div>
                     <div>
-                      <h3 className="font-extrabold text-sm tracking-wide">Penerapan File SAP ZCO_CCTR_01</h3>
-                      <p className="text-[11px] text-emerald-200/90 mt-0.5">Konfigurasi bulan penerapan &amp; filter unit kebun</p>
+                      <h3 id="zco-modal-title" className="font-extrabold text-sm tracking-wide">Penerapan File SAP ZCO_CCTR_01</h3>
+                      <p className="text-[11px] text-emerald-100 mt-0.5">Konfigurasi bulan penerapan &amp; filter unit kebun</p>
                     </div>
                   </div>
                   <button
+                    type="button"
+                    aria-label="Tutup modal ZCO"
                     onClick={() => { setShowZcoUploadModal(false); setPendingZcoUpload(null); }}
-                    className="text-emerald-200 hover:text-white p-1 rounded-lg hover:bg-emerald-900/40 transition cursor-pointer"
+                    className="text-emerald-100 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition cursor-pointer"
                   >
-                    <X size={18} />
+                    <X size={18} aria-hidden="true" />
                   </button>
                 </div>
 
@@ -6416,9 +6416,9 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
                     type="button"
                     onClick={handleConfirmZCOUpload}
                     disabled={matchedUploadRows.length === 0 || !zcoUploadMonth || loading}
-                    className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
+                    className="px-5 py-2 bg-[#064e3b] hover:bg-[#047857] text-white rounded-xl text-xs font-extrabold transition shadow-xs disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Check size={14} /> Terapkan ke Periode {zcoUploadMonth}
+                    <Check size={14} aria-hidden="true" /> Terapkan ke Periode {zcoUploadMonth}
                   </button>
                 </div>
               </div>

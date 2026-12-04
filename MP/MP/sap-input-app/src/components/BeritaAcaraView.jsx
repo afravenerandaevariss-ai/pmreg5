@@ -707,18 +707,19 @@ export default function BeritaAcaraView({ currentUser, masterMap = null, equipme
         )}
 
         {isUserRole && loading && (
-          <div className="flex items-center gap-2 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-2 rounded-lg animate-pulse">
-            <RefreshCw className="animate-spin text-blue-600" size={14} />
+          <div className="flex items-center gap-2 text-xs font-semibold text-blue-800 bg-blue-50 border border-blue-200 px-3 py-2 rounded-lg">
+            <RefreshCw className="animate-spin text-blue-700" size={14} aria-hidden="true" />
             <span>Memuat data unit otomatis...</span>
           </div>
         )}
 
         <button
+          type="button"
           onClick={() => window.print()}
           disabled={!baData}
-          className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm px-4 py-2 rounded-lg transition-colors flex items-center gap-2 shadow-sm disabled:opacity-50"
+          className="bg-[#064e3b] hover:bg-[#047857] text-white font-medium text-sm px-4 py-2 rounded-lg transition-colors flex items-center gap-2 shadow-sm disabled:opacity-50"
         >
-          <Printer size={16} />
+          <Printer size={16} aria-hidden="true" />
           Cetak / PDF
         </button>
 
@@ -818,8 +819,9 @@ export default function BeritaAcaraView({ currentUser, masterMap = null, equipme
 
       {/* Info Status / Error */}
       {statusMsg && !error && (
-        <div className={`text-xs font-medium mb-4 pl-1 ${syncState === 'error' ? 'text-amber-700' : 'text-blue-600'}`}>
-          {syncState === 'error' ? '⚠️' : 'ℹ️'} {statusMsg}
+        <div className={`text-xs font-medium mb-4 pl-1 flex items-center gap-1.5 ${syncState === 'error' ? 'text-amber-800' : 'text-blue-700'}`}>
+          {syncState === 'error' && <AlertTriangle size={14} aria-hidden="true" />}
+          <span>{statusMsg}</span>
         </div>
       )}
 
