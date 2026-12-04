@@ -11,7 +11,7 @@ export const DEFAULT_VEHICLE_KEPEMILIKAN = 'Perusahaan';
 
 export const BA_UNIT_GROUPS = [
   {
-    label: '🌿 KEBUN',
+    label: 'KEBUN',
     options: [
       { value: 'Gunung Meliau|5E01', label: '5E01 - KEBUN GUNUNG MELIAU', unitName: 'Gunung Meliau', plantCode: '5E01' },
       { value: 'Gunung Mas|5E02', label: '5E02 - KEBUN GUNUNG MAS', unitName: 'Gunung Mas', plantCode: '5E02' },
@@ -33,7 +33,7 @@ export const BA_UNIT_GROUPS = [
     ],
   },
   {
-    label: '🏭 PABRIK / PKS',
+    label: 'PABRIK / PKS',
     options: [
       { value: 'PKS Gunung Meliau|5F01', label: '5F01 - PABRIK GUNUNG MELIAU', unitName: 'PKS Gunung Meliau', plantCode: '5F01' },
       { value: 'PKS Rimba Belian|5F04', label: '5F04 - PABRIK RIMBA BELIAN', unitName: 'PKS Rimba Belian', plantCode: '5F04' },
@@ -49,7 +49,7 @@ export const BA_UNIT_GROUPS = [
     ],
   },
   {
-    label: '🏢 DISTRIK',
+    label: 'DISTRIK',
     options: [
       { value: 'Distrik Kalimantan Barat|5D01', label: '5D01 - DISTRIK KALBAR', unitName: 'Distrik Kalimantan Barat', plantCode: '5D01' },
       { value: 'Distrik Kalimantan Timur|5D02', label: '5D02 - DISTRIK KALTIM', unitName: 'Distrik Kalimantan Timur', plantCode: '5D02' },

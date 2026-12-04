@@ -425,17 +425,18 @@ export default function MonitoringDashboard({
 
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => setShowMissingModal(true)}
-            className="bg-amber-500 hover:bg-amber-600 text-white px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm focus:outline-none"
+            className="bg-amber-700 hover:bg-amber-800 text-white px-3 sm:px-3.5 py-1.5 sm:py-2 min-h-[40px] sm:min-h-[36px] rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs"
             title="Lihat Detail Equipment Induk Yang Belum Di-input"
           >
-            <AlertCircle size={14} />
+            <AlertCircle size={14} aria-hidden="true" />
             <span className="hidden md:inline">Detail Belum Input ({missingInputData.length})</span>
             <span className="md:hidden">Belum Input</span>
           </button>
 
-          <button onClick={exportToExcel} className="bg-[#064e3b] hover:bg-[#022c22] text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-2 transition-all duration-200 shadow-sm hover:shadow focus:outline-none focus:ring-2 focus:ring-[#064e3b]/50 active:scale-95">
-            {loading ? <Loader2 size={14} className="animate-spin opacity-80" /> : <Download size={14} className="opacity-80" />} 
+          <button type="button" onClick={exportToExcel} className="bg-[#064e3b] hover:bg-[#022c22] text-white px-3 sm:px-4 py-1.5 sm:py-2 min-h-[40px] sm:min-h-[36px] rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-2 transition-colors shadow-xs">
+            {loading ? <Loader2 size={14} className="animate-spin opacity-90" aria-hidden="true" /> : <Download size={14} className="opacity-90" aria-hidden="true" />} 
             <span className="hidden sm:inline">Ekspor Data</span>
             <span className="inline sm:hidden">Ekspor</span>
           </button>
@@ -832,10 +833,11 @@ export default function MonitoringDashboard({
                   Total: <strong className="text-slate-800">{filteredMissingInputData.length}</strong> Equipment
                 </span>
                 <button
+                  type="button"
                   onClick={exportMissingToExcel}
-                  className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors"
+                  className="px-3.5 py-2 bg-[#064e3b] hover:bg-[#047857] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors"
                 >
-                  <Download size={14} />
+                  <Download size={14} aria-hidden="true" />
                   <span>Ekspor Excel</span>
                 </button>
               </div>
@@ -844,10 +846,10 @@ export default function MonitoringDashboard({
             {/* Modal Body Table */}
             <div className="flex-1 overflow-y-auto p-4 custom-scrollbar">
               {filteredMissingInputData.length === 0 ? (
-                <div className="text-center py-12 text-slate-500">
-                  <Check size={48} className="mx-auto text-emerald-500 mb-2" />
-                  <p className="font-bold text-slate-700">Semua Equipment Induk Telah Di-input!</p>
-                  <p className="text-xs text-slate-400 mt-1">Tidak ada data kosong yang belum terisi pada filter ini.</p>
+                <div className="text-center py-12 text-slate-600">
+                  <Check size={48} className="mx-auto text-[#047857] mb-2" aria-hidden="true" />
+                  <p className="font-bold text-slate-800">Semua Equipment Induk Telah Di-input!</p>
+                  <p className="text-xs text-slate-600 mt-1">Tidak ada data kosong yang belum terisi pada filter ini.</p>
                 </div>
               ) : (
                 <table className="w-full text-left text-xs border-collapse">

@@ -62,7 +62,7 @@ export default function WhatsAppSenderModal({ isOpen, onClose, summaryData, targ
 
   const handleSaveConfig = async () => {
     if (isDev && STRICT_PROD_GROUPS.some(id => String(targetPhone).includes(id))) {
-      setStatusMsg({ type: 'error', text: '🛡️ [DEV SAFETY GUARD] Tidak boleh menyimpan ID Grup PROD resmi di lingkungan DEV!' });
+      setStatusMsg({ type: 'error', text: '[DEV SAFETY GUARD] Tidak boleh menyimpan ID Grup PROD resmi di lingkungan DEV.' });
       return;
     }
     const config = {
@@ -102,7 +102,7 @@ export default function WhatsAppSenderModal({ isOpen, onClose, summaryData, targ
     const now = new Date();
     const timeFormatted = `${String(now.getHours()).padStart(2, '0')}.${String(now.getMinutes()).padStart(2, '0')}`;
 
-    let text = isDev ? `🧪 *[DEV TESTING - BUKAN DATA RESMI]*\n` : ``;
+    let text = isDev ? `*[DEV TESTING - BUKAN DATA RESMI]*\n` : ``;
     text += `*Monitoring Transaksi Logbook tanggal 1 s.d ${reportDateStr} ${timeFormatted}*\n`;
     text += `*REGIONAL 5 ${isDev ? '(DEV)' : ''}*\n`;
     text += `Target input logbook : *${reportDateStr}* (H-1)\n\n`;
@@ -130,7 +130,7 @@ export default function WhatsAppSenderModal({ isOpen, onClose, summaryData, targ
     text += `+-------+-------------------------+------+----------+-----+-----+--------+------------+------+\n`;
     text += `\`\`\`\n`;
     text += isDev 
-      ? `\n_🧪 Laporan pengujian simulasi DEV dari ${window.location.origin}_`
+      ? `\n_Laporan pengujian simulasi DEV dari ${window.location.origin}_`
       : `\n_Laporan otomatis dikirim setiap jam 08:00 WIB dari ${window.location.origin}_`;
 
     return text;
@@ -148,7 +148,7 @@ export default function WhatsAppSenderModal({ isOpen, onClose, summaryData, targ
     if (isDev && STRICT_PROD_GROUPS.some(id => cleanPhone.includes(id))) {
       setStatusMsg({
         type: 'error',
-        text: '🛡️ [DEV SAFETY GUARD] Pengiriman ke grup PROD resmi utama diblokir pada mode DEV! Ubah target ke nomor/grup testing Anda di tab Pengaturan.'
+        text: '[DEV SAFETY GUARD] Pengiriman ke grup PROD resmi utama diblokir pada mode DEV. Ubah target ke nomor/grup testing Anda di tab Pengaturan.'
       });
       return;
     }
@@ -167,7 +167,7 @@ export default function WhatsAppSenderModal({ isOpen, onClose, summaryData, targ
     if (isDev && STRICT_PROD_GROUPS.some(id => cleanPhone.includes(id))) {
       setStatusMsg({
         type: 'error',
-        text: '🛡️ [DEV SAFETY GUARD] Pengiriman ke grup PROD resmi utama diblokir pada mode DEV!'
+        text: '[DEV SAFETY GUARD] Pengiriman ke grup PROD resmi utama diblokir pada mode DEV.'
       });
       return;
     }
@@ -188,7 +188,7 @@ export default function WhatsAppSenderModal({ isOpen, onClose, summaryData, targ
         const msgId = data.dispatchResult?.detail?.results?.message_id || data.dispatchResult?.detail?.message_id || '';
         setStatusMsg({
           type: 'success',
-          text: `🎉 Berhasil! Pesan WhatsApp terkirim ke ${data.target || targetPhone} via Gateway! ${msgId ? '(ID: ' + msgId + ')' : ''}`
+          text: `Berhasil! Pesan WhatsApp terkirim ke ${data.target || targetPhone} via Gateway. ${msgId ? '(ID: ' + msgId + ')' : ''}`
         });
         loadLogs();
       } else if (data.devSafetyGuard) {
@@ -221,12 +221,12 @@ export default function WhatsAppSenderModal({ isOpen, onClose, summaryData, targ
     if (isDev && STRICT_PROD_GROUPS.some(id => cleanPhone.includes(id))) {
       setStatusMsg({
         type: 'error',
-        text: '🛡️ [DEV SAFETY GUARD] Pengiriman ke grup PROD resmi utama diblokir pada mode DEV!'
+        text: '[DEV SAFETY GUARD] Pengiriman ke grup PROD resmi utama diblokir pada mode DEV.'
       });
       return;
     }
     setSending(true);
-    setStatusMsg({ type: 'info', text: '📸 Mengambil screenshot HD tabel rekap...' });
+    setStatusMsg({ type: 'info', text: 'Mengambil screenshot HD tabel rekap...' });
 
     let imageBase64 = null;
     try {
@@ -239,11 +239,11 @@ export default function WhatsAppSenderModal({ isOpen, onClose, summaryData, targ
     }
 
     try {
-      setStatusMsg({ type: 'info', text: '📤 Mengirim Gambar Rekap HD ke WhatsApp Gateway...' });
+      setStatusMsg({ type: 'info', text: 'Mengirim Gambar Rekap HD ke WhatsApp Gateway...' });
       const now = new Date();
       const timeStr = `${String(now.getHours()).padStart(2, '0')}.${String(now.getMinutes()).padStart(2, '0')}`;
       const caption = isDev
-        ? `🧪 *[DEV TESTING - devpmreg5.afratarigan.my.id]*\n*Monitoring Transaksi Logbook REGIONAL 5*\n*Update ${timeStr} WIB*\n\n_Laporan rekap kendaraan format HD Gambar via GoWA Gateway._`
+        ? `*[DEV TESTING - devpmreg5.afratarigan.my.id]*\n*Monitoring Transaksi Logbook REGIONAL 5*\n*Update ${timeStr} WIB*\n\n_Laporan rekap kendaraan format HD Gambar via GoWA Gateway._`
         : `*Monitoring Transaksi Logbook REGIONAL 5*\n*Update ${timeStr} WIB*\n\n_Laporan otomatis format HD Gambar via GoWA Gateway._`;
 
       const res = await fetch('/api/send-wa?force=true', {
@@ -262,7 +262,7 @@ export default function WhatsAppSenderModal({ isOpen, onClose, summaryData, targ
         const msgId = data.dispatchResult?.detail?.results?.message_id || data.dispatchResult?.detail?.message_id || '';
         setStatusMsg({
           type: 'success',
-          text: `🎉 Berhasil! Gambar Rekap HD terkirim ke ${data.target || targetPhone}! ${msgId ? '(ID: ' + msgId + ')' : ''}`
+          text: `Berhasil! Gambar Rekap HD terkirim ke ${data.target || targetPhone}. ${msgId ? '(ID: ' + msgId + ')' : ''}`
         });
         loadLogs();
       } else if (data.devSafetyGuard) {
@@ -282,30 +282,30 @@ export default function WhatsAppSenderModal({ isOpen, onClose, summaryData, targ
   const currentReportText = generateWAText();
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="wa-modal-title">
+      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
         
         {/* Modal Header */}
         <div className={`p-5 flex justify-between items-center text-white ${
           isDev 
-            ? 'bg-gradient-to-r from-amber-700 via-orange-700 to-amber-900' 
-            : 'bg-gradient-to-r from-emerald-800 to-teal-700'
+            ? 'bg-amber-800' 
+            : 'bg-[#064e3b]'
         }`}>
           <div className="flex items-center gap-3">
-            <div className={`p-2.5 rounded-2xl border ${
-              isDev ? 'bg-amber-600/50 border-amber-400/30' : 'bg-emerald-600/50 border-emerald-400/30'
+            <div className={`p-2.5 rounded-xl border ${
+              isDev ? 'bg-amber-900/50 border-amber-500/40' : 'bg-white/15 border-white/20'
             }`}>
-              <MessageSquare size={22} className={isDev ? 'text-amber-200' : 'text-emerald-200'} />
+              <MessageSquare size={22} className={isDev ? 'text-amber-100' : 'text-emerald-100'} aria-hidden="true" />
             </div>
             <div>
-              <h2 className="font-extrabold text-base tracking-wide flex items-center gap-2">
+              <h2 id="wa-modal-title" className="font-extrabold text-base tracking-wide flex items-center gap-2 flex-wrap">
                 Otomatisasi WhatsApp Logbook
                 {isDev ? (
-                  <span className="bg-amber-400 text-slate-900 font-extrabold text-[10px] px-2.5 py-0.5 rounded-full shadow-sm">
-                    🧪 DEV TESTING (SAFE MODE)
+                  <span className="bg-amber-300 text-slate-950 font-extrabold text-[10px] px-2.5 py-0.5 rounded-md">
+                    DEV TESTING (SAFE MODE)
                   </span>
                 ) : (
-                  <span className="bg-emerald-500/40 text-emerald-100 text-[10px] px-2 py-0.5 rounded-full border border-emerald-300/30">
+                  <span className="bg-white/15 text-emerald-100 text-[10px] px-2 py-0.5 rounded-md border border-white/20">
                     Daily 08:00 AM
                   </span>
                 )}
@@ -392,20 +392,22 @@ export default function WhatsAppSenderModal({ isOpen, onClose, summaryData, targ
 
                 <div className="flex gap-2 flex-wrap items-center">
                   <button
+                    type="button"
                     onClick={handleSendImageNow}
                     disabled={sending}
-                    className="flex items-center gap-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:from-emerald-400 disabled:to-teal-400 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-md"
+                    className="flex items-center gap-1.5 bg-[#064e3b] hover:bg-[#047857] disabled:bg-emerald-800/50 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-xs"
                   >
-                    <ImageIcon size={14} className={sending ? 'animate-spin' : ''} />
-                    {sending ? 'Memproses...' : '📸 Kirim Gambar Rekap HD'}
+                    <ImageIcon size={14} className={sending ? 'animate-spin' : ''} aria-hidden="true" />
+                    {sending ? 'Memproses...' : 'Kirim Gambar Rekap HD'}
                   </button>
                   <button
+                    type="button"
                     onClick={handleSendNow}
                     disabled={sending}
-                    className="flex items-center gap-1.5 bg-slate-700 hover:bg-slate-800 disabled:bg-slate-400 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-sm"
+                    className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 disabled:bg-slate-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-xs"
                   >
-                    <Send size={12} className={sending ? 'animate-spin' : ''} />
-                    💬 Kirim Teks
+                    <Send size={12} className={sending ? 'animate-spin' : ''} aria-hidden="true" />
+                    Kirim Teks
                   </button>
                   <button
                     onClick={handleCopyText}
@@ -561,9 +563,10 @@ export default function WhatsAppSenderModal({ isOpen, onClose, summaryData, targ
                     </span>
                   </div>
                   <button
+                    type="button"
                     onClick={() => setAutoSendEnabled(!autoSendEnabled)}
-                    className={`px-3 py-1 rounded-full text-xs font-bold transition ${
-                      autoSendEnabled ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-700'
+                    className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
+                      autoSendEnabled ? 'bg-[#064e3b] text-white' : 'bg-slate-200 text-slate-800'
                     }`}
                   >
                     {autoSendEnabled ? 'Status: AKTIF' : 'Status: NON-AKTIF'}

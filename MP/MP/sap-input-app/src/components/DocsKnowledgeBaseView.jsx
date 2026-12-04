@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
   BookOpen, Search, Copy, Check, ChevronRight, ArrowLeft,
-  Sparkles, FileText, Database, Shield, Settings, Activity, Truck, Hammer,
+  FileText, Database, Shield, Settings, Activity, Truck, Hammer,
   Plus, Edit3, Trash2, Tag, CheckCircle, AlertCircle, Bookmark, Compass,
   MessageSquare, X, Sun, Moon, Terminal, Code, Server, Layers, Cpu,
   FileSpreadsheet, ExternalLink, RefreshCw, Key, Clock, HelpCircle, HardDrive
@@ -291,10 +291,9 @@ export default function DocsKnowledgeBaseView({ currentUser, onBackToApp }) {
         return (
           <div className="space-y-8">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold mb-3 shadow-xs">
-                <Sparkles size={13} className="text-emerald-600" />
+              <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#064e3b] mb-2">
                 Portal Resmi ERP SAP PM Regional V
-              </div>
+              </p>
               <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 mb-4">
                 Pusat Pengetahuan &amp; SOP PM Regional 5
               </h1>
@@ -382,7 +381,7 @@ curl -X GET "https://pmreg5.afratarigan.my.id/postgrest/vehicle_logs?plant=eq.5F
                   href="https://wa.me/6281251334618?text=Halo%20Keyuser%20PM%20Regional%205,%20saya%20memerlukan%20bantuan%20seputar%20sistem"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-all shadow-sm active:scale-95 flex items-center gap-2 cursor-pointer shrink-0"
+                  className="px-5 py-2.5 bg-[#064e3b] hover:bg-[#047857] text-white font-bold text-xs rounded-xl transition-all shadow-sm active:scale-95 flex items-center gap-2 cursor-pointer shrink-0"
                 >
                   <MessageSquare size={14} />
                   WhatsApp Helpdesk
@@ -1282,7 +1281,7 @@ WHERE nik = '13004627';`}
                     setArticleForm({ category: 'SAP PM & Otorisasi', q: '', a: '', tags: '' });
                     setIsEditModalOpen(true);
                   }}
-                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition-all shadow-sm cursor-pointer shrink-0"
+                  className="px-4 py-2.5 bg-[#064e3b] hover:bg-[#047857] text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition-all shadow-sm cursor-pointer shrink-0"
                 >
                   <Plus size={15} />
                   Tambah Q&amp;A Baru
@@ -1378,12 +1377,12 @@ export async function saveKnowledgeBase(articles) {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-800 font-sans flex flex-col antialiased">
-      {/* ── TOP HEADER BAR (PM Regional 5 Docs - Mode Terang) ── */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 h-14 flex items-center justify-between px-4 sm:px-6 shadow-xs">
+      {/* TOP HEADER BAR (PM Regional 5 Docs - Mode Terang) */}
+      <header className="sticky top-0 z-40 bg-white border-b border-slate-200 h-14 flex items-center justify-between px-4 sm:px-6 shadow-xs">
         {/* Left: Logo */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black rounded-lg text-xs tracking-wider uppercase shadow-xs">
+            <span className="px-2.5 py-0.5 bg-[#064e3b] text-white font-black rounded-lg text-xs tracking-wider uppercase">
               PM REG 5
             </span>
             <span className="text-slate-800 font-bold text-sm">Knowledge Base &amp; Docs</span>
@@ -1393,14 +1392,15 @@ export async function saveKnowledgeBase(articles) {
         {/* Center: Search Box (Ctrl + K) */}
         <div className="flex-1 max-w-md mx-4 hidden md:block">
           <button
+            type="button"
             onClick={() => setIsSearchModalOpen(true)}
-            className="w-full flex items-center justify-between px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200/70 border border-slate-200 rounded-xl text-xs text-slate-500 transition-colors shadow-inner cursor-pointer"
+            className="w-full flex items-center justify-between px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200/70 border border-slate-200 rounded-xl text-xs text-slate-600 transition-colors cursor-pointer"
           >
             <span className="flex items-center gap-2">
-              <Search size={14} className="text-slate-400" />
+              <Search size={14} className="text-slate-600" aria-hidden="true" />
               Cari dokumentasi, T-Code SAP, SOP...
             </span>
-            <kbd className="px-1.5 py-0.5 bg-white border border-slate-200 text-[10px] text-slate-500 rounded-md font-mono shadow-2xs">
+            <kbd className="px-1.5 py-0.5 bg-white border border-slate-200 text-[10px] text-slate-600 rounded-md font-mono shadow-2xs">
               Ctrl K
             </kbd>
           </button>
@@ -1409,15 +1409,16 @@ export async function saveKnowledgeBase(articles) {
         {/* Right: Actions */}
         <div className="flex items-center gap-2.5">
           <button
+            type="button"
             onClick={() => setActiveDocId('qa-knowledge-base')}
-            className="hidden sm:flex items-center gap-1.5 text-xs text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer font-medium"
+            className="hidden sm:flex items-center gap-1.5 text-xs text-slate-700 hover:text-slate-900 px-3 py-1.5 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer font-medium"
           >
-            <Bookmark size={13} className="text-amber-600" />
+            <Bookmark size={13} className="text-amber-700" aria-hidden="true" />
             Dictionary
           </button>
 
-          <span className="text-xs px-2.5 py-1 bg-slate-100 border border-slate-200 rounded-xl text-slate-600 font-medium">
-            🇮🇩 ID
+          <span className="text-xs px-2.5 py-1 bg-slate-100 border border-slate-200 rounded-xl text-slate-700 font-mono font-semibold">
+            ID
           </span>
 
           <button
@@ -1699,7 +1700,7 @@ export async function saveKnowledgeBase(articles) {
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
+                  className="px-4 py-2 bg-[#064e3b] hover:bg-[#047857] text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
                 >
                   {isSaving ? 'Menyimpan...' : 'Simpan ke Cloud'}
                 </button>
