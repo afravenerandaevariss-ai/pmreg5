@@ -29,7 +29,7 @@ const GOWA_PASS = process.env.GOWA_PASS || 'Akuhebat#1';
 // ─────────────────────────────────────────────────────────────
 // SAFETY GUARD: STRICT DEV / PROD ISOLATION
 // ─────────────────────────────────────────────────────────────
-const PROD_GROUP_JIDS = ['120363041780234935@g.us', '120363430505509462@g.us'];
+const PROD_GROUP_JIDS = ['120363041780234935@g.us'];
 
 // Detect whether running in DEV or PROD
 const APP_URL = process.env.APP_URL || process.env.VITE_APP_BASE_URL || process.env.VITE_SUPABASE_URL || 'https://devpmreg5.afratarigan.my.id';
@@ -224,9 +224,24 @@ async function getActiveDeviceId(authHeader) {
 }
 
 // ---------------------------------------------------------
-// LOGBOOK PMREG5 LOGIC
+// PMREG5 REPORT LOGIC (Rekap Monitoring HM Equipment + optional Vehicle)
 // ---------------------------------------------------------
-async function sendPmreg5Screenshot(pngBuffer, deviceId, authHeader) {
+const CHROME_LAUNCH_ARGS = [
+  '--no-sandbox',
+  '--disable-setuid-sandbox',
+  '--disable-dev-shm-usage',
+  '--use-gl=swiftshader',                    // fix: rendering software agar tidak hitam
+  '--use-angle=swiftshader-webgl',            // fix: WebGL via swiftshader
+  '--force-color-profile=srgb',               // fix: warna CSS tampil benar
+  '--run-all-compositor-stages-before-draw',  // fix: tunggu render selesai
+  '--disable-features=VizDisplayCompositor',
+  '--font-render-hinting=none',
+  '--disable-background-timer-throttling',
+  '--disable-renderer-backgrounding',
+  '--disable-backgrounding-occluded-windows',
+];
+
+async function sendPmreg5Screenshot(pngBuffer, deviceId, authHeader, { mode = 'rekap' } = {}) {
   logStep('Sending PMReg5 HD Document via GoWA...');
   const now = new Date();
   const optionsDate = { timeZone: 'Asia/Jakarta', day: '2-digit', month: '2-digit', year: 'numeric' };
@@ -240,8 +255,15 @@ async function sendPmreg5Screenshot(pngBuffer, deviceId, authHeader) {
   const dateFormatted = `${dayStr}/${monthStr}/${yearStr}`;
   const timeFormatted = formatterTime.format(now).replace(':', '.');
 
+  const titlePrefix = mode === 'vehicle'
+    ? 'Monitoring Transaksi Logbook'
+    : 'Rekap Monitoring HM Equipment';
+  const fileName = mode === 'vehicle'
+    ? 'Rekap_Logbook_Regional5_HD.png'
+    : 'Rekap_Monitoring_HM_Regional5_HD.png';
+
   let caption = isDev ? `🧪 *[DEV TESTING - BUKAN DATA RESMI]*\n` : ``;
-  caption += `*Monitoring Transaksi Logbook tanggal 1 s.d ${dateFormatted} ${timeFormatted}*\n`;
+  caption += `*${titlePrefix} tanggal 1 s.d ${dateFormatted} ${timeFormatted}*\n`;
   caption += `*REGIONAL 5 ${isDev ? '(DEV SIMULATION)' : ''}*\n\n`;
 
   if (isDev && TARGET_GROUP_JIDS.length === 0) {
@@ -256,7 +278,7 @@ async function sendPmreg5Screenshot(pngBuffer, deviceId, authHeader) {
     formData.append('phone', groupId.trim());
     formData.append('caption', caption);
     const blob = new Blob([pngBuffer], { type: 'image/png' });
-    formData.append('image', blob, `Rekap_Logbook_Regional5_HD.png`);
+    formData.append('image', blob, fileName);
     formData.append('is_hd', 'true');
     formData.append('compress', 'false');
 
@@ -285,98 +307,53 @@ async function sendPmreg5Screenshot(pngBuffer, deviceId, authHeader) {
   return { success: overallSuccess };
 }
 
-async function capturePmreg5Screenshot() {
-  const period = await detectLatestDataMonth();
-  let url = `${APP_URL}/?hideNav=true&tab=vehicle&screenshotMode=true&t=${Date.now()}`;
-  if (period?.month) {
-    url += `&month=${encodeURIComponent(period.month)}&targetDate=${encodeURIComponent(period.date)}`;
-    logStep(`[PMReg5] Periode berdata terdeteksi: ${period.month} (transaksi terakhir ${period.date})`);
-  } else {
-    logStep('[PMReg5] Tidak dapat mendeteksi periode berdata; memakai default bulan berjalan.');
-  }
-  const targetUrl = url;
+async function captureAppSheetScreenshot({ mode, targetUrl, selector, waitReadyFn, resizeViewport, minBytes = 30000 }) {
   let attempt = 1;
   let browser = null;
 
   while (attempt <= MAX_RETRIES) {
     try {
-      logStep(`[PMReg5] Attempt ${attempt}/${MAX_RETRIES}...`);
+      logStep(`[PMReg5:${mode}] Attempt ${attempt}/${MAX_RETRIES}...`);
       browser = await puppeteer.launch({
         executablePath: getChromePath(),
         headless: 'new',
-        // Default protocolTimeout = 180s. waitForFunction di bawah memakai 240s,
+        // Default protocolTimeout = 180s. waitForFunction di bawah bisa sampai 240s,
         // sehingga CDP call mati lebih dulu ("Runtime.callFunctionOn timed out").
         protocolTimeout: 300000,
-        args: [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--use-gl=swiftshader',                    // fix: rendering software agar tidak hitam
-          '--use-angle=swiftshader-webgl',            // fix: WebGL via swiftshader
-          '--force-color-profile=srgb',               // fix: warna CSS tampil benar
-          '--run-all-compositor-stages-before-draw',  // fix: tunggu render selesai
-          '--disable-features=VizDisplayCompositor',
-          '--font-render-hinting=none',
-          '--disable-background-timer-throttling',
-          '--disable-renderer-backgrounding',
-          '--disable-backgrounding-occluded-windows',
-        ]
+        args: CHROME_LAUNCH_ARGS
       });
 
       const page = await browser.newPage();
       page.on('console', msg => console.log('BROWSER LOG:', msg.text()));
       page.on('pageerror', err => console.log('BROWSER ERROR:', err.message));
       page.on('response', resp => { if (resp.status() === 401) console.log('401 URL:', resp.url()); });
-      await page.setViewport({ width: 1400, height: 900, deviceScaleFactor: 2 });
-      
+      await page.setViewport({ width: 1600, height: 1000, deviceScaleFactor: 2 });
+
       if (APP_URL.includes('devpmreg5') || process.env.HTTP_AUTH_USER) {
         const u = process.env.HTTP_AUTH_USER || 'Admin';
         const p = process.env.HTTP_AUTH_PASS || 'Akuhebat#1';
         await page.authenticate({ username: u, password: p });
       }
 
-      logStep('[PMReg5] Membuka halaman dan menunggu load awal...');
-      // networkidle0 TIDAK dipakai: app melakukan polling/upsert berkala sehingga
-      // network tidak pernah idle → goto selalu timeout 90s.
+      logStep(`[PMReg5:${mode}] Membuka halaman dan menunggu load awal...`);
       await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 90000 });
-      await page.waitForSelector('#excel-report-sheet', { visible: true, timeout: 60000 });
+      await page.waitForSelector(selector, { visible: true, timeout: 60000 });
 
-      logStep('[PMReg5] Tahan lebih lama untuk memastikan data fresh selesai di-fetch dari server...');
-      // Terukur di server: 21 request REST (~19.4 MB) baru selesai pada t≈106s.
-      // Timeout 120s terlalu mepet sehingga attempt 1 sering gagal dan harus retry.
-      const isReady = await page.waitForFunction(() => {
-        const table = document.querySelector('#excel-report-sheet table');
-        if (!table) return false;
-        const rows = Array.from(table.querySelectorAll('tbody tr'));
-        if (rows.length < 5) return false;
+      await waitReadyFn(page);
 
-        // WAJIB: minimal satu baris punya Total Transaksi > 0.
-        // '#data-ready' TIDAK dipakai karena muncul prematur (~15s) sebelum
-        // vehicle_logs selesai di-fetch (~106s) → screenshot jadi kosong/hitam.
-        return rows.some(r => {
-          const tds = r.querySelectorAll('td');
-          if (tds.length <= 8) return false;
-          const tx = parseInt(tds[8].innerText.trim(), 10);
-          return !isNaN(tx) && tx > 0;
-        });
-      }, { timeout: 240000, polling: 500 });
-
-      if (!isReady) throw new Error('Data rendering checks timed out or failed.');
-
-      // Tahan lebih lama: Beri waktu ekstra 10 detik agar seluruh badge status & warna selesai dirender
-      logStep('[PMReg5] Data terdeteksi masuk! Menahan 10 detik ekstra agar visual stabil...');
-      await new Promise(resolve => setTimeout(resolve, 10000));
-
-      const element = await page.$('#excel-report-sheet');
+      const element = await page.$(selector);
+      if (!element) throw new Error(`Element ${selector} not found.`);
       const boundingBox = await element.boundingBox();
-      
-      await page.setViewport({ width: 1400, height: Math.ceil(boundingBox.height) + 100, deviceScaleFactor: 2 });
+      if (!boundingBox) throw new Error(`Bounding box for ${selector} unavailable.`);
+
+      const vp = resizeViewport(boundingBox);
+      await page.setViewport(vp);
       const uint8Array = await element.screenshot({ type: 'png' });
       const pngBuffer = Buffer.from(uint8Array);
-      
-      if (pngBuffer.length < 50000) throw new Error(`Screenshot size is too small.`);
 
-      logStep(`[PMReg5] Screenshot successfully taken! Size: ${(pngBuffer.length / 1024).toFixed(2)} KB`);
+      if (pngBuffer.length < minBytes) throw new Error(`Screenshot size is too small (${pngBuffer.length} bytes).`);
+
+      logStep(`[PMReg5:${mode}] Screenshot successfully taken! Size: ${(pngBuffer.length / 1024).toFixed(2)} KB`);
       if (!fs.existsSync('public')) fs.mkdirSync('public');
       fs.writeFileSync('public/rekap.png', pngBuffer);
       await browser.close();
@@ -384,19 +361,82 @@ async function capturePmreg5Screenshot() {
 
       const authHeader = 'Basic ' + Buffer.from(`${GOWA_USER}:${GOWA_PASS}`).toString('base64');
       const deviceId = await getActiveDeviceId(authHeader);
-      return await sendPmreg5Screenshot(pngBuffer, deviceId, authHeader);
+      return await sendPmreg5Screenshot(pngBuffer, deviceId, authHeader, { mode });
     } catch (error) {
-      console.error(`[PMReg5] ❌ Attempt ${attempt} failed:`, error.message);
-      if (browser) await browser.close().catch(()=> {});
+      console.error(`[PMReg5:${mode}] ❌ Attempt ${attempt} failed:`, error.message);
+      if (browser) await browser.close().catch(() => {});
       if (attempt >= MAX_RETRIES) {
-        console.error('[PMReg5] 🚨 Max retries reached.');
-        return { success: false }; // Continue to next script instead of exiting
+        console.error(`[PMReg5:${mode}] 🚨 Max retries reached.`);
+        return { success: false };
       }
       attempt++;
       await new Promise(res => setTimeout(res, 5000));
     }
   }
   return { success: false };
+}
+
+async function capturePmreg5Screenshot() {
+  let url = `${APP_URL}/?hideNav=true&tab=rekap&screenshotMode=true&t=${Date.now()}`;
+  if (process.env.REPORT_MONTH) {
+    url += `&month=${encodeURIComponent(process.env.REPORT_MONTH)}`;
+  }
+  return captureAppSheetScreenshot({
+    mode: 'rekap',
+    targetUrl: url,
+    selector: '#rekap-report-sheet',
+    waitReadyFn: async (page) => {
+      logStep('[PMReg5:rekap] Menunggu data Rekap Monitoring HM selesai dimuat...');
+      await page.waitForSelector('#rekap-data-ready', { timeout: 120000 });
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    },
+    resizeViewport: (box) => ({
+      width: Math.max(1400, Math.ceil(box.width) + 32),
+      height: Math.ceil(box.height) + 32,
+      deviceScaleFactor: 2
+    }),
+    minBytes: 30000
+  });
+}
+
+async function captureVehicleScreenshot() {
+  const period = await detectLatestDataMonth();
+  let url = `${APP_URL}/?hideNav=true&tab=vehicle&screenshotMode=true&t=${Date.now()}`;
+  if (period?.month) {
+    url += `&month=${encodeURIComponent(period.month)}&targetDate=${encodeURIComponent(period.date)}`;
+    logStep(`[PMReg5:vehicle] Periode berdata terdeteksi: ${period.month} (transaksi terakhir ${period.date})`);
+  } else {
+    logStep('[PMReg5:vehicle] Tidak dapat mendeteksi periode berdata; memakai default bulan berjalan.');
+  }
+  return captureAppSheetScreenshot({
+    mode: 'vehicle',
+    targetUrl: url,
+    selector: '#excel-report-sheet',
+    waitReadyFn: async (page) => {
+      logStep('[PMReg5:vehicle] Tahan lebih lama untuk memastikan data fresh selesai di-fetch dari server...');
+      const isReady = await page.waitForFunction(() => {
+        const table = document.querySelector('#excel-report-sheet table');
+        if (!table) return false;
+        const rows = Array.from(table.querySelectorAll('tbody tr'));
+        if (rows.length < 5) return false;
+        return rows.some(r => {
+          const tds = r.querySelectorAll('td');
+          if (tds.length <= 8) return false;
+          const tx = parseInt(tds[8].innerText.trim(), 10);
+          return !isNaN(tx) && tx > 0;
+        });
+      }, { timeout: 240000, polling: 500 });
+      if (!isReady) throw new Error('Data rendering checks timed out or failed.');
+      logStep('[PMReg5:vehicle] Data terdeteksi masuk! Menahan 10 detik ekstra agar visual stabil...');
+      await new Promise(resolve => setTimeout(resolve, 10000));
+    },
+    resizeViewport: (box) => ({
+      width: 1400,
+      height: Math.ceil(box.height) + 100,
+      deviceScaleFactor: 2
+    }),
+    minBytes: 50000
+  });
 }
 
 
@@ -744,6 +784,12 @@ async function main() {
       await sendReminder(14);
     } else if (actionArg === '07:00' || actionArg === '14:00') {
       result = await sendReminder(actionArg === '07:00' ? 7 : 14);
+    } else if (actionArg === 'rekap') {
+      console.log('\n--- STARTING REKAP HM REPORT ---');
+      result = await capturePmreg5Screenshot();
+    } else if (actionArg === 'vehicle') {
+      console.log('\n--- STARTING VEHICLE LOGBOOK REPORT ---');
+      result = await captureVehicleScreenshot();
     } else if (actionArg === 'cmms' || actionArg === '15:00') {
       if (!isDev && !process.env.CMMS_TARGET_JIDS) {
         CMMS_TARGET_JIDS = ['120363041780234935@g.us', '6285250225496@s.whatsapp.net', '120363427588107428@g.us'];
