@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import JSZip from 'jszip';
 import { format } from 'date-fns';
 
 export const DEFAULT_SAP_HEADERS = [
@@ -70,8 +71,89 @@ function forceSapTextColumns(ws, headers) {
   const eqIdx = safeHeaders.findIndex(h => typeof h === 'string' && h.includes('Equipment Number'));
   const mpIdx = safeHeaders.findIndex(h => typeof h === 'string' && (h.includes('Measuring point') || h.toLowerCase().includes('meas. point') || h.toLowerCase().includes('measuring pt')));
   const dateIdx = safeHeaders.findIndex(h => typeof h === 'string' && (h.includes('Measurement Date') || h.toLowerCase().includes('date')));
-  const timeIdx = safeHeaders.findIndex(h => typeof h === 'string' && (h.includes('Measurement Time') || h.toLowerCase().includes('time')));
-  forceColumnsAsText(ws, [eqIdx, mpIdx, dateIdx, timeIdx]);
+  // Leave Measurement Time (Col F) as General per SAP ZPMIK22 compatibility (only B, D, E forced to '@')
+  forceColumnsAsText(ws, [eqIdx, mpIdx, dateIdx]);
+}
+
+export const SAP_XLSX_WRITE_OPTIONS = Object.freeze({
+  bookType: 'xlsx',
+  bookSST: true,
+  compression: true,
+});
+
+/**
+ * Generate a clean OOXML .xlsx buffer matching Microsoft Excel's structure for SAP ZPMIK22:
+ * - bookSST: true (sharedStrings.xml with t="s" instead of formula string t="str")
+ * - DEFLATE ZIP compression with valid entry timestamps
+ * - Removes SheetJS xl/metadata.xml (XLDAPR) and non-standard numFmtId="56"
+ */
+export async function buildCleanSapXlsxUint8(wb) {
+  const rawBase64 = XLSX.write(wb, { ...SAP_XLSX_WRITE_OPTIONS, type: 'base64' });
+  if (typeof rawBase64 !== 'string' || rawBase64.length === 0) {
+    throw new Error(`Unexpected XLSX.write output: ${typeof rawBase64}`);
+  }
+  const zip = await new JSZip().loadAsync(rawBase64, { base64: true });
+
+  if (zip.file('xl/metadata.xml')) {
+    zip.remove('xl/metadata.xml');
+  }
+  const relsFile = zip.file('xl/_rels/workbook.xml.rels');
+  if (relsFile) {
+    const relsXml = await relsFile.async('string');
+    zip.file(
+      'xl/_rels/workbook.xml.rels',
+      relsXml.replace(/<Relationship\b[^>]*Target="metadata\.xml"[^>]*\/?>/gi, '')
+    );
+  }
+  const ctFile = zip.file('[Content_Types].xml');
+  if (ctFile) {
+    const ctXml = await ctFile.async('string');
+    zip.file(
+      '[Content_Types].xml',
+      ctXml.replace(/<Override\b[^>]*PartName="\/xl\/metadata\.xml"[^>]*\/?>/gi, '')
+    );
+  }
+  const stylesFile = zip.file('xl/styles.xml');
+  if (stylesFile) {
+    const stylesXml = await stylesFile.async('string');
+    zip.file('xl/styles.xml', stylesXml.replace(/<numFmts\b[^>]*>[\s\S]*?<\/numFmts>/gi, ''));
+  }
+
+  const now = new Date();
+  Object.values(zip.files).forEach(entry => {
+    if (!entry.dir) entry.date = now;
+  });
+
+  return zip.generateAsync({
+    type: 'uint8array',
+    compression: 'DEFLATE',
+    compressionOptions: { level: 6 },
+  });
+}
+
+function writeSapWorkbook(wb, fileName) {
+  if (typeof document === 'undefined') {
+    XLSX.writeFile(wb, fileName, { ...SAP_XLSX_WRITE_OPTIONS });
+    return;
+  }
+  buildCleanSapXlsxUint8(wb)
+    .then(bytes => {
+      const blob = new Blob([bytes], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    })
+    .catch(err => {
+      console.warn('[excel] OOXML cleanup fallback:', err);
+      XLSX.writeFile(wb, fileName, { ...SAP_XLSX_WRITE_OPTIONS });
+    });
 }
 
 /**
@@ -398,7 +480,7 @@ export function exportToSAP(headers, originalData, updatedEquipments, docDetails
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
   
-  XLSX.writeFile(wb, `SAP_Export_${format(new Date(), 'yyyyMMdd_HHmmss')}.xlsx`);
+  writeSapWorkbook(wb, `SAP_Export_${format(new Date(), 'yyyyMMdd_HHmmss')}.xlsx`);
 }
 
 /**
@@ -711,7 +793,7 @@ export function exportDailyToSAP(headers, originalData, equipments, dailyLogsMap
   const dateStr = parts.length === 3 ? `${parts[2]}${parts[1]}${parts[0].slice(-2)}` : format(new Date(), 'ddMMyy');
   const fileName = `hm${plantCode}-${dateStr}.xlsx`;
   
-  XLSX.writeFile(wb2, fileName);
+  writeSapWorkbook(wb2, fileName);
   return wb2;
 }
 
@@ -943,7 +1025,7 @@ export function exportAccumulatedToSAP(headers, originalData, equipments, dailyL
   const dateStrStart = cleanStart.length === 3 ? `${cleanStart[2]}${cleanStart[1]}${cleanStart[0].slice(-2)}` : format(new Date(startDate), 'ddMMyy');
   const dateStrEnd = cleanEnd.length === 3 ? `${cleanEnd[2]}${cleanEnd[1]}${cleanEnd[0].slice(-2)}` : format(new Date(endDate), 'ddMMyy');
   const fileName = `hm${plantCode}-akum_${dateStrStart}-${dateStrEnd}.xlsx`;
-  XLSX.writeFile(wb, fileName);
+  writeSapWorkbook(wb, fileName);
   return wb;
 }
 
@@ -1180,7 +1262,7 @@ export function exportCumulativeToSAP(headers, originalData, equipments, dailyLo
   const dateStrStart = cleanStart.length === 3 ? `${cleanStart[2]}${cleanStart[1]}${cleanStart[0].slice(-2)}` : format(new Date(startDate), 'ddMMyy');
   const dateStrEnd = cleanEnd.length === 3 ? `${cleanEnd[2]}${cleanEnd[1]}${cleanEnd[0].slice(-2)}` : format(new Date(endDate), 'ddMMyy');
   const fileName = `hm${plantCode}-kumulatif_${dateStrStart}-${dateStrEnd}.xlsx`;
-  XLSX.writeFile(wb, fileName);
+  writeSapWorkbook(wb, fileName);
   return wb;
 }
 
@@ -1269,7 +1351,7 @@ export function exportMonthlyToSAP(headers, originalData, equipments, logsMap, d
   const dateStrEnd = docDetails.endDate ? format(new Date(docDetails.endDate), 'ddMMyy') : 'end';
   const fileName = `hm${plantCode}-perhari_${dateStrStart}-${dateStrEnd}_${timeStr}.xlsx`;
   
-  XLSX.writeFile(wb, fileName);
+  writeSapWorkbook(wb, fileName);
   return wb;
 }
 
