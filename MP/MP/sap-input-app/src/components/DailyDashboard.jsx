@@ -2976,7 +2976,7 @@ export default function DailyDashboard({
                   const tplEquipments = rawTplEquipments
                     ? (isUserRole && userPlant
                         ? rawTplEquipments.filter(eq => {
-                            const p = getEquipmentPlant(eq, masterMap, userPlant);
+                            const p = getEquipmentPlant(eq, masterMap, '');
                             return p === userPlant;
                           })
                         : rawTplEquipments)
@@ -3036,7 +3036,7 @@ export default function DailyDashboard({
                     if (isUser && uPlantStr) {
                       const targetP = String(uPlantStr).trim().toUpperCase();
                       res = res.filter(eq => {
-                        const p = getEquipmentPlant(eq, masterMap, targetP);
+                        const p = getEquipmentPlant(eq, masterMap, '');
                         return p === targetP;
                       });
                     } else if (plantList && plantList.length > 0) {
@@ -3092,7 +3092,7 @@ export default function DailyDashboard({
                       if (selectedExportPlants && selectedExportPlants.length > 0) {
                         const selectedSet = new Set(selectedExportPlants.map(p => String(p).trim().toUpperCase()));
                         targetEquipments = exportEquipments.filter(eq => {
-                          const p = getEquipmentPlant(eq, masterMap, selectedExportPlants[0]);
+                          const p = getEquipmentPlant(eq, masterMap, '');
                           return selectedSet.has(p);
                         });
                       }
@@ -3287,7 +3287,7 @@ export default function DailyDashboard({
                         if (isUserRole && userPlant) {
                           const uPlant = String(userPlant).trim().toUpperCase();
                           res = res.filter(eq => {
-                            const p = getEquipmentPlant(eq, masterMap, uPlant);
+                            const p = getEquipmentPlant(eq, masterMap, '');
                             return p === uPlant;
                           });
                         } else if (plantList && plantList.length > 0) {
