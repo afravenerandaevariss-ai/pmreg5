@@ -442,7 +442,7 @@ export default function WorkOrderMonitoringView({ currentUser }) {
     try {
       const parsedData = await processFileOnBackend(file, 'iw39');
       setData(parsedData);
-      setSuccessMsg("Data IW39 berhasil disimpan. Data akan tetap ada setelah refresh.");
+      setSuccessMsg("✅ Data IW39 berhasil disimpan! Data akan tetap ada setelah refresh.");
       setTimeout(() => setSuccessMsg(null), 3000);
     } catch (err) {
       console.error(err);
@@ -711,23 +711,22 @@ export default function WorkOrderMonitoringView({ currentUser }) {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-32 bg-white rounded-2xl border border-slate-200 shadow-sm m-8 gap-4">
-        <RefreshCw className="animate-spin text-[#064e3b]" size={40} aria-hidden="true" />
-        <p className="text-sm font-semibold text-slate-600">Memuat Data Work Order (IW39) dari Database...</p>
+      <div className="flex flex-col items-center justify-center py-32 bg-white rounded-3xl border border-slate-200 shadow-sm m-8 gap-4">
+        <RefreshCw className="animate-spin text-[#064e3b]" size={40} />
+        <p className="text-sm font-semibold text-slate-500">Memuat Data Work Order (IW39) dari Database...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="p-8 text-center bg-white rounded-2xl border border-red-200 m-8 space-y-4 shadow-sm">
-        <AlertTriangle className="text-red-600 mx-auto" size={48} aria-hidden="true" />
-        <h3 className="text-lg font-bold text-slate-900">Gagal Memuat Laporan IW39</h3>
-        <p className="text-sm text-slate-600 max-w-md mx-auto">{error}</p>
+      <div className="p-8 text-center bg-white rounded-3xl border border-red-200 m-8 space-y-4 shadow-sm">
+        <AlertTriangle className="text-red-500 mx-auto" size={48} />
+        <h3 className="text-lg font-bold text-slate-800">Gagal Memuat Laporan IW39</h3>
+        <p className="text-sm text-slate-500 max-w-md mx-auto">{error}</p>
         <button 
-          type="button"
           onClick={fetchData}
-          className="bg-[#064e3b] hover:bg-[#065f46] text-white px-4 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl text-xs font-semibold shadow-sm transition-colors"
+          className="bg-[#064e3b] hover:bg-[#065f46] focus:bg-[#065f46] text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-sm transition-colors duration-200 ease-out focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#064e3b]"
         >
           Coba Lagi
         </button>
@@ -821,45 +820,43 @@ export default function WorkOrderMonitoringView({ currentUser }) {
       >
         {!isHeaderOpen ? (
           /* Collapsed Bar: Hidden state until cursor is hovered over */
-          <button 
-            type="button"
+          <div 
             onClick={() => setIsHeaderPinned(true)}
-            className="w-full text-left bg-transparent text-slate-800 px-4 py-2.5 rounded-2xl cursor-pointer flex items-center justify-between group border border-slate-200/80 hover:bg-slate-100/60 hover:border-slate-300 transition-all duration-200"
+            className="bg-transparent text-slate-800 px-4 py-2.5 rounded-2xl cursor-pointer flex items-center justify-between group border border-slate-200/80 hover:bg-slate-100/60 hover:border-slate-300 transition-all duration-200"
           >
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-[#064e3b] group-hover:scale-105 transition-transform">
-                <FileSpreadsheet size={18} aria-hidden="true" />
+                <FileSpreadsheet size={18} />
               </div>
               <h2 className="text-base font-bold tracking-tight text-slate-800 flex items-center gap-2">
                 Laporan Realisasi Work Order (IW39)
               </h2>
             </div>
-            <div className="w-8 h-8 rounded-xl bg-slate-100/80 flex items-center justify-center text-slate-600 group-hover:bg-slate-200 group-hover:text-slate-900 transition-colors">
-              <ChevronDown size={18} aria-hidden="true" />
+            <div className="w-8 h-8 rounded-xl bg-slate-100/80 flex items-center justify-center text-slate-500 group-hover:bg-slate-200 group-hover:text-slate-800 transition-colors">
+              <ChevronDown size={18} />
             </div>
-          </button>
+          </div>
         ) : (
           /* Expanded Content when Hovered or Pinned */
           <div className="space-y-4 animate-in fade-in slide-in-from-top-1 duration-200">
             {/* Header Main Card */}
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <div className="flex items-center gap-3 flex-wrap">
-                  <h2 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-                    <FileSpreadsheet className="text-[#064e3b]" aria-hidden="true" /> Laporan Realisasi Work Order (IW39)
+                <div className="flex items-center gap-3">
+                  <h2 className="text-2xl font-black text-slate-800 tracking-tight flex items-center gap-2">
+                    <FileSpreadsheet className="text-[#064e3b]" /> Laporan Realisasi Work Order (IW39)
                   </h2>
                   <button 
-                    type="button"
                     onClick={() => setIsHeaderPinned(!isHeaderPinned)}
                     title={isHeaderPinned ? "Lepaskan Pin (Panel Otomatis Sembunyi)" : "Sematkan Panel agar Tetap Terbuka"}
                     className={`text-xs px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 border transition-colors ${
-                      isHeaderPinned ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
+                      isHeaderPinned ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
                     }`}
                   >
-                    {isHeaderPinned ? 'Tersemat (Pinned)' : 'Sematkan'}
+                    📌 {isHeaderPinned ? 'Tersemat (Pinned)' : 'Sematkan'}
                   </button>
                 </div>
-                <p className="text-slate-600 text-sm mt-1">
+                <p className="text-slate-500 text-sm mt-1">
                   Data pemeliharaan aset, realisasi pengerjaan, dan monitoring biaya aktual vs planned langsung dari SAP PM.
                 </p>
               </div>
@@ -884,7 +881,7 @@ export default function WorkOrderMonitoringView({ currentUser }) {
 
             {/* Upload Section (Admin Area) */}
             {isAdmin && (
-              <div className="bg-white p-6 rounded-2xl border border-emerald-200 shadow-sm bg-emerald-50/20 space-y-4">
+              <div className="bg-white p-6 rounded-3xl border border-emerald-200 shadow-sm bg-emerald-50/20 space-y-4">
                 <h3 className="text-sm font-bold text-[#064e3b] flex items-center gap-2">
                   <Layers size={16} /> Update Data Laporan IW39 (Admin Area)
                 </h3>
@@ -945,30 +942,30 @@ export default function WorkOrderMonitoringView({ currentUser }) {
             <Layers size={24} />
           </div>
           <div>
-            <p className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">Total Work Order</p>
-            <h3 className="text-2xl font-black text-slate-900 mt-0.5 tracking-tight">{totals.count} <span className="text-xs text-slate-600 font-bold">WO</span></h3>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Work Order</p>
+            <h3 className="text-2xl font-black text-slate-800 mt-0.5 tracking-tight">{totals.count} <span className="text-xs text-slate-500 font-bold">WO</span></h3>
           </div>
         </div>
 
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-4">
-          <div className="p-3.5 bg-sky-50 text-sky-800 rounded-2xl border border-sky-100 shrink-0">
-            <DollarSign size={24} aria-hidden="true" />
+          <div className="p-3.5 bg-sky-50 text-sky-700 rounded-2xl border border-sky-100 shrink-0">
+            <DollarSign size={24} />
           </div>
           <div>
-            <p className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">Total Planned Cost (Budget)</p>
-            <h3 className="text-2xl font-black text-slate-900 mt-0.5 tracking-tight">{formatCurrency(totals.planned)}</h3>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Planned Cost (Budget)</p>
+            <h3 className="text-2xl font-black text-slate-800 mt-0.5 tracking-tight">{formatCurrency(totals.planned)}</h3>
           </div>
         </div>
 
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-4">
-          <div className="p-3.5 bg-amber-50 text-amber-800 rounded-2xl border border-amber-100 shrink-0">
-            <DollarSign size={24} aria-hidden="true" />
+          <div className="p-3.5 bg-amber-50 text-amber-700 rounded-2xl border border-amber-100 shrink-0">
+            <DollarSign size={24} />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <p className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">Total Actual Cost (Realisasi)</p>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Actual Cost (Realisasi)</p>
               {totals.planned > 0 && (
-                <span className="text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-md font-mono">
+                <span className="text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full font-mono">
                   {((totals.actual / totals.planned) * 100).toFixed(1)}%
                 </span>
               )}
@@ -979,7 +976,7 @@ export default function WorkOrderMonitoringView({ currentUser }) {
       </div>
 
       {/* Table & Filters Card */}
-      <div id="wo-print-area" className="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col print:border-none print:shadow-none print:rounded-none print:overflow-visible">
+      <div id="wo-print-area" className="bg-white rounded-3xl border border-slate-200 shadow-sm flex flex-col print:border-none print:shadow-none print:rounded-none print:overflow-visible">
         {/* Filters bar */}
         <div className="p-5 border-b border-slate-200 bg-slate-50/50 flex flex-wrap gap-4 items-center justify-between print:hidden">
           <div className="flex flex-wrap gap-3 items-center flex-1">
@@ -1231,21 +1228,19 @@ export default function WorkOrderMonitoringView({ currentUser }) {
 
       {/* Work Order Detail Modal */}
       {selectedWoDetail && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-200" role="dialog" aria-modal="true" aria-labelledby="wo-detail-title">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full overflow-hidden flex flex-col animate-in scale-in duration-200">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-2xl w-full overflow-hidden flex flex-col animate-in scale-in duration-200">
             {/* Modal Header */}
             <div className="bg-[#064e3b] text-white px-6 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Info size={20} aria-hidden="true" />
-                <h3 id="wo-detail-title" className="font-bold text-base font-mono">Detail Work Order #{selectedWoDetail['Order']}</h3>
+                <Info size={20} />
+                <h3 className="font-bold text-base font-mono">Detail Work Order #{selectedWoDetail['Order']}</h3>
               </div>
               <button 
-                type="button"
-                aria-label="Tutup detail work order"
                 onClick={() => setSelectedWoDetail(null)}
-                className="text-emerald-100 hover:text-white hover:bg-white/10 p-1.5 rounded-lg transition-colors"
+                className="text-white/80 hover:text-white hover:bg-white/10 focus:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white/50 p-1.5 rounded-lg transition-colors duration-200 ease-out"
               >
-                <X size={18} aria-hidden="true" />
+                <X size={18} />
               </button>
             </div>
 

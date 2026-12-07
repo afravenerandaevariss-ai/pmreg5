@@ -884,32 +884,28 @@ export default function SAPVerificationView({ equipments, currentUser }) {
                   title="Upload file IK17 dari SAP untuk sinkronisasi matrik verifikasi (Khusus DEV)"
                   className="bg-violet-600 hover:bg-violet-700 text-white px-3 py-2 sm:py-2.5 mt-5 sm:mt-0 rounded-2xl font-bold flex items-center justify-center transition-colors shadow-sm disabled:opacity-50 text-xs gap-1.5"
                 >
-                  <Upload size={14} aria-hidden="true" />
+                  <Upload size={14} className={isUploadingIK17 ? 'animate-pulse' : ''} />
                   {isUploadingIK17 ? 'Memproses IK17...' : 'Upload IK17'}
                 </button>
               </>
             )}
 
             <button
-              type="button"
               onClick={loadMatrixData}
               disabled={isProcessing}
-              aria-label="Muat Ulang Data Verifikasi"
               title="Muat Ulang"
-              className={`bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 p-2 sm:p-2.5 mt-5 sm:mt-0 rounded-xl font-medium flex items-center justify-center transition-colors shadow-xs ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
+              className={`bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 p-2 sm:p-2.5 mt-5 sm:mt-0 rounded-2xl font-medium flex items-center justify-center transition-colors shadow-sm ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
-              <RefreshCw size={15} className={isProcessing ? 'animate-spin' : ''} aria-hidden="true" />
+              <RefreshCw size={15} className={isProcessing ? 'animate-spin' : ''} />
             </button>
 
             <button
-              type="button"
               onClick={handleExport}
               disabled={isProcessing || matrixData.length === 0}
-              aria-label="Export Excel Verifikasi SAP"
               title="Export Excel"
-              className="bg-[#064e3b] hover:bg-[#047857] text-white p-2 sm:p-2.5 mt-5 sm:mt-0 rounded-xl font-medium flex items-center justify-center transition-colors shadow-xs disabled:opacity-50"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white p-2 sm:p-2.5 mt-5 sm:mt-0 rounded-2xl font-medium flex items-center justify-center transition-colors shadow-sm disabled:opacity-50"
             >
-              <Download size={15} aria-hidden="true" />
+              <Download size={15} />
             </button>
 
             <button

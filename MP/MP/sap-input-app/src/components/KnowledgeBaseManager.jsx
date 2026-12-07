@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   BookOpen, Plus, Search, Edit3, Trash2, Copy, Check, RefreshCw, 
   Download, Upload, HelpCircle, Tag, X, Save, AlertCircle, CheckCircle, 
-  Layers, FileText, ChevronDown, ChevronUp, ExternalLink
+  Sparkles, Layers, FileText, ChevronDown, ChevronUp, ExternalLink
 } from 'lucide-react';
 import { fetchKnowledgeBase, saveKnowledgeBase } from '../lib/supabaseService';
 
@@ -485,21 +485,19 @@ export default function KnowledgeBaseManager({ currentUser }) {
                 key={item.id}
                 className="bg-white border border-slate-200 hover:border-emerald-300 rounded-xl transition-all shadow-sm overflow-hidden"
               >
-                <div className="p-4 flex items-start justify-between gap-4 hover:bg-slate-50/60 transition-colors">
-                  <button
-                    type="button"
-                    aria-expanded={isExpanded}
-                    onClick={() => setExpandedId(expandedId === item.id ? null : item.id)}
-                    className="flex-1 text-left flex items-start gap-3 min-w-0 cursor-pointer"
-                  >
-                    <span className="font-mono text-xs font-bold text-slate-600 mt-0.5">#{idx + 1}</span>
-                    <div className="min-w-0">
+                <div 
+                  onClick={() => setExpandedId(expandedId === item.id ? null : item.id)}
+                  className="p-4 cursor-pointer flex items-start justify-between gap-4 select-none hover:bg-slate-50/60 transition-colors"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="font-mono text-xs font-bold text-slate-400 mt-0.5">#{idx + 1}</span>
+                    <div>
                       <div className="flex items-center gap-2 flex-wrap mb-1">
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${badgeClass}`}>
                           {item.category}
                         </span>
                         {item.updated_by && (
-                          <span className="text-[10px] text-slate-600">
+                          <span className="text-[10px] text-slate-400">
                             Diperbarui oleh: {item.updated_by}
                           </span>
                         )}
@@ -508,44 +506,35 @@ export default function KnowledgeBaseManager({ currentUser }) {
                         {item.q}
                       </h4>
                     </div>
-                  </button>
+                  </div>
 
-                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                  <div className="flex items-center gap-1.5 flex-shrink-0" onClick={e => e.stopPropagation()}>
                     <button
-                      type="button"
-                      aria-label={`Salin jawaban ${item.q}`}
                       onClick={() => handleCopy(item.id, item.a)}
                       title="Salin Jawaban"
-                      className="p-1.5 text-slate-600 hover:text-emerald-800 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
                     >
-                      {copiedId === item.id ? <Check size={14} className="text-emerald-700" aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                      {copiedId === item.id ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
                     </button>
                     <button
-                      type="button"
-                      aria-label={`Edit Q&A ${item.q}`}
                       onClick={() => handleOpenEdit(item)}
                       title="Edit Q&A"
-                      className="p-1.5 text-slate-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
                     >
-                      <Edit3 size={14} aria-hidden="true" />
+                      <Edit3 size={14} />
                     </button>
                     <button
-                      type="button"
-                      aria-label={`Hapus Q&A ${item.q}`}
                       onClick={() => handleDelete(item.id)}
                       title="Hapus"
-                      className="p-1.5 text-slate-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
                     >
-                      <Trash2 size={14} aria-hidden="true" />
+                      <Trash2 size={14} />
                     </button>
                     <button
-                      type="button"
-                      aria-label={isExpanded ? 'Tutup jawaban' : 'Buka jawaban'}
-                      aria-expanded={isExpanded}
                       onClick={() => setExpandedId(expandedId === item.id ? null : item.id)}
-                      className="p-1 text-slate-600 hover:text-slate-900 cursor-pointer"
+                      className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
                     >
-                      {isExpanded ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+                      {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                     </button>
                   </div>
                 </div>
