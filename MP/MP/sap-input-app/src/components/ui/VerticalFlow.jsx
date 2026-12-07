@@ -71,34 +71,32 @@ const treeData = {
   ]
 };
 
-const VerticalDendrogramNode = ({ node }) => {
+const VerticalDendrogramNode = ({ node, isRoot = false }) => {
   const [isExpanded, setIsExpanded] = useState(
     node.level === 'L0' || node.level === 'L1'
   );
   
   const hasChildren = node.children && node.children.length > 0;
-  const isDarkNode = node.textColor === '#ffffff';
-  const CardTag = hasChildren ? 'button' : 'div';
 
   return (
     <div className="flex flex-col items-center">
       {/* Node Card */}
-      <CardTag
-        {...(hasChildren ? { type: 'button', 'aria-expanded': isExpanded, onClick: () => setIsExpanded(!isExpanded) } : {})}
-        className={`relative flex items-center justify-center px-3 py-1.5 rounded-md shadow-xs z-10 transition-all text-left ${hasChildren ? 'cursor-pointer hover:shadow-md hover:ring-2 hover:ring-slate-300' : 'cursor-default'}`}
-        style={{
-          backgroundColor: node.color || '#ffffff',
+      <div 
+        onClick={() => hasChildren && setIsExpanded(!isExpanded)}
+        className={`relative flex items-center justify-center px-3 py-1.5 rounded-md shadow-sm z-10 transition-all ${hasChildren ? 'cursor-pointer hover:shadow-md hover:ring-2 hover:ring-slate-200' : 'cursor-default'}`}
+        style={{ 
+          backgroundColor: node.color || '#ffffff', 
           minWidth: '170px',
-          maxWidth: '170px',
-          height: '46px',
+          maxWidth: '170px', 
+          height: '46px', 
           border: `1px solid ${node.borderColor || '#e2e8f0'}`
         }}
       >
-        <div
-          className="absolute left-2 w-1.5 h-1.5 rounded-full"
-          style={{ backgroundColor: node.dotColor || '#f59e0b' }}
+        <div 
+          className="absolute left-2 w-1.5 h-1.5 rounded-full" 
+          style={{ backgroundColor: node.dotColor || '#f97316' }}
         ></div>
-        <div className={`absolute top-0.5 left-4 text-[7.5px] font-bold tracking-wider ${isDarkNode ? 'text-emerald-200' : 'text-slate-600'}`}>
+        <div className="absolute top-0.5 left-4 text-[7.5px] font-bold text-slate-500 tracking-wider">
           {node.level}
         </div>
         <span className="text-slate-900 text-[11px] font-bold text-center px-1 leading-snug" style={{ color: node.textColor || '#0f172a' }}>
@@ -106,11 +104,11 @@ const VerticalDendrogramNode = ({ node }) => {
         </span>
         {/* Expand/Collapse Indicator */}
         {hasChildren && (
-          <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-white border border-slate-300 rounded-full flex items-center justify-center shadow-xs z-20">
-            <span className="text-slate-700 text-[10px] font-bold leading-none pb-0.5">{isExpanded ? '-' : '+'}</span>
+          <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-white border border-slate-300 rounded-full flex items-center justify-center shadow-sm z-20">
+            <span className="text-slate-600 text-[10px] font-bold leading-none pb-0.5">{isExpanded ? '-' : '+'}</span>
           </div>
         )}
-      </CardTag>
+      </div>
 
       {/* Children */}
       {hasChildren && isExpanded && (

@@ -368,12 +368,12 @@ export default function DailyDashboard({
       if (updatedLogsMap) setDailyLogs(updatedLogsMap);
 
       if (isManual) {
-        alert(`Berhasil menyimpan ${modifiedKeys.size} entri Jam Jalan Mesin Pabrik ke database.`);
+        alert(`✅ Berhasil menyimpan ${modifiedKeys.size} entri Jam Jalan Mesin Pabrik ke database!`);
       }
     } catch (err) {
       console.error('Error saving matrix:', err);
       setAutoSaveStatus('');
-      if (isManual) alert('Gagal menyimpan jam jalan: ' + err.message);
+      if (isManual) alert('❌ Gagal menyimpan jam jalan: ' + err.message);
     } finally {
       setIsSavingMatrix(false);
       isSavingRef.current = false;
@@ -1531,7 +1531,7 @@ export default function DailyDashboard({
       // Filter mismatched dates if any
       const mismatchedDates = parsed.filter(p => !p.dateStr.startsWith(activeMonthStr));
       if (mismatchedDates.length > 0 && parsed.every(p => !p.dateStr.startsWith(activeMonthStr))) {
-        setUploadError(`GAGAL IMPORT: Data Google Sheet berisi tanggal dari bulan lain (contoh: ${mismatchedDates[0].dateStr}).\n\nKalender aplikasi saat ini berada di bulan ${format(currentMonth, 'MMMM yyyy', { locale: id })}.\nSilakan tutup jendela ini, lalu geser kalender utama ke bulan yang sesuai dengan data Google Sheet, baru ulangi proses import.`);
+        setUploadError(`⛔ GAGAL IMPORT: Data Google Sheet berisi tanggal dari bulan lain (contoh: ${mismatchedDates[0].dateStr}).\n\nKalender aplikasi saat ini berada di bulan ${format(currentMonth, 'MMMM yyyy', { locale: id })}.\nSilakan tutup jendela ini, lalu geser kalender utama ke bulan yang sesuai dengan data Google Sheet, baru ulangi proses import.`);
         setIsFetchingSheet(false);
         return;
       }
@@ -1771,7 +1771,7 @@ export default function DailyDashboard({
       .or('plant.is.null,plant.eq.');
     
     if (error || !allLogs?.length) {
-      alert(allLogs?.length === 0 ? 'Tidak ada data dengan plant kosong.' : 'Gagal mengambil data: ' + error?.message);
+      alert(allLogs?.length === 0 ? '✅ Tidak ada data dengan plant kosong!' : '❌ Gagal mengambil data: ' + error?.message);
       return;
     }
 
@@ -1783,7 +1783,7 @@ export default function DailyDashboard({
         fixed++;
       }
     }
-    alert(`${fixed} dari ${allLogs.length} data berhasil diperbaiki plantnya. Halaman akan dimuat ulang.`);
+    alert(`✅ ${fixed} dari ${allLogs.length} data berhasil diperbaiki plantnya! Halaman akan dimuat ulang.`);
     window.location.reload();
   };
 
@@ -1803,44 +1803,41 @@ export default function DailyDashboard({
       const hasLogs = dailyLogs[dayStr] && dailyLogs[dayStr].length > 0;
 
       days.push(
-        <button
-          type="button"
+        <div
           key={dayStr}
-          aria-label={format(cloneDay, 'dd MMMM yyyy', { locale: id })}
-          aria-pressed={isSelected}
           onClick={() => setSelectedDate(cloneDay)}
-          className={`relative p-2 flex items-center justify-center cursor-pointer text-sm font-semibold transition-colors rounded-full h-10 w-10 mx-auto
-            ${!isCurrentMonth ? 'text-slate-500' : 'text-slate-800'}
-            ${isSelected ? 'bg-[#064e3b] text-white shadow-sm' : 'hover:bg-emerald-50 hover:text-[#064e3b]'}
+          className={`relative p-2 flex items-center justify-center cursor-pointer text-sm font-semibold transition-colors duration-300 rounded-full h-10 w-10 mx-auto
+            ${!isCurrentMonth ? 'text-slate-300' : 'text-slate-700'}
+            ${isSelected ? 'bg-gradient-to-tr from-[#064e3b] to-[#2dd4bf] text-white shadow-md shadow-emerald-900/20 scale-110' : 'hover:bg-emerald-50 hover:text-[#064e3b] hover:scale-105'}
           `}
         >
           {format(day, 'd')}
           {sapSyncedDates?.includes(dayStr) ? (
-            <span className={`absolute bottom-0.5 ${isSelected ? 'text-white' : 'text-[#047857]'}`}>
-               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span className={`absolute bottom-0.5 ${isSelected ? 'text-white' : 'text-emerald-500'}`}>
+               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
             </span>
           ) : (hasLogs && !isSelected && (
-            <span className="absolute bottom-1 w-1.5 h-1.5 bg-[#047857] rounded-full"></span>
+            <span className="absolute bottom-1 w-1.5 h-1.5 bg-green-500 rounded-full"></span>
           ))}
-        </button>
+        </div>
       );
       day = addDays(day, 1);
     }
 
     return (
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 w-full max-w-sm transition-colors">
+      <div className="bg-white rounded-2xl shadow-lg shadow-emerald-900/5 border border-slate-100 p-5 w-full max-w-sm transition-colors duration-300 hover:shadow-xl hover:border-emerald-100 group">
         <div className="flex justify-between items-center mb-4">
-          <button type="button" aria-label="Bulan sebelumnya" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-2 hover:bg-slate-100 rounded-lg">
-            <ChevronLeft size={20} className="text-slate-700" aria-hidden="true" />
+          <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-1 hover:bg-slate-100 rounded">
+            <ChevronLeft size={20} className="text-slate-600" />
           </button>
-          <span className="font-bold text-slate-900">{format(currentMonth, 'MMMM yyyy', { locale: id })}</span>
-          <button type="button" aria-label="Bulan berikutnya" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="p-2 hover:bg-slate-100 rounded-lg">
-            <ChevronRight size={20} className="text-slate-700" aria-hidden="true" />
+          <span className="font-bold text-slate-800">{format(currentMonth, 'MMMM yyyy', { locale: id })}</span>
+          <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="p-1 hover:bg-slate-100 rounded">
+            <ChevronRight size={20} className="text-slate-600" />
           </button>
         </div>
         <div className="grid grid-cols-7 mb-2">
           {['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map(d => (
-            <div key={d} className="text-center text-xs font-semibold text-slate-600">{d}</div>
+            <div key={d} className="text-center text-xs font-semibold text-slate-400">{d}</div>
           ))}
         </div>
         <div className="grid grid-cols-7 gap-y-2">
@@ -1952,11 +1949,11 @@ export default function DailyDashboard({
             {isMatrixLoading ? (
               <div className="flex-1 flex flex-col items-center justify-center p-20 space-y-3 bg-white">
                 <div className="relative flex items-center justify-center">
-                  <div className="w-12 h-12 border-4 border-emerald-200 border-t-[#064e3b] rounded-full animate-spin"></div>
-                  <RefreshCw size={18} className="absolute text-[#064e3b]" aria-hidden="true" />
+                  <div className="w-12 h-12 border-4 border-emerald-200 border-t-emerald-600 rounded-full animate-spin"></div>
+                  <RefreshCw size={18} className="absolute text-emerald-600 animate-pulse" />
                 </div>
-                <p className="text-xs font-bold text-slate-800">Memuat Data Jam Jalan Mesin Pabrik...</p>
-                <p className="text-[11px] text-slate-600 font-medium">Mengambil logbook dari Supabase untuk {matrixMonth}</p>
+                <p className="text-xs font-bold text-slate-700">Memuat Data Jam Jalan Mesin Pabrik...</p>
+                <p className="text-[11px] text-slate-400 font-medium">Mengambil logbook dari Supabase untuk {matrixMonth}</p>
               </div>
             ) : (
               <div className="flex-1 overflow-auto relative">
@@ -1967,7 +1964,7 @@ export default function DailyDashboard({
                     <th className="p-2.5 text-center border-r border-slate-700 w-[64px] min-w-[64px] max-w-[64px] sticky left-[48px] bg-slate-800 z-40">Plant</th>
                     <th className="p-2.5 text-left border-r border-slate-700 w-[136px] min-w-[136px] max-w-[136px] sticky left-[112px] bg-slate-800 z-40">No. Equipment</th>
                     <th className="p-2.5 text-left border-r border-slate-700 min-w-[320px] max-w-[450px]">Deskripsi Mesin (Induk)</th>
-                    <th className="p-2.5 text-center border-r border-slate-700 min-w-[80px] bg-emerald-950 text-emerald-200">Total HM</th>
+                    <th className="p-2.5 text-center border-r border-slate-700 min-w-[80px] bg-emerald-950 text-emerald-300">Total HM</th>
                     {matrixDaysInMonth.map(dayStr => {
                       const dateStr = `${matrixMonth}-${dayStr}`;
                       const editable = isCellEditable(dateStr);
@@ -1976,7 +1973,7 @@ export default function DailyDashboard({
                           key={dayStr} 
                           title={editable ? `Tanggal ${dayStr} aktif (H-1 dapat diisi)` : `Tanggal ${dayStr} terkunci (Hanya H-1 kemarin yang dapat diisi)`}
                           className={`p-2 text-center border-r border-slate-700 min-w-[48px] text-[11px] font-mono transition-all ${
-                            editable ? 'bg-[#064e3b] text-white font-black ring-2 ring-emerald-300 z-10' : 'bg-slate-800 text-slate-300'
+                            editable ? 'bg-emerald-600 text-white font-black ring-2 ring-emerald-300 shadow-md scale-105 z-10' : 'bg-slate-800 text-slate-400'
                           }`}
                         >
                           {dayStr}
@@ -1988,7 +1985,7 @@ export default function DailyDashboard({
                 <tbody className="divide-y divide-slate-200">
                   {paginatedParentEquipments.length === 0 ? (
                     <tr>
-                      <td colSpan={5 + matrixDaysInMonth.length} className="text-center py-16 text-slate-600 font-medium">
+                      <td colSpan={5 + matrixDaysInMonth.length} className="text-center py-16 text-slate-400 font-medium">
                         Tidak ada parent equipment yang sesuai filter.
                       </td>
                     </tr>
@@ -2174,21 +2171,19 @@ export default function DailyDashboard({
                   <Upload size={13} /> Upload
                 </button>
                 <button
-                  type="button"
                   onClick={() => { setUploadError(null); setShowGSheetModal(true); }}
-                  className="bg-[#064e3b] hover:bg-[#047857] text-white px-3 py-1.5 min-h-[40px] sm:min-h-[34px] rounded-xl font-semibold flex items-center gap-1.5 transition-colors text-xs whitespace-nowrap shadow-xs"
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-2xl font-semibold flex items-center gap-1.5 transition-colors text-xs whitespace-nowrap shadow-sm"
                   title="Import dari Google Sheet"
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.77 4.93l1.3 1.3L8.44 18.86l-5.44-5.37 1.29-1.31 4.15 4.09L19.77 4.93m0-2.82L8.44 13.44l-4.15-4.09L0 13.63 8.44 22 24 6.37 19.77 2.11z"/></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M19.77 4.93l1.3 1.3L8.44 18.86l-5.44-5.37 1.29-1.31 4.15 4.09L19.77 4.93m0-2.82L8.44 13.44l-4.15-4.09L0 13.63 8.44 22 24 6.37 19.77 2.11z"/></svg>
                   GSheet
                 </button>
                 <button
-                  type="button"
                   onClick={handleFixOldPlants}
-                  className="bg-amber-700 hover:bg-amber-800 text-white px-3 py-1.5 min-h-[40px] sm:min-h-[34px] rounded-xl font-semibold flex items-center gap-1.5 transition-colors text-xs whitespace-nowrap shadow-xs"
+                  className="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1.5 rounded-2xl font-semibold flex items-center gap-1.5 transition-colors text-xs whitespace-nowrap shadow-sm"
                   title="Perbaiki data lama yang plant-nya kosong"
                 >
-                  <CheckCircle size={13} aria-hidden="true" /> Perbaiki Plant
+                  <CheckCircle size={13} /> Perbaiki Plant
                 </button>
               </>
             )}
@@ -2302,27 +2297,23 @@ export default function DailyDashboard({
                       </span>
                     </td>
                     <td className="px-5 py-3.5 font-mono font-black text-slate-700 group-hover:text-[#064e3b] transition-colors">{Math.floor(log.durationMinutes / 60)}h {String(log.durationMinutes % 60).padStart(2, '0')}m</td>
-                    <td className="px-4 py-2.5 text-slate-600 max-w-[160px] truncate text-[11px]" title={log.notes}>{log.notes || <span className="text-slate-500">-</span>}</td>
+                    <td className="px-4 py-2.5 text-slate-500 max-w-[160px] truncate text-[11px]" title={log.notes}>{log.notes || <span className="text-slate-400">-</span>}</td>
                     <td className="px-4 py-2.5 text-right">
                       {!isUserRole && (
                         <div className="flex items-center justify-end gap-1">
                           <button 
-                            type="button"
-                            aria-label={`Lihat detail ${log.indukDesc || 'logbook'}`}
                             onClick={() => setViewLog(log)}
-                            className="text-slate-600 hover:text-[#064e3b] p-1.5 hover:bg-emerald-50 rounded-lg transition-colors"
+                            className="text-slate-400 hover:text-[#064e3b] p-1.5 hover:bg-emerald-50 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                             title="Lihat Detail"
                           >
-                            <Eye size={14} aria-hidden="true" />
+                            <Eye size={14} />
                           </button>
                           <button 
-                            type="button"
-                            aria-label={`Hapus ${log.indukDesc || 'logbook'}`}
                             onClick={() => handleDeleteLog(log)}
-                            className="text-slate-600 hover:text-red-700 p-1.5 hover:bg-red-50 rounded-lg transition-colors"
+                            className="text-slate-400 hover:text-red-600 p-1.5 hover:bg-red-50 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-500/20"
                             title="Hapus"
                           >
-                            <Trash2 size={14} aria-hidden="true" />
+                            <Trash2 size={14} />
                           </button>
                         </div>
                       )}
@@ -2365,8 +2356,8 @@ export default function DailyDashboard({
                 <h3 className="font-bold text-lg">INPUT JAM JALAN HARIAN</h3>
                 <p className="text-xs text-slate-300">{format(selectedDate, 'dd/MM/yyyy')} • {currentUser?.plant}</p>
               </div>
-              <button type="button" aria-label="Tutup form input jam jalan" onClick={() => setShowForm(false)} className="text-slate-300 hover:text-white p-1.5 rounded-full bg-slate-700/50 hover:bg-slate-600 transition-colors">
-                <X size={20} aria-hidden="true" />
+              <button onClick={() => setShowForm(false)} className="text-slate-400 hover:text-white p-1.5 rounded-full bg-slate-700/50 hover:bg-slate-600 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400">
+                <X size={20} />
               </button>
             </div>
 
@@ -2526,11 +2517,10 @@ export default function DailyDashboard({
             {/* Footer */}
             <div className="p-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
               <button 
-                type="button"
                 onClick={handleSaveForm}
-                className="w-full min-h-[44px] bg-[#064e3b] hover:bg-[#047857] text-white font-bold py-3 rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2"
+                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-md transition-colors flex items-center justify-center gap-2"
               >
-                <Save size={20} aria-hidden="true" /> SIMPAN DATA LOG
+                <Save size={20} /> SIMPAN DATA LOG
               </button>
             </div>
           </div>
@@ -2563,8 +2553,8 @@ export default function DailyDashboard({
                   </button>
                 </div>
               </div>
-              <button type="button" aria-label="Tutup form input masal" onClick={() => setShowMassForm(false)} className="text-slate-300 hover:text-white p-1.5 rounded-full bg-slate-700/50 hover:bg-slate-600 transition-colors mt-1">
-                <X size={20} aria-hidden="true" />
+              <button onClick={() => setShowMassForm(false)} className="text-slate-400 hover:text-white p-1.5 rounded-full bg-slate-700/50 hover:bg-slate-600 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400 mt-1">
+                <X size={20} />
               </button>
             </div>
             
@@ -2639,11 +2629,10 @@ export default function DailyDashboard({
 
             <div className="p-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
               <button 
-                type="button"
                 onClick={handleSaveMassForm}
-                className="w-full min-h-[44px] bg-[#064e3b] hover:bg-[#047857] text-white font-bold py-3 rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2"
+                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-md transition-colors flex items-center justify-center gap-2"
               >
-                <Save size={20} aria-hidden="true" /> SIMPAN DATA MASAL ({Object.keys(massData).length} Alat Terisi)
+                <Save size={20} /> SIMPAN DATA MASAL ({Object.keys(massData).length} Alat Terisi)
               </button>
             </div>
           </div>
@@ -2659,15 +2648,15 @@ export default function DailyDashboard({
                 <h3 className="font-bold text-lg">PENGATURAN EXPORT SAP</h3>
                 <p className="text-xs text-slate-300">Pilih rentang tanggal untuk diekspor</p>
               </div>
-              <button type="button" aria-label="Tutup dialog export SAP" onClick={() => setShowExportModal(false)} className="text-slate-300 hover:text-white p-1.5 rounded-full bg-slate-700/50 hover:bg-slate-600 transition-colors">
-                <X size={20} aria-hidden="true" />
+              <button onClick={() => setShowExportModal(false)} className="text-slate-400 hover:text-white p-1.5 rounded-full bg-slate-700/50 hover:bg-slate-600 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400">
+                <X size={20} />
               </button>
             </div>
             <div className="p-6 space-y-4">
-              {/* Notif Penting: Cek Tanggal di CMMS */}
+              {/* ⚠️ Notif Penting: Cek Tanggal di CMMS */}
               <div className="flex items-start gap-3 p-3.5 bg-amber-50 border border-amber-300 rounded-xl">
-                <AlertTriangle size={18} className="text-amber-700 mt-0.5 flex-shrink-0" aria-hidden="true" />
-                <p className="text-sm font-semibold text-amber-900 leading-snug">
+                <span className="text-amber-500 text-xl mt-0.5 flex-shrink-0">⚠️</span>
+                <p className="text-sm font-semibold text-amber-800 leading-snug">
                   Perhatikan tanggal excel yang mau di export, cek di CMMS
                 </p>
               </div>
@@ -2715,13 +2704,13 @@ export default function DailyDashboard({
               </div>
 
               {!isUserRole && (
-                <label className="flex items-start gap-2 p-3 bg-emerald-50 border border-emerald-200 rounded-xl cursor-pointer hover:bg-emerald-100 transition-colors">
-                  <input type="checkbox" checked={exportSettings.isAccumulated} onChange={() => setExportSettings({...exportSettings, isAccumulated: !exportSettings.isAccumulated})} className="mt-1 h-4 w-4 text-[#064e3b] rounded border-slate-300 focus:ring-[#064e3b] cursor-pointer" />
+                <div className="flex items-start gap-2 p-3 bg-emerald-50 border border-emerald-200 rounded-2xl cursor-pointer hover:bg-emerald-100 transition-colors" onClick={() => setExportSettings({...exportSettings, isAccumulated: !exportSettings.isAccumulated})}>
+                  <input type="checkbox" checked={exportSettings.isAccumulated} onChange={() => {}} className="mt-1 h-4 w-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500 cursor-pointer" />
                   <div className="flex-1">
                     <span className="text-sm font-bold text-emerald-900 block">Akumulasi Jam Jalan (Satu Baris)</span>
-                    <span className="text-xs text-emerald-800">Jika dicentang, HM dalam periode ini akan dijumlahkan jadi 1 baris per alat. Jika tidak, akan diekspor terpisah per tanggal.</span>
+                    <span className="text-xs text-emerald-700">Jika dicentang, HM dalam periode ini akan dijumlahkan jadi 1 baris per alat. Jika tidak, akan diekspor terpisah per tanggal.</span>
                   </div>
-                </label>
+                </div>
               )}
               <div className="flex gap-3">
                 <div className="flex-1">
@@ -2886,7 +2875,7 @@ export default function DailyDashboard({
                   const effEndDate = isUserRole ? exportSettings.startDate : exportSettings.endDate;
 
                   if (!effStartDate || !effEndDate) {
-                    alert("Perhatikan tanggal Excel yang mau diekspor, cek di CMMS.\n\nSilakan pilih tanggal terlebih dahulu.");
+                    alert("⚠️ Perhatikan tanggal excel yang mau di export, cek di CMMS.\n\nSilakan pilih tanggal terlebih dahulu!");
                     return;
                   }
 
@@ -2950,7 +2939,7 @@ export default function DailyDashboard({
                   } else {
                     console.warn('[export] batas waktu total tercapai saat mengambil daily_logs: memakai data cache.');
                     // FIX #3: Beri tahu user bahwa data dari cache (koneksi lambat/timeout)
-                    alert('Koneksi ke server lambat. Data jam jalan yang digunakan mungkin bukan data terbaru.\n\nJika penting, tutup dan buka kembali modal export setelah koneksi stabil.');
+                    alert('⚠️ Koneksi ke server lambat. Data jam jalan yang digunakan mungkin bukan data terbaru.\n\nJika penting, tutup dan buka kembali modal export setelah koneksi stabil.');
                   }
 
 
@@ -3079,11 +3068,11 @@ export default function DailyDashboard({
                         // User role: filter ketat harus berhasil: jika gagal, ada masalah master data
                         // isExporting direset oleh outer finally: tidak perlu set manual di sini
                         alert(
-                          `Tidak ada equipment untuk Plant ${userPlant}.\n\n` +
+                          `⚠️ Tidak ada equipment untuk Plant ${userPlant}.\n\n` +
                           `Total equipment dimuat: ${exportEquipments.length}\n` +
                           `Kemungkinan penyebab:\n` +
-                          `- Master EQ atau template belum diupload untuk plant ${userPlant}\n` +
-                          `- Field 'plant' di master data kosong/Uncategorized\n\n` +
+                          `• Master EQ atau template belum diupload untuk plant ${userPlant}\n` +
+                          `• Field 'plant' di master data kosong/Uncategorized\n\n` +
                           `Solusi: Pastikan master data plant ${userPlant} sudah diupload dengan benar, lalu coba lagi.`
                         );
                         return;
@@ -3107,12 +3096,12 @@ export default function DailyDashboard({
                       const plantInfo = userPlant || currentUser?.plant || '-';
                       const totalEq = (exportEquipments || []).length;
                       alert(
-                        `Tidak ada equipment ditemukan untuk Plant ${plantInfo}.\n\n` +
+                        `⚠️ Tidak ada equipment ditemukan untuk Plant ${plantInfo}.\n\n` +
                         `Total equipment dimuat: ${totalEq}\n\n` +
                         `Kemungkinan penyebab:\n` +
-                        `- Template/Master EQ belum diupload ke sistem\n` +
-                        `- Data Master belum selesai dimuat (tunggu sebentar lalu coba lagi)\n` +
-                        `- Plant yang dipilih tidak cocok dengan data template\n\n` +
+                        `• Template/Master EQ belum diupload ke sistem\n` +
+                        `• Data Master belum selesai dimuat (tunggu sebentar lalu coba lagi)\n` +
+                        `• Plant yang dipilih tidak cocok dengan data template\n\n` +
                         `Solusi: Refresh halaman, tunggu hingga data dimuat, lalu coba export kembali.`
                       );
                       return;
@@ -3163,7 +3152,7 @@ export default function DailyDashboard({
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex justify-center items-center z-[60]">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col max-h-[85vh]">
             {/* Header */}
-            <div className="bg-amber-700 text-white p-4 rounded-t-2xl flex justify-between items-center">
+            <div className="bg-amber-600 text-white p-4 rounded-t-2xl flex justify-between items-center">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 bg-white/20 rounded-xl flex items-center justify-center flex-none">
                   <AlertTriangle size={20} />
@@ -3340,9 +3329,9 @@ export default function DailyDashboard({
                     }
                   }}
                   disabled={isExporting}
-                  className="flex-1 bg-amber-700 hover:bg-amber-800 text-white font-bold py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2 text-sm"
+                  className="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2 text-sm"
                 >
-                  <FileDown size={16} aria-hidden="true" /> Export Tetap
+                  <FileDown size={16} /> Export Tetap
                 </button>
               )}
             </div>
@@ -3351,21 +3340,21 @@ export default function DailyDashboard({
       )}
       {/* Import Summary Notification Modal */}
       {showImportSummary && importSummary && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex justify-center items-center z-[70]">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex justify-center items-center z-[70]">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl flex flex-col max-h-[85vh]">
             {/* Header */}
-            <div className="bg-[#064e3b] text-white p-4 rounded-t-2xl flex justify-between items-center">
+            <div className="bg-emerald-600 text-white p-4 rounded-t-2xl flex justify-between items-center">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 bg-white/20 rounded-xl flex items-center justify-center flex-none">
-                  <CheckCircle size={20} aria-hidden="true" />
+                  <CheckCircle size={20} />
                 </div>
                 <div>
-                  <h3 className="font-bold text-base leading-tight">Import Selesai &amp; Tersinkronisasi</h3>
+                  <h3 className="font-bold text-base leading-tight">Import Selesai & Tersinkronisasi</h3>
                   <p className="text-xs text-emerald-100 mt-0.5">{importSummary.total} data berhasil diperbarui dari Google Sheet</p>
                 </div>
               </div>
-              <button type="button" aria-label="Tutup ringkasan import" onClick={() => setShowImportSummary(false)} className="text-emerald-100 hover:text-white p-1.5 rounded-full bg-white/10 hover:bg-white/20 transition-colors">
-                <X size={18} aria-hidden="true" />
+              <button onClick={() => setShowImportSummary(false)} className="text-white/70 hover:text-white p-1.5 rounded-full bg-white/10 hover:bg-white/20 transition-colors">
+                <X size={18} />
               </button>
             </div>
             {/* Summary Stats */}
@@ -3443,11 +3432,10 @@ export default function DailyDashboard({
             {/* Footer */}
             <div className="p-4 border-t border-slate-100 bg-slate-50 rounded-b-2xl">
               <button
-                type="button"
                 onClick={() => setShowImportSummary(false)}
-                className="w-full min-h-[44px] bg-[#064e3b] hover:bg-[#047857] text-white font-bold py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2 text-sm"
+                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2 text-sm"
               >
-                <CheckCircle size={16} aria-hidden="true" /> Mengerti, Tutup
+                <CheckCircle size={16} /> Mengerti, Tutup
               </button>
             </div>
           </div>
@@ -3640,8 +3628,8 @@ export default function DailyDashboard({
               <button onClick={() => setShowGSheetModal(false)} className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-lg hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-200"><X size={20}/></button>
             </div>
             <div className="p-5 space-y-4 overflow-y-auto">
-              <div className="bg-green-50 border border-green-200 rounded-2xl p-3 text-xs text-green-900 space-y-1">
-                <p className="font-semibold flex items-center gap-1.5"><ClipboardList size={14} aria-hidden="true" /> Cara mendapatkan link:</p>
+              <div className="bg-green-50 border border-green-200 rounded-2xl p-3 text-xs text-green-800 space-y-1">
+                <p className="font-semibold">📋 Cara mendapatkan link:</p>
                 <p>1. Buka Google Sheet bulan tersebut</p>
                 <p>2. Klik <b>File → Share → Publish to web</b></p>
                 <p>3. Pilih sheet yang ingin diimport, format <b>CSV</b></p>
@@ -3877,20 +3865,19 @@ export default function DailyDashboard({
               <div className="text-sm font-medium text-slate-600 flex items-center gap-2">
                 Total import: <span className="text-emerald-600 font-bold">{smartSyncResult.newRows.length + smartSyncResult.conflictRows.filter(r => conflictResolutions[`${r.dateStr}_${r.indukEqNum}`] === 'timpa').length}</span> baris
                 {isSyncing && (
-                  <span className="text-[#064e3b] bg-emerald-50 px-2 py-0.5 rounded ml-2">
+                  <span className="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded ml-2 animate-pulse">
                     {importProgress}
                   </span>
                 )}
               </div>
               <div className="flex gap-3">
-                <button type="button" onClick={() => setShowSmartSyncModal(false)} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-medium transition-colors text-sm">
+                <button onClick={() => setShowSmartSyncModal(false)} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl font-medium transition-colors text-sm">
                   Batal
                 </button>
                 <button
-                  type="button"
                   onClick={handleConfirmSmartSync}
                   disabled={isSyncing}
-                  className="px-5 py-2 bg-[#064e3b] hover:bg-[#047857] text-white rounded-xl font-medium flex items-center gap-2 transition-colors disabled:opacity-60 disabled:cursor-not-allowed text-sm"
+                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-medium flex items-center gap-2 transition-colors disabled:opacity-60 disabled:cursor-not-allowed text-sm"
                 >
                   {isSyncing ? (
                     <><svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path></svg> Memproses...</>
@@ -4023,7 +4010,7 @@ export default function DailyDashboard({
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {isHistoryLoading ? (
-                        <tr><td colSpan="6" className="px-4 py-10 text-center text-slate-600 font-medium">Memuat riwayat dari database...</td></tr>
+                        <tr><td colSpan="6" className="px-4 py-10 text-center text-slate-500 animate-pulse">Memuat riwayat dari database...</td></tr>
                       ) : !historyEqId ? (
                         <tr><td colSpan="6" className="px-4 py-10 text-center text-slate-500">Pilih equipment di atas untuk melihat riwayat perjalanan HM-nya.</td></tr>
                       ) : historyData.length === 0 ? (

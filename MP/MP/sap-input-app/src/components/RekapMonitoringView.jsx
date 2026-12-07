@@ -101,7 +101,7 @@ function SkeletonTable() {
     <div
       role="status"
       aria-label="Memuat data rekap..."
-      className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+      className="overflow-hidden rounded-xl border border-slate-200 bg-white animate-pulse"
     >
       <div className="h-9 bg-[#064e3b]/80" />
       <div className="h-8 bg-slate-100 border-b border-slate-200" />
@@ -365,12 +365,12 @@ export default function RekapMonitoringView({ currentUser, equipments, screensho
 
           {/* Target days */}
           <div className="flex items-center gap-2.5 px-5 py-3 min-w-[156px]">
-            <CalendarCheck size={18} className="text-slate-600 flex-shrink-0" aria-hidden="true" />
+            <CalendarCheck size={18} className="text-slate-400 flex-shrink-0" aria-hidden="true" />
             <div>
-              <div className="text-[11px] text-slate-600 font-medium leading-tight">Hari target</div>
-              <div className="text-[11px] text-slate-800 leading-tight">
-                <span className="text-base font-black text-slate-900">{targetDays.length}</span>
-                <span className="text-slate-600"> / {daysInMonth} hari</span>
+              <div className="text-[11px] text-slate-500 font-medium leading-tight">Hari target</div>
+              <div className="text-[11px] text-slate-700 leading-tight">
+                <span className="text-base font-black text-slate-800">{targetDays.length}</span>
+                <span className="text-slate-400"> / {daysInMonth} hari</span>
               </div>
             </div>
           </div>
@@ -382,16 +382,16 @@ export default function RekapMonitoringView({ currentUser, equipments, screensho
               aria-hidden="true"
             >
               {daysWithMissing.length > 0
-                ? <AlertTriangle size={15} className="text-red-700" />
-                : <CheckCircle2 size={15} className="text-[#047857]" />}
+                ? <AlertTriangle size={15} className="text-red-600" />
+                : <CheckCircle2 size={15} className="text-emerald-600" />}
             </div>
             <div>
-              <div className="text-[11px] text-slate-600 font-medium leading-tight">Hari ada kosong</div>
+              <div className="text-[11px] text-slate-500 font-medium leading-tight">Hari ada kosong</div>
               <div className="text-[11px] leading-tight">
-                <span className={`text-base font-black ${daysWithMissing.length > 0 ? 'text-red-700' : 'text-[#047857]'}`}>
+                <span className={`text-base font-black ${daysWithMissing.length > 0 ? 'text-red-700' : 'text-emerald-700'}`}>
                   {daysWithMissing.length}
                 </span>
-                <span className="text-slate-600"> tanggal</span>
+                <span className="text-slate-400"> tanggal</span>
               </div>
             </div>
           </div>
@@ -402,22 +402,22 @@ export default function RekapMonitoringView({ currentUser, equipments, screensho
               className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${plantStats.some(p => p.missing > 0) ? 'bg-amber-100' : 'bg-emerald-100'}`}
               aria-hidden="true"
             >
-              <Building2 size={15} className={plantStats.some(p => p.missing > 0) ? 'text-amber-800' : 'text-[#047857]'} />
+              <Building2 size={15} className={plantStats.some(p => p.missing > 0) ? 'text-amber-700' : 'text-emerald-600'} />
             </div>
             <div>
-              <div className="text-[11px] text-slate-600 font-medium leading-tight">Unit ada kosong</div>
+              <div className="text-[11px] text-slate-500 font-medium leading-tight">Unit ada kosong</div>
               <div className="text-[11px] leading-tight">
-                <span className={`text-base font-black ${plantStats.some(p => p.missing > 0) ? 'text-amber-800' : 'text-[#047857]'}`}>
+                <span className={`text-base font-black ${plantStats.some(p => p.missing > 0) ? 'text-amber-700' : 'text-emerald-700'}`}>
                   {plantStats.filter(p => p.missing > 0).length}
                 </span>
-                <span className="text-slate-600"> / {pabrikList.length} unit</span>
+                <span className="text-slate-400"> / {pabrikList.length} unit</span>
               </div>
             </div>
           </div>
 
           {lastUpdated && (
             <div className="ml-auto flex items-center px-5 py-3">
-              <span className="text-[11px] text-slate-600 font-mono whitespace-nowrap">
+              <span className="text-[11px] text-slate-400 font-mono whitespace-nowrap">
                 Diperbarui {format(lastUpdated, 'HH:mm:ss')}
               </span>
             </div>
@@ -556,7 +556,7 @@ export default function RekapMonitoringView({ currentUser, equipments, screensho
                                   </span>
                                 )}
                               </div>
-                              <div className="text-[11px] text-slate-600 font-medium truncate max-w-[90px]">{plant.name}</div>
+                              <div className="text-[11px] text-slate-400 font-medium truncate max-w-[90px]">{plant.name}</div>
                             </div>
                           </div>
                         </td>
@@ -713,9 +713,9 @@ export default function RekapMonitoringView({ currentUser, equipments, screensho
         {/* ── No target yet ────────────────────────────────── */}
         {!isLoading && !fetchError && targetDays.length === 0 && (
           <div className="rounded-xl border border-slate-200 bg-white px-5 py-8 text-center">
-            <CalendarCheck size={32} className="text-slate-500 mx-auto mb-3" aria-hidden="true" />
-            <p className="text-[13px] font-semibold text-slate-800">Belum ada hari target</p>
-            <p className="text-[11px] text-slate-600 mt-1">
+            <CalendarCheck size={32} className="text-slate-300 mx-auto mb-3" aria-hidden="true" />
+            <p className="text-[13px] font-semibold text-slate-600">Belum ada hari target</p>
+            <p className="text-[11px] text-slate-400 mt-1">
               Bulan ini belum memiliki target pengisian (target dimulai dari H&#8209;1 hari pertama).
             </p>
           </div>

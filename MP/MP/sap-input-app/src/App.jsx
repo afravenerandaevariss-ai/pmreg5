@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { Upload, FileSpreadsheet, Download, ChevronDown, ChevronUp, ChevronRight, CheckCircle, AlertCircle, Trash2, Calendar, Clock, User, FileText, Search, Filter, LogOut, Menu, Bell, MessageSquare, Database, ClipboardList, Settings, ChevronsLeft, ChevronsRight, LayoutDashboard, Plus, Minus, Activity, Share2, Copy, ClipboardCheck, Truck, Leaf, Flame, Zap, Cog, Wind, Hammer, Wrench, BookOpen, Eye, EyeOff, RefreshCw, ExternalLink, Lock, X, Edit3, Key, Check, ArrowRight, Terminal, BarChart2, Coins, Fuel, MapPin, Layers, Briefcase } from 'lucide-react';
+import { Upload, FileSpreadsheet, Download, ChevronDown, ChevronUp, ChevronRight, CheckCircle, AlertCircle, Trash2, Calendar, Clock, User, FileText, Search, Filter, LogOut, Menu, Bell, MessageSquare, Database, ClipboardList, Settings, ChevronsLeft, ChevronsRight, LayoutDashboard, Plus, Minus, Activity, Share2, Copy, ClipboardCheck, Truck, Leaf, Flame, Zap, Cog, Wind, Hammer, Wrench, BookOpen, Eye, EyeOff, RefreshCw, ExternalLink, Lock, X, Edit3, Key, Check, ArrowRight, Terminal, BarChart2, Coins, Fuel } from 'lucide-react';
 import { parseMasterEQ, parseRegionalMP, exportToSAP, parseHierarchyReference } from './utils/excel';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
@@ -49,7 +49,7 @@ function HeaderClock() {
   }, []);
 
   return (
-    <div className="hidden lg:block text-xs text-slate-700 font-semibold bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+    <div className="hidden lg:block text-xs text-slate-500 font-semibold bg-slate-50 px-3 py-1.5 rounded-full border border-slate-100">
       {format(currentTime, "dd MMMM yyyy, HH : mm : ss", { locale: id })}
     </div>
   );
@@ -83,85 +83,85 @@ function DevWebLockView({ onUnlock }) {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-900 font-sans relative overflow-hidden">
-      <div
-        className="absolute inset-0 z-0 bg-cover bg-center opacity-10 grayscale pointer-events-none"
+    <div className="flex flex-col min-h-screen bg-slate-900 font-sans relative overflow-hidden select-none">
+      <div 
+        className="absolute inset-0 z-0 bg-cover bg-center opacity-10 grayscale scale-105 pointer-events-none"
         style={{ backgroundImage: "url('/sawit.jpg')" }}
       />
-      <div className="absolute inset-0 z-0 bg-[#064e3b]/85" />
+      <div className="absolute inset-0 z-0 bg-gradient-to-tr from-[#022c22] via-[#064e3b]/85 to-[#0f172a] mix-blend-multiply" />
+      <div className="absolute -top-32 -left-32 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className="relative z-10 flex-1 flex flex-col justify-center items-center px-4 py-12">
-        <div className="flex items-center gap-3 bg-white px-5 py-2.5 rounded-2xl border border-slate-200 shadow-sm mb-8">
-          <img src="/danantara-indonesia_800.png" alt="Danantara" width={800} height={800} className="h-6 w-auto object-contain" />
+        <div className="flex items-center gap-3 bg-white/95 backdrop-blur-md px-5 py-2.5 rounded-2xl border border-white/20 shadow-2xl mb-8">
+          <img src="/danantara-indonesia_800.png" alt="Danantara" className="h-6 object-contain" />
           <div className="w-[1px] h-5 bg-slate-200" />
-          <img src="/Logo_BUMN_Untuk_Indonesia_2020.svg.webp" alt="BUMN" width={1280} height={230} className="h-4.5 w-auto object-contain" />
+          <img src="/Logo_BUMN_Untuk_Indonesia_2020.svg.webp" alt="BUMN" className="h-4.5 object-contain" />
           <div className="w-[1px] h-5 bg-slate-200" />
-          <img src="/Logo_Holding_Perkebunan_Nusantara_III.png" alt="Holding Perkebunan Nusantara III" width={2959} height={1466} className="h-6 w-auto object-contain" />
+          <img src="/Logo_Holding_Perkebunan_Nusantara_III.png" alt="Holding" className="h-6 object-contain" />
           <div className="w-[1px] h-5 bg-slate-200" />
-          <img src="/logo ptpnimages.png" alt="PTPN IV" width={225} height={225} className="h-6 w-auto object-contain" />
+          <img src="/logo ptpnimages.png" alt="PTPN" className="h-6 object-contain" />
         </div>
 
-        <div className="w-full max-w-md bg-white p-8 md:p-9 rounded-2xl shadow-lg border border-slate-200">
+        <div className="w-full max-w-md bg-white/95 backdrop-blur-xl p-8 md:p-9 rounded-3xl shadow-2xl border border-white/40">
           <div className="flex flex-col items-center text-center mb-6">
-            <div className="w-14 h-14 bg-[#064e3b] rounded-2xl flex items-center justify-center text-white shadow-sm mb-4">
-              <Lock size={26} className="text-white" aria-hidden="true" />
+            <div className="w-14 h-14 bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-emerald-950/30 mb-4 ring-4 ring-emerald-100">
+              <Lock size={26} className="text-white" />
             </div>
-            <p className="text-[11px] font-bold text-amber-800 uppercase tracking-wider mb-1">
-              Lingkungan DEV Terkunci
-            </p>
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/15 border border-amber-500/30 rounded-full text-[11px] font-bold text-amber-800 uppercase tracking-wider mb-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+              Situs DEV Terkunci
+            </div>
+            <h1 className="text-2xl font-black text-slate-800 tracking-tight">
               Kunci Web devpmreg5
             </h1>
-            <p className="text-slate-600 text-xs mt-1.5 leading-relaxed">
+            <p className="text-slate-500 text-xs mt-1.5 leading-relaxed">
               Masukkan kredensial pengembang untuk membuka akses ke portal DEV PM SAP.
             </p>
           </div>
 
           {error && (
-            <div role="alert" className="bg-red-50 text-red-700 p-3 rounded-xl mb-5 text-xs font-medium border border-red-200 flex items-center gap-2">
-              <AlertCircle size={16} className="flex-shrink-0" aria-hidden="true" />
+            <div className="bg-red-50 text-red-700 p-3 rounded-xl mb-5 text-xs font-medium border border-red-200 flex items-center gap-2">
+              <AlertCircle size={16} className="flex-shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           <form onSubmit={handleUnlock} className="space-y-4">
             <div className="space-y-1">
-              <label htmlFor="dev-username" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+              <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                 Username DEV
               </label>
               <input
-                id="dev-username"
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Masukkan Username"
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-500 focus:bg-white focus:ring-2 focus:ring-[#064e3b]/20 focus:border-[#064e3b] transition-colors text-sm font-medium"
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 focus:outline-none transition-colors text-sm font-medium shadow-xs"
                 required
                 autoFocus
               />
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="dev-password" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+              <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                 Password Web
               </label>
               <div className="relative">
                 <input
-                  id="dev-password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Masukkan Password"
-                  className="w-full px-4 py-2.5 pr-11 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-500 focus:bg-white focus:ring-2 focus:ring-[#064e3b]/20 focus:border-[#064e3b] transition-colors text-sm font-medium"
+                  className="w-full px-4 py-2.5 pr-10 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 focus:outline-none transition-colors text-sm font-medium shadow-xs"
                   required
                 />
                 <button
                   type="button"
-                  aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] flex items-center justify-center text-slate-600 hover:text-slate-900 transition-colors rounded-lg"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1 cursor-pointer"
                 >
-                  {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
@@ -169,21 +169,22 @@ function DevWebLockView({ onUnlock }) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[44px] mt-2 py-3 bg-[#064e3b] hover:bg-[#047857] text-white font-bold rounded-xl text-sm transition-colors shadow-sm flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full mt-2 py-3 bg-[#064e3b] hover:bg-[#047857] active:scale-[0.99] text-white font-bold rounded-xl text-sm transition-all shadow-md shadow-emerald-950/20 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {loading ? (
                 <span>Membuka Kunci...</span>
               ) : (
                 <>
-                  <Key size={16} aria-hidden="true" />
+                  <Key size={16} />
                   <span>Buka Kunci Web</span>
+                  <ArrowRight size={15} />
                 </>
               )}
             </button>
           </form>
 
-          <div className="mt-6 pt-4 border-t border-slate-200 text-center">
-            <span className="text-[11px] text-slate-600">
+          <div className="mt-6 pt-4 border-t border-slate-100 text-center">
+            <span className="text-[11px] text-slate-400">
               PT Perkebunan Nusantara IV Regional V &bull; Modul PM
             </span>
           </div>
@@ -218,15 +219,6 @@ function LoginView({ onLogin }) {
     }, 4500);
     return () => clearInterval(timer);
   }, []);
-
-  useEffect(() => {
-    if (!showHelp) return;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') setShowHelp(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showHelp]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -275,45 +267,49 @@ function LoginView({ onLogin }) {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#f8fafc] font-sans">
-      {/* Hero Section: 2-Column Layout */}
-      <div className="flex min-h-screen lg:min-h-[680px]">
-      {/* Left Side - Corporate Branding Panel */}
-      <div
-        className="hidden lg:flex lg:w-[50%] relative flex-col justify-between p-16 text-white overflow-hidden bg-[#064e3b]"
+    <div className="flex flex-col min-h-screen bg-slate-50 font-sans">
+      {/* ===== HERO SECTION: 2-Column Layout ===== */}
+      <div className="flex h-screen">
+      {/* Left Side - Vibrant Corporate Branding Panel */}
+      <div 
+        className="hidden lg:flex lg:w-[50%] relative flex-col justify-between p-16 text-white overflow-hidden bg-[#047857]"
       >
         {/* Background Images Slideshow with Crossfade */}
         {backgroundImages.map((imgSrc, idx) => (
           <div
             key={imgSrc}
-            className={`absolute inset-0 z-0 bg-cover bg-center transition-opacity duration-1000 ease-in-out ${
-              idx === currentBgIdx ? 'opacity-30 pointer-events-auto' : 'opacity-0 pointer-events-none'
+            className={`absolute inset-0 z-0 bg-cover bg-center transition-opacity duration-1000 ease-in-out scale-105 ${
+              idx === currentBgIdx ? 'opacity-40 pointer-events-auto' : 'opacity-0 pointer-events-none'
             }`}
             style={{ backgroundImage: `url('${imgSrc}')` }}
           />
         ))}
-        {/* Scrim for guaranteed text contrast */}
-        <div className="absolute inset-0 z-0 bg-[#064e3b]/80" />
+        {/* Fresh Emerald Gradient Overlay */}
+        <div className="absolute inset-0 z-0 bg-gradient-to-tr from-[#064e3b] via-[#047857]/90 to-[#10b981]/50 mix-blend-multiply" />
 
-        {/* Top Hierarchy Logos (Danantara -> BUMN -> Holding -> PTPN) */}
-        <div className="relative z-10 flex items-center gap-4 bg-white px-5 py-2.5 rounded-2xl border border-slate-200 shadow-sm w-fit">
-          <img src="/danantara-indonesia_800.png" alt="Danantara" width={800} height={800} className="h-7 w-auto object-contain" />
-          <div className="w-[1px] h-6 bg-slate-200" />
-          <img src="/Logo_BUMN_Untuk_Indonesia_2020.svg.webp" alt="BUMN" width={1280} height={230} className="h-5.5 w-auto object-contain" />
-          <div className="w-[1px] h-6 bg-slate-200" />
-          <img src="/Logo_Holding_Perkebunan_Nusantara_III.png" alt="Holding Perkebunan Nusantara III" width={2959} height={1466} className="h-7.5 w-auto object-contain" />
-          <div className="w-[1px] h-6 bg-slate-200" />
-          <img src="/logo ptpnimages.png" alt="PTPN IV" width={225} height={225} className="h-7.5 w-auto object-contain" />
+        <div className="absolute inset-0 pointer-events-none z-0">
+          {/* Decorative elements removed for a quieter, cleaner look */}
         </div>
 
-        {/* Center Typography */}
+        {/* Top Hierarchy Logos (Danantara -> BUMN -> Holding -> PTPN) */}
+        <div className="relative z-10 flex items-center gap-4 bg-white/95 backdrop-blur-xs px-5 py-2.5 rounded-2xl border border-white/10 shadow-md w-fit">
+          <img src="/danantara-indonesia_800.png" alt="Danantara" className="h-7 object-contain" />
+          <div className="w-[1px] h-6 bg-slate-200" />
+          <img src="/Logo_BUMN_Untuk_Indonesia_2020.svg.webp" alt="BUMN" className="h-5.5 object-contain" />
+          <div className="w-[1px] h-6 bg-slate-200" />
+          <img src="/Logo_Holding_Perkebunan_Nusantara_III.png" alt="Holding Perkebunan" className="h-7.5 object-contain" />
+          <div className="w-[1px] h-6 bg-slate-200" />
+          <img src="/logo ptpnimages.png" alt="PTPN" className="h-7.5 object-contain" />
+        </div>
+
+        {/* Center Big Typography */}
         <div className="relative z-10 my-auto py-12 max-w-lg">
-          <p className="text-[11px] font-bold text-emerald-200 uppercase tracking-widest mb-3">
+          <span className="text-[10px] font-bold text-green-100 uppercase tracking-widest bg-white/10 backdrop-blur-sm px-4 py-1.5 rounded-full border border-white/20">
             PT Perkebunan Nusantara IV Regional V
-          </p>
-          <h1 className="text-5xl font-black mb-6 leading-[1.1] tracking-tight text-white">
+          </span>
+          <h1 className="text-5xl font-black mt-6 mb-8 leading-[1.1] tracking-tight text-white drop-shadow-sm">
             Plant Maintenance<br/>
-            <span className="text-emerald-200">Regional V PTPN IV</span>
+            <span className="text-green-300 drop-shadow-md">Regional V PTPN IV</span>
           </h1>
           <p className="text-emerald-50 text-sm leading-relaxed mb-4 font-medium">
             Modul Plant Maintenance (PM) menangani pemeliharaan mesin, kendaraan, alat berat, serta proses perencanaan, pembuatan jadwal, dan fasilitas kontrol pemeliharaan secara efisien.
@@ -321,150 +317,157 @@ function LoginView({ onLogin }) {
         </div>
 
         {/* Footer info */}
-        <div className="relative z-10 text-xs text-emerald-100 font-medium">
+        <div className="relative z-10 text-xs text-white/60 font-medium">
           &copy; 2026 PT Perkebunan Nusantara IV. All rights reserved.
         </div>
       </div>
 
-      {/* Right Side - Clean High-Contrast Login Panel */}
-      <div className="w-full lg:w-[50%] flex flex-col justify-center px-5 sm:px-8 md:px-16 py-10 bg-[#f8fafc] relative z-10 border-l border-slate-200">
-        <div className="max-w-md w-full mx-auto bg-white p-6 sm:p-8 md:p-10 rounded-2xl shadow-sm border border-slate-200 relative z-10">
-          <div className="mb-8 lg:hidden">
-            <div className="flex items-center gap-3 mb-4">
+      {/* Right Side - Clean High-Contrast Login Panel with Tech Pattern & Palm Watermark */}
+      <div className="w-full lg:w-[50%] flex flex-col justify-center px-8 md:px-20 py-12 bg-[#f8fafc] shadow-2xl relative z-10 border-l border-slate-100 bg-[radial-gradient(#e2e8f0_1.5px,transparent_1.5px)] [background-size:24px_24px] overflow-hidden">
+        {/* Faint Palm Plantation Watermark Texture */}
+        <div 
+          className="absolute inset-0 z-0 bg-cover bg-center opacity-[0.06] grayscale scale-105 pointer-events-none"
+          style={{ backgroundImage: "url('/sawit.jpg')" }}
+        />
+        {/* Subtle Decorative Ambient Glowing Orbs */}
+        <div className="absolute -bottom-20 -right-20 w-80 h-80 bg-emerald-200/10 rounded-full blur-3xl pointer-events-none z-0" />
+        <div className="absolute -top-10 right-1/4 w-60 h-60 bg-teal-100/20 rounded-full blur-3xl pointer-events-none z-0" />
+        
+        <div className="max-w-md w-full mx-auto bg-white p-8 md:p-10 rounded-3xl shadow-xl shadow-slate-200/40 border border-slate-100/80 relative z-10">
+          <div className="mb-10 lg:hidden">
+            <div className="flex items-center gap-3 mb-6">
               <div className="bg-[#064e3b]/10 p-2 rounded-xl border border-[#064e3b]/20">
-                <Leaf size={24} className="text-[#064e3b]" aria-hidden="true" />
+                <Leaf size={24} className="text-[#064e3b]" />
               </div>
               <div>
-                <p className="text-sm font-bold text-slate-900">PTPN IV REGIONAL V</p>
-                <p className="text-[11px] text-slate-600 font-semibold">Modul PM SAP</p>
+                <h2 className="text-sm font-bold text-slate-800">PTPN IV REGIONAL V</h2>
+                <p className="text-[10px] text-slate-500 font-bold">Modul PM SAP</p>
               </div>
             </div>
           </div>
 
           <div className="mb-2">
-            <h2 className="text-[28px] font-black text-slate-900 tracking-tight leading-tight">
+            <h2 className="text-[28px] font-black text-slate-800 tracking-tight leading-tight">
               Modul PM SAP
             </h2>
           </div>
-          <p className="text-slate-600 text-sm mb-8 font-medium">
+          <p className="text-slate-500 text-sm mb-8 font-medium">
             Silakan otentikasi dengan NIK Anda.
           </p>
 
           {error && (
-            <div role="alert" className="bg-red-50 text-red-700 p-3.5 rounded-xl mb-6 text-sm font-medium border border-red-200 flex items-center gap-2.5">
-              <AlertCircle size={18} aria-hidden="true" />
+            <div className="bg-red-50 text-red-700 p-3.5 rounded-xl mb-6 text-sm font-medium border border-red-200 flex items-center gap-2.5">
+              <AlertCircle size={18} />
               <span>{error}</span>
             </div>
           )}
 
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-1.5">
-              <label htmlFor="login-nik" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                 Nomor Induk Karyawan (NIK)
               </label>
-              <input
-                id="login-nik"
-                type="text"
+              <input 
+                type="text" 
                 maxLength="16"
                 value={nik}
                 onChange={(e) => setNik(e.target.value.replace(/[^a-zA-Z0-9]/g, ''))}
                 placeholder="Contoh: 12345678"
-                className="w-full min-h-[44px] px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-500 focus:bg-white focus:ring-2 focus:ring-[#064e3b]/20 focus:border-[#064e3b] transition-colors text-sm font-medium shadow-xs"
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#064e3b]/20 focus:border-[#064e3b] focus:outline-none transition-colors text-sm font-medium shadow-sm"
                 required
                 autoFocus
               />
             </div>
-
+            
             <div className="space-y-1.5">
               <div className="flex justify-between items-center">
-                <label htmlFor="login-password" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Password</label>
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Password</label>
               </div>
               <div className="relative">
-                <input
-                  id="login-password"
-                  type={showPassword ? 'text' : 'password'}
+                <input 
+                  type={showPassword ? 'text' : 'password'} 
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Masukkan password"
-                  className="w-full min-h-[44px] px-4 py-3 pr-12 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-500 focus:bg-white focus:ring-2 focus:ring-[#064e3b]/20 focus:border-[#064e3b] transition-colors text-sm font-medium shadow-xs"
+                  className="w-full px-4 py-3 pr-10 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#064e3b]/20 focus:border-[#064e3b] focus:outline-none transition-colors text-sm font-medium shadow-sm"
                 />
                 <button
                   type="button"
-                  aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] flex items-center justify-center text-slate-600 hover:text-slate-900 transition-colors rounded-lg"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1"
                 >
-                  {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
 
             <div className="pt-2 relative z-20">
-              <button disabled={loading} type="submit" className="w-full min-h-[44px] bg-[#064e3b] hover:bg-[#065f46] text-white font-bold py-3.5 px-4 rounded-xl transition-colors shadow-sm disabled:opacity-50 text-sm tracking-wide">
+              <button disabled={loading} type="submit" className="w-full bg-[#064e3b] hover:bg-[#065f46] text-white font-bold py-3.5 px-4 rounded-xl transition-colors hover:shadow-lg hover:shadow-[#064e3b]/20 disabled:opacity-50 text-sm tracking-wide">
                 {loading ? 'Otentikasi...' : 'Masuk ke Dashboard'}
               </button>
             </div>
-
-            <div className="mt-6 pt-5 border-t border-slate-200 text-center">
+            
+            <div className="mt-6 pt-5 border-t border-slate-100 text-center">
+              {/* Trigger link */}
               <button
                 type="button"
                 onClick={() => setShowHelp(true)}
-                className="inline-flex items-center gap-1.5 min-h-[44px] px-3 text-xs font-bold text-slate-600 hover:text-red-700 transition-colors underline-offset-4 hover:underline"
+                className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-400 hover:text-red-500 transition-colors underline-offset-4 hover:underline"
               >
-                <AlertCircle size={14} aria-hidden="true" />
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                 Tidak Dapat Login
               </button>
             </div>
 
-            {/* Modal Dialog Bantuan Login */}
+            {/* ===== MODAL DIALOG ===== */}
             {showHelp && (
               <div
-                className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="login-help-title"
+                className="fixed inset-0 z-50 flex items-center justify-center p-4"
+                style={{ backgroundColor: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}
                 onClick={() => setShowHelp(false)}
               >
                 <div
-                  className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-7 relative"
+                  className="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-7 relative"
                   style={{ animation: 'dialogPop 0.2s cubic-bezier(0.34,1.56,0.64,1)' }}
                   onClick={e => e.stopPropagation()}
                 >
+                  {/* Close button */}
                   <button
-                    type="button"
-                    aria-label="Tutup dialog bantuan login"
                     onClick={() => setShowHelp(false)}
-                    className="absolute top-3 right-3 min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-600 hover:text-slate-900 transition-colors rounded-lg hover:bg-slate-100"
+                    className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 transition-colors p-1 rounded-lg hover:bg-slate-100"
                   >
-                    <X size={16} aria-hidden="true" />
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                   </button>
 
+                  {/* Icon */}
                   <div className="flex justify-center mb-4">
-                    <div className="w-14 h-14 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-center text-red-700">
-                      <AlertCircle size={28} aria-hidden="true" />
+                    <div className="w-14 h-14 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                     </div>
                   </div>
 
-                  <h3 id="login-help-title" className="text-center text-base font-black text-slate-900 mb-1">Tidak Dapat Login?</h3>
-                  <p className="text-center text-xs text-slate-600 mb-5 leading-relaxed">
-                    Silakan hubungi <span className="font-bold text-slate-800">Keyuser PM</span><br/>untuk mendapatkan bantuan akses.
+                  {/* Title */}
+                  <h3 className="text-center text-base font-black text-slate-800 mb-1">Tidak Dapat Login?</h3>
+                  <p className="text-center text-[12px] text-slate-500 mb-5 leading-relaxed">
+                    Silahkan hubungi <span className="font-bold text-slate-700">Keyuser PM</span><br/>untuk mendapatkan bantuan akses.
                   </p>
 
+                  {/* WhatsApp button */}
                   <a
-                    href={`https://wa.me/6281251334618?text=${encodeURIComponent('Tidak Dapat Login\n\nUnit             : \nUser ID/NIK : \n\nMohon Bantuannya Tim Keyuser, Terima Kasih')}`}
+                    href={`https://wa.me/6281251334618?text=${encodeURIComponent('Tidak Dapat Login\n\nUnit             : \nUser ID/NIK : \n\nMohon Bantuannya Tim Keyuser, Terima Kasih 🙏')}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setShowHelp(false)}
-                    className="flex items-center justify-center gap-2 w-full min-h-[44px] bg-[#15803d] hover:bg-[#166534] text-white text-sm font-bold py-3 px-4 rounded-xl transition-colors shadow-sm"
+                    className="flex items-center justify-center gap-2 w-full bg-[#25D366] hover:bg-[#1ebe5d] text-white text-sm font-bold py-3 px-4 rounded-2xl transition-colors shadow-md hover:shadow-lg hover:shadow-[#25D366]/30"
                   >
-                    <MessageSquare size={16} aria-hidden="true" />
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
                     Chat WhatsApp Keyuser PM
                   </a>
 
+                  {/* Dismiss */}
                   <button
-                    type="button"
                     onClick={() => setShowHelp(false)}
-                    className="mt-3 w-full min-h-[40px] text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors py-1.5 rounded-lg hover:bg-slate-100"
+                    className="mt-3 w-full text-[11px] text-slate-400 hover:text-slate-600 transition-colors py-1"
                   >
                     Tutup
                   </button>
@@ -476,97 +479,97 @@ function LoginView({ onLogin }) {
       </div>
       </div>
 
-      {/* PM Knowledge Section: Full-Width Below Hero */}
-      <div className="bg-white border-t border-slate-200">
-        <div className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-10 py-14 sm:py-20">
+      {/* ===== PM KNOWLEDGE SECTION: Full-Width Below Hero ===== */}
+      <div style={{ position: 'relative', background: 'linear-gradient(-45deg, #f0fdf4, #ecfdf5, #f0f9ff, #f9fafb)', backgroundSize: '400% 400%', animation: 'gradientAnimation 15s ease infinite', overflow: 'hidden' }}>
+
+
+        {/* Floating bg images */}
+        <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 0 }}>
+          <img src="/HORIZONTAL STERILIZER.jpg" alt="" style={{ position: 'absolute', top: '-5%', right: '-8%', width: '42%', opacity: 0.065, filter: 'grayscale(100%) blur(1px)', animation: 'floatSlow1 20s ease-in-out infinite', borderRadius: '24px' }} />
+          <img src="/boiler.jg.jpeg" alt="" style={{ position: 'absolute', bottom: '8%', left: '-6%', width: '35%', opacity: 0.065, filter: 'grayscale(100%) blur(1px)', animation: 'floatSlow2 25s ease-in-out infinite', borderRadius: '24px' }} />
+          <img src="/SCREW PRESS.jpg" alt="" style={{ position: 'absolute', top: '40%', right: '5%', width: '28%', opacity: 0.045, filter: 'grayscale(100%) blur(2px)', animation: 'floatSlow1 22s ease-in-out infinite', borderRadius: '24px' }} />
+          <div style={{ position: 'absolute', top: '10%', left: '20%', width: '600px', height: '600px', background: 'radial-gradient(circle, rgba(16,185,129,0.08) 0%, transparent 70%)', borderRadius: '50%' }} />
+          <div style={{ position: 'absolute', bottom: '15%', right: '15%', width: '500px', height: '500px', background: 'radial-gradient(circle, rgba(59,130,246,0.06) 0%, transparent 70%)', borderRadius: '50%' }} />
+        </div>
+
+        <div style={{ position: 'relative', zIndex: 1, maxWidth: '1200px', margin: '0 auto', padding: '80px 40px' }}>
 
           {/* Section intro header */}
-          <div className="text-center mb-12 sm:mb-16">
-            <p className="font-mono text-[11px] font-bold text-[#064e3b] tracking-widest uppercase mb-3">
-              Panduan Referensi SAP PM PTPN IV
-            </p>
-            <h2 className="text-3xl sm:text-4xl font-black text-[#064e3b] mb-4 tracking-tight leading-tight">
-              Mengenal Plant Maintenance
-            </h2>
-            <p className="text-sm sm:text-base text-slate-700 max-w-2xl mx-auto leading-relaxed">
-              <strong className="text-[#064e3b]">Plant Maintenance (PM)</strong> adalah modul SAP yang mengelola seluruh siklus pemeliharaan aset fisik perusahaan, mulai dari perencanaan rutin, penanganan kerusakan, pencatatan jam kerja, hingga pelaporan biaya secara terintegrasi di lingkungan <strong className="text-[#064e3b]">PTPN IV Regional V</strong>.
+          <div style={{ textAlign: 'center', marginBottom: '64px' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: '99px', padding: '6px 16px', marginBottom: '20px' }}>
+              <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981' }} />
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#059669', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Panduan Referensi SAP PM PTPN IV</span>
+            </div>
+            <h2 style={{ fontSize: '2.5rem', fontWeight: 900, color: '#064e3b', margin: '0 0 16px 0', letterSpacing: '-0.02em', lineHeight: 1.15 }}>Mengenal Plant Maintenance</h2>
+            <p style={{ fontSize: '1.05rem', color: '#374151', maxWidth: '680px', margin: '0 auto', lineHeight: 1.7 }}>
+              <strong style={{ color: '#064e3b' }}>Plant Maintenance (PM)</strong> adalah modul SAP yang mengelola seluruh siklus pemeliharaan aset fisik perusahaan, mulai dari perencanaan rutin, penanganan kerusakan, pencatatan jam kerja, hingga pelaporan biaya secara terintegrasi di lingkungan <strong style={{ color: '#064e3b' }}>PTPN IV Regional V</strong>.
             </p>
           </div>
 
-          <div className="mb-14 sm:mb-16">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-9 h-9 rounded-lg bg-[#064e3b] flex items-center justify-center text-white font-mono font-bold text-sm shrink-0">1</div>
-              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900">Bagan Alur Proses Bisnis SAP PM</h3>
+          <div style={{ marginBottom: '72px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#064e3b', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10b981', fontWeight: 900, fontSize: '15px', flexShrink: 0 }}>1</div>
+                <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#111827', margin: 0 }}>Bagan Alur Proses Bisnis SAP PM</h3>
+              </div>
             </div>
-            <p className="text-xs sm:text-sm text-slate-600 mb-6 leading-relaxed">
-              Transaksi ERP SAP PM di PTPN terbagi dalam <strong className="text-[#064e3b]">3 pilar utama</strong> yang semuanya bermuara pada konfirmasi kerja dan penutupan Work Order:
+            <p style={{ fontSize: '13.5px', color: '#6b7280', marginBottom: '32px', lineHeight: 1.6 }}>
+              Transaksi ERP SAP PM di PTPN terbagi dalam <strong style={{ color: '#064e3b' }}>3 pilar utama</strong> yang semuanya bermuara pada konfirmasi kerja dan penutupan Work Order:
             </p>
 
             <Dendrogram />
           </div>
 
           {/* Section 2: Master Data */}
-          <div className="mb-14 sm:mb-16">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-9 h-9 rounded-lg bg-[#064e3b] flex items-center justify-center text-white font-mono font-bold text-sm shrink-0">2</div>
-              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900">Struktur Organisasi &amp; Master Data</h3>
+          <div style={{ marginBottom: '72px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '32px' }}>
+              <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#064e3b', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10b981', fontWeight: 900, fontSize: '15px', flexShrink: 0 }}>2</div>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#111827', margin: 0 }}>Struktur Organisasi & Master Data</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px' }}>
               {[
-                { title: 'Functional Location', Icon: MapPin, accent: 'text-[#064e3b]', iconBg: 'bg-emerald-100 text-[#064e3b]', border: 'border-slate-200', bg: 'bg-[#f8fafc]', desc: 'Menentukan area fisik mesin di pabrik, misal: Stasiun Sterilizer, Stasiun Press, Stasiun Clarification. Menjadi "alamat" setiap mesin di SAP.' },
-                { title: 'Equipment Master', Icon: Cog, accent: 'text-slate-900', iconBg: 'bg-slate-200 text-slate-800', border: 'border-slate-200', bg: 'bg-[#f8fafc]', desc: 'Registrasi detail fisik aset: nomor seri, merek, tahun operasi yang ditautkan ke Functional Location sebagai identitas unik mesin.' },
-                { title: 'Bill of Material (BOM)', Icon: ClipboardList, accent: 'text-amber-900', iconBg: 'bg-amber-100 text-amber-800', border: 'border-amber-200', bg: 'bg-amber-50/40', desc: 'Daftar suku cadang yang terikat pada tiap mesin untuk mempermudah perencanaan pengadaan material saat pemeliharaan berlangsung.' },
-              ].map((item, i) => {
-                const IconComp = item.Icon;
-                return (
-                  <div key={i} className={`${item.bg} border ${item.border} rounded-2xl p-6 flex flex-col gap-3 shadow-xs`}>
-                    <div className={`w-11 h-11 rounded-xl ${item.iconBg} flex items-center justify-center`}>
-                      <IconComp size={20} aria-hidden="true" />
-                    </div>
-                    <p className={`text-[15px] font-bold ${item.accent}`}>{item.title}</p>
-                    <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed">{item.desc}</p>
-                  </div>
-                );
-              })}
+                { title: 'Functional Location', icon: '📍', accent: '#1d4ed8', iconBg: '#dbeafe', border: '#bfdbfe', bg: '#eff6ff', desc: 'Menentukan area fisik mesin di pabrik, misal: Stasiun Sterilizer, Stasiun Press, Stasiun Clarification. Menjadi "alamat" setiap mesin di SAP.' },
+                { title: 'Equipment Master', icon: '⚙️', accent: '#7c3aed', iconBg: '#ede9fe', border: '#ddd6fe', bg: '#f5f3ff', desc: 'Registrasi detail fisik aset: nomor seri, merek, tahun operasi yang ditautkan ke Functional Location sebagai identitas unik mesin.' },
+                { title: 'Bill of Material (BOM)', icon: '📋', accent: '#b45309', iconBg: '#fef3c7', border: '#fde68a', bg: '#fffbeb', desc: 'Daftar suku cadang yang terikat pada tiap mesin untuk mempermudah perencanaan pengadaan material saat pemeliharaan berlangsung.' },
+              ].map((item, i) => (
+                <div key={i} style={{ background: item.bg, border: `1.5px solid ${item.border}`, borderRadius: '16px', padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px', boxShadow: '0 2px 12px rgba(0,0,0,0.05)' }}>
+                  <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: item.iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '22px' }}>{item.icon}</div>
+                  <p style={{ fontSize: '15px', fontWeight: 700, color: item.accent, margin: 0 }}>{item.title}</p>
+                  <p style={{ fontSize: '13px', color: '#4b5563', margin: 0, lineHeight: 1.65 }}>{item.desc}</p>
+                </div>
+              ))}
             </div>
           </div>
 
           {/* Section 3: 4 explanation cards */}
           <div>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-9 h-9 rounded-lg bg-[#064e3b] flex items-center justify-center text-white font-mono font-bold text-sm shrink-0">3</div>
-              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900">Penjelasan Bagan Transaksi SAP PM</h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '32px' }}>
+              <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#064e3b', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10b981', fontWeight: 900, fontSize: '15px', flexShrink: 0 }}>3</div>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#111827', margin: 0 }}>Penjelasan Bagan Transaksi SAP PM</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
               {[
-                { Icon: Wrench, label: 'PM02 Preventive Maintenance', tag: 'Terencana', tagClass: 'bg-slate-800 text-white', border: 'border-slate-200', bg: 'bg-[#f8fafc]', iconBg: 'bg-slate-200 text-slate-800', desc: 'Perawatan rutin terjadwal berdasarkan kalender atau jam jalan alat. Jadwal dibuat lewat IP41/IP42, lalu IP30 memicu Work Order (IW31) secara otomatis saat jatuh tempo. Tujuannya: mencegah kerusakan sebelum terjadi.' },
-                { Icon: AlertCircle, label: 'PM01 Corrective Maintenance', tag: 'Temuan', tagClass: 'bg-amber-700 text-white', border: 'border-amber-200', bg: 'bg-amber-50/40', iconBg: 'bg-amber-100 text-amber-800', desc: 'Penanganan kerusakan yang ditemukan operator/teknisi. Dimulai dari Notification (IW21), lalu dibuatkan Work Order (IW31) untuk merencanakan kebutuhan mekanik dan estimasi suku cadang.' },
-                { Icon: Briefcase, label: 'PM04 Investment Order (Project Maintenance)', tag: 'Capex', tagClass: 'bg-[#0f766e] text-white', border: 'border-emerald-200', bg: 'bg-emerald-50/30', iconBg: 'bg-emerald-100 text-[#064e3b]', desc: 'Work Order untuk proyek modifikasi aset, penambahan kapasitas mesin, atau penggantian unit baru (Capital Expense). Terintegrasi dengan WBS Element dan Modul Project System (PS).' },
-                { Icon: CheckCircle, label: 'Tahap Penyelesaian (Closing)', tag: 'Wajib', tagClass: 'bg-[#064e3b] text-white', border: 'border-emerald-200', bg: 'bg-emerald-50/40', iconBg: 'bg-emerald-100 text-[#064e3b]', desc: 'Semua alur berakhir di sini. 1) IW41: Eksekusi & Konfirmasi Kerja jam kerja teknisi di lapangan. 2) TECO via IW32: Penyelesaian Teknis setelah pekerjaan selesai.' },
-              ].map((t, i) => {
-                const IconComp = t.Icon;
-                return (
-                  <div key={i} className={`${t.bg} border ${t.border} rounded-2xl p-6 shadow-xs`}>
-                    <div className="flex items-start justify-between gap-3 mb-3.5">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className={`w-10 h-10 rounded-xl ${t.iconBg} flex items-center justify-center shrink-0`}>
-                          <IconComp size={18} aria-hidden="true" />
-                        </div>
-                        <p className="text-sm font-extrabold text-slate-900 leading-snug">{t.label}</p>
-                      </div>
-                      <span className={`font-mono ${t.tagClass} text-[10px] font-bold px-2.5 py-1 rounded-md whitespace-nowrap shrink-0 uppercase tracking-wider`}>
-                        {t.tag}
-                      </span>
+                { icon: '🔧', label: 'PM02 Preventive Maintenance', tag: 'Terencana', tagBg: '#3b82f6', border: '#bfdbfe', bg: '#eff6ff', iconBg: '#dbeafe', desc: 'Perawatan rutin terjadwal berdasarkan kalender atau jam jalan alat. Jadwal dibuat lewat IP41/IP42, lalu IP30 memicu Work Order (IW31) secara otomatis saat jatuh tempo. Tujuannya: mencegah kerusakan sebelum terjadi.' },
+                { icon: '⚠️', label: 'PM01 Corrective Maintenance', tag: 'Temuan', tagBg: '#f59e0b', border: '#fde68a', bg: '#fffbeb', iconBg: '#fef3c7', desc: 'Penanganan kerusakan yang ditemukan operator/teknisi. Dimulai dari Notification (IW21), lalu dibuatkan Work Order (IW31) untuk merencanakan kebutuhan mekanik dan estimasi suku cadang.' },
+                { icon: '💼', label: 'PM04 Investment Order (Project Maintenance)', tag: 'Project Maintenance', tagBg: '#ec4899', border: '#fbcfe8', bg: '#fdf2f8', iconBg: '#fbcfe8', desc: 'Work Order untuk proyek modifikasi aset, penambahan kapasitas mesin, atau penggantian unit baru (Capital Expense). Terintegrasi dengan WBS Element dan Modul Project System (PS).' },
+                { icon: '🏁', label: 'Tahap Penyelesaian (Closing)', tag: 'Wajib', tagBg: '#10b981', border: '#6ee7b7', bg: '#f0fdf4', iconBg: '#d1fae5', desc: 'Semua alur berakhir di sini. ① IW41: Eksekusi & Konfirmasi Kerja IW41 jam kerja teknisi di lapangan. ② TECO via IW32: Penyelesaian Teknis TECO / IW32 setelah pekerjaan selesai.' },
+              ].map((t, i) => (
+                <div key={i} style={{ background: t.bg, border: `1.5px solid ${t.border}`, borderRadius: '16px', padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: t.iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>{t.icon}</div>
+                      <p style={{ fontSize: '14px', fontWeight: 800, color: '#111827', margin: 0 }}>{t.label}</p>
                     </div>
-                    <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed">{t.desc}</p>
+                    <span style={{ display: 'inline-block', background: t.tagBg, color: '#fff', fontSize: '10px', fontWeight: 700, padding: '3px 10px', borderRadius: '99px', whiteSpace: 'nowrap', flexShrink: 0 }}>{t.tag}</span>
                   </div>
-                );
-              })}
+                  <p style={{ fontSize: '13px', color: '#374151', margin: 0, lineHeight: 1.65 }}>{t.desc}</p>
+                </div>
+              ))}
             </div>
           </div>
 
-          <div className="text-center mt-14 pt-6 border-t border-slate-200">
-            <p className="text-xs text-slate-600">Berdasarkan SE-07/06S2/II/2021 · Petunjuk Pelaksanaan Input Transaksi ERP SAP PTPN VI · Edisi 1</p>
+          <div style={{ textAlign: 'center', marginTop: '64px', paddingTop: '24px', borderTop: '1px solid #e5e7eb' }}>
+            <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>Berdasarkan SE-07/06S2/II/2021 · Petunjuk Pelaksanaan Input Transaksi ERP SAP PTPN VI · Edisi 1</p>
           </div>
 
         </div>
@@ -799,17 +802,6 @@ const getInitialDashboardSubTab = (rawTab) => {
   const [userSearchQuery, setUserSearchQuery] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState('ALL');
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
-
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      if (e.key !== 'Escape') return;
-      if (isUserModalOpen && !isSavingUser) setIsUserModalOpen(false);
-      else if (isProfileDropdownOpen) setIsProfileDropdownOpen(false);
-      else if (isMobileMenuOpen) setIsMobileMenuOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isUserModalOpen, isProfileDropdownOpen, isMobileMenuOpen]);
   const [editingUser, setEditingUser] = useState(null);
   const [userForm, setUserForm] = useState({
     nik: '', name: '', password: '123', role: 'Unit', plant: '', jabatan: '', unit_name: ''
@@ -1512,52 +1504,46 @@ const getInitialDashboardSubTab = (rawTab) => {
   }
 
   return (
-    <div className="flex h-[100dvh] bg-[#f8fafc] font-sans overflow-hidden print:h-auto print:overflow-visible print:bg-white">
+    <div className="flex h-[100dvh] bg-slate-50 font-sans overflow-hidden bg-[radial-gradient(#e2e8f0_1.5px,transparent_1.5px)] [background-size:24px_24px] print:h-auto print:overflow-visible print:bg-white">
       
       {/* Mobile Sidebar Overlay */}
       {isMobileMenuOpen && (
         <div 
-          className="fixed inset-0 bg-[#0f172a]/50 z-40 md:hidden backdrop-blur-xs"
+          className="fixed inset-0 bg-[#0f172a]/40 z-40 md:hidden backdrop-blur-sm"
           onClick={() => setIsMobileMenuOpen(false)}
-          aria-hidden="true"
         />
       )}
 
       {/* Sidebar */}
       <aside 
-        aria-label="Navigasi utama"
         className={`
-          group fixed md:relative h-full bg-[#064e3b] text-white flex flex-col transition-colors duration-300 shadow-lg z-50 border-r border-[#065f46] overflow-hidden print:hidden
+          group fixed md:relative h-full bg-[#064e3b] text-white flex flex-col transition-colors duration-300 shadow-2xl z-50 border-r border-[#065f46] overflow-hidden print:hidden
           ${isMobileMenuOpen ? 'translate-x-0 w-64' : '-translate-x-full w-64 md:translate-x-0'} 
           ${isSidebarOpen && !isMobileMenuOpen ? 'md:w-64' : 'md:w-[72px] md:hover:w-64'}
         `}
       >
+        {/* Grain Noise Overlay */}
+        <div 
+          className="absolute inset-0 z-0 opacity-10 pointer-events-none mix-blend-overlay" 
+          style={{ backgroundImage: "url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.85%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E')" }}
+        ></div>
+
         {/* Sidebar Header */}
-        <div className="p-4 flex items-center justify-between border-b border-white/15 min-h-[64px] relative z-10">
-          <span className={`font-extrabold text-[10px] uppercase tracking-widest text-emerald-200 pl-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+        <div className="p-4 flex items-center justify-between border-b border-white/10 min-h-[64px] relative z-10">
+          <span className={`font-extrabold text-[10px] uppercase tracking-widest text-slate-400 pl-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
             PM REGIONAL 5
           </span>
-          <button
-            type="button"
-            aria-label="Tutup menu navigasi"
-            onClick={() => {
-              if (window.innerWidth < 768) {
-                setIsMobileMenuOpen(!isMobileMenuOpen);
-              } else {
-                setIsSidebarOpen(!isSidebarOpen);
-              }
-            }}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 hover:bg-white/10 rounded-xl text-emerald-100 hover:text-white transition-colors mx-auto md:hidden"
-          >
-            <ChevronsLeft size={20} aria-hidden="true" />
+          <button onClick={() => {
+            if (window.innerWidth < 768) {
+              setIsMobileMenuOpen(!isMobileMenuOpen);
+            } else {
+              setIsSidebarOpen(!isSidebarOpen);
+            }
+          }} className="p-2 hover:bg-white/10 rounded-xl text-green-100 hover:text-white transition-colors mx-auto md:hidden">
+            <ChevronsLeft size={20} />
           </button>
-          <button
-            type="button"
-            aria-label={isSidebarOpen ? 'Ciutkan sidebar' : 'Perluas sidebar'}
-            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className="hidden md:flex items-center justify-center p-2 hover:bg-white/10 rounded-xl text-emerald-100 hover:text-white transition-colors mx-auto"
-          >
-            <Menu size={20} aria-hidden="true" />
+          <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="hidden md:block p-2 hover:bg-white/10 rounded-xl text-green-100 hover:text-white transition-colors mx-auto">
+            <Menu size={20} />
           </button>
         </div>
         
@@ -1565,20 +1551,19 @@ const getInitialDashboardSubTab = (rawTab) => {
         <nav className="flex-1 overflow-y-auto overflow-x-hidden py-4 space-y-4 px-3 relative z-10">
           {/* Group 1: Master Data */}
           <div className="space-y-1">
-            <p className={`text-[10px] font-bold text-emerald-200 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+            <p className={`text-[10px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
               Master Data (PM-EQ)
             </p>
             <button 
-              type="button"
               onClick={() => {
                 setActiveTab('master');
                 window.history.pushState({}, '', '?tab=master');
                 setIsMobileMenuOpen(false);
               }} 
-              className={`w-full min-h-[44px] md:min-h-[40px] flex items-center px-3 py-2 rounded-xl transition-colors border-l-2 ${activeTab === 'master' ? 'bg-[#10b981]/20 text-white border-[#10b981] font-bold' : 'border-transparent text-slate-200 hover:bg-white/10 hover:text-white'}`}
+              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'master' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
               title="Master Data Equipment"
             >
-              <Database size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto shrink-0 group-hover:mr-4 group-hover:mx-0"} />
+              <Database size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
               <span className={`text-xs font-semibold ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
                 Master Data Alat
               </span>
@@ -1587,7 +1572,7 @@ const getInitialDashboardSubTab = (rawTab) => {
 
           {/* Group 2: Logbook / Input */}
           <div className="space-y-1">
-            <p className={`text-[10px] font-bold text-emerald-200 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+            <p className={`text-[10px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
               Logbook Transaksi (IK11)
             </p>
             <div className="space-y-1">
@@ -1730,21 +1715,20 @@ const getInitialDashboardSubTab = (rawTab) => {
 
           {/* Group 3: Reconciliation & Reports */}
           <div className="space-y-1">
-            <p className={`text-[10px] font-bold text-emerald-200 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
-              Sinkronisasi &amp; Laporan
+            <p className={`text-[10px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+              Sinkronisasi & Laporan
             </p>
             {isDev && (
               <button 
-                type="button"
                 onClick={() => {
                   setActiveTab('verifikasi');
                   window.history.pushState({}, '', '?tab=verifikasi');
                   setIsMobileMenuOpen(false);
                 }} 
-                className={`w-full min-h-[44px] md:min-h-[40px] flex items-center px-3 py-2 rounded-xl transition-colors border-l-2 ${activeTab === 'verifikasi' ? 'bg-[#10b981]/20 text-white border-[#10b981] font-bold' : 'border-transparent text-slate-200 hover:bg-white/10 hover:text-white'}`}
+                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'verifikasi' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
                 title="Verifikasi Sinkronisasi SAP"
               >
-                <CheckCircle size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto shrink-0 group-hover:mr-4 group-hover:mx-0"} />
+                <CheckCircle size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
                 <span className={`text-xs font-semibold ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
                   Verifikasi SAP
                 </span>
@@ -1753,33 +1737,31 @@ const getInitialDashboardSubTab = (rawTab) => {
 
             {isDev && (
               <button 
-                type="button"
                 onClick={() => {
                   setActiveTab('table');
                   window.history.pushState({}, '', window.location.pathname);
                   setIsMobileMenuOpen(false);
                 }} 
-                className={`w-full min-h-[44px] md:min-h-[40px] flex items-center px-3 py-2 rounded-xl transition-colors border-l-2 ${activeTab === 'table' ? 'bg-[#10b981]/20 text-white border-[#10b981] font-bold' : 'border-transparent text-slate-200 hover:bg-white/10 hover:text-white'}`}
+                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'table' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
                 title="Tabel & Ekspor SAP"
               >
-                <ClipboardList size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto shrink-0 group-hover:mr-4 group-hover:mx-0"} />
+                <ClipboardList size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
                 <span className={`text-xs font-semibold ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
-                  Tabel &amp; Ekspor SAP
+                  Tabel & Ekspor SAP
                 </span>
               </button>
             )}
 
             <button 
-              type="button"
               onClick={() => {
                 setActiveTab('work-order');
                 window.history.pushState({}, '', '?tab=work-order');
                 setIsMobileMenuOpen(false);
               }} 
-              className={`w-full min-h-[44px] md:min-h-[40px] flex items-center px-3 py-2 rounded-xl transition-colors border-l-2 ${activeTab === 'work-order' ? 'bg-[#10b981]/20 text-white border-[#10b981] font-bold' : 'border-transparent text-slate-200 hover:bg-white/10 hover:text-white'}`}
+              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'work-order' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
               title="Monitoring Work Order"
             >
-              <FileSpreadsheet size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto shrink-0 group-hover:mr-4 group-hover:mx-0"} />
+              <FileSpreadsheet size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
               <span className={`text-xs font-semibold ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
                 Monitoring Work Order
               </span>
@@ -1787,16 +1769,15 @@ const getInitialDashboardSubTab = (rawTab) => {
 
             {isDev && (
               <button 
-                type="button"
                 onClick={() => {
                   setActiveTab('monitoring');
                   window.history.pushState({}, '', window.location.pathname);
                   setIsMobileMenuOpen(false);
                 }} 
-                className={`w-full min-h-[44px] md:min-h-[40px] flex items-center px-3 py-2 rounded-xl transition-colors border-l-2 ${activeTab === 'monitoring' ? 'bg-[#10b981]/20 text-white border-[#10b981] font-bold' : 'border-transparent text-slate-200 hover:bg-white/10 hover:text-white'}`}
+                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'monitoring' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
                 title="Monitoring & Kepatuhan Bulanan"
               >
-                <Activity size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto shrink-0 group-hover:mr-4 group-hover:mx-0"} />
+                <Activity size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
                 <span className={`text-xs font-semibold ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
                   Monitoring Bulanan
                 </span>
@@ -1804,16 +1785,15 @@ const getInitialDashboardSubTab = (rawTab) => {
             )}
             
             <button 
-              type="button"
               onClick={() => {
                 setActiveTab('berita-acara');
                 window.history.pushState({}, '', '?tab=berita-acara');
                 setIsMobileMenuOpen(false);
               }} 
-              className={`w-full min-h-[44px] md:min-h-[40px] flex items-center px-3 py-2 rounded-xl transition-colors border-l-2 ${activeTab === 'berita-acara' ? 'bg-[#10b981]/20 text-white border-[#10b981] font-bold' : 'border-transparent text-slate-200 hover:bg-white/10 hover:text-white'}`}
+              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'berita-acara' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
               title="Cetak Berita Acara Logbook"
             >
-              <FileText size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto shrink-0 group-hover:mr-4 group-hover:mx-0"} />
+              <FileText size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
               <span className={`text-xs font-semibold truncate ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
                 Berita Acara
               </span>
@@ -1822,7 +1802,7 @@ const getInitialDashboardSubTab = (rawTab) => {
 
           {/* Group 4: Referensi SAP PM */}
           <div className="space-y-1 pt-2 border-t border-white/10">
-            <p className={`text-[10px] font-bold text-emerald-200 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+            <p className={`text-[10px] font-bold text-slate-400 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
               Referensi SAP PM
             </p>
             <button 
@@ -1886,7 +1866,7 @@ const getInitialDashboardSubTab = (rawTab) => {
 
           {/* Group 5: Sistem & Akun */}
           <div className="space-y-1 pt-2 border-t border-white/10">
-            <p className={`text-[10px] font-bold text-emerald-200 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+            <p className={`text-[10px] font-bold text-slate-400 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
               Sistem &amp; Akun
             </p>
             {isAdmin ? (
@@ -1896,7 +1876,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                   setActiveTab('settings');
                   setIsMobileMenuOpen(false);
                 }} 
-                className={`w-full min-h-[44px] md:min-h-[40px] flex items-center px-3 py-2 rounded-xl transition-colors border-l-2 ${activeTab === 'settings' ? 'bg-[#10b981]/20 text-white border-[#10b981] font-bold' : 'border-transparent text-slate-200 hover:bg-white/10 hover:text-white'}`}
+                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'settings' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
                 title="Pengaturan Sistem"
               >
                 <Settings size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto group-hover:mr-4 group-hover:mx-0 shrink-0"} />
@@ -1911,7 +1891,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                   setActiveTab('settings');
                   setIsMobileMenuOpen(false);
                 }} 
-                className={`w-full min-h-[44px] md:min-h-[40px] flex items-center px-3 py-2 rounded-xl transition-colors border-l-2 ${activeTab === 'settings' ? 'bg-[#10b981]/20 text-white border-[#10b981] font-bold' : 'border-transparent text-slate-200 hover:bg-white/10 hover:text-white'}`}
+                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'settings' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
                 title="Informasi Akun"
               >
                 <User size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto group-hover:mr-4 group-hover:mx-0 shrink-0"} />
@@ -1926,7 +1906,7 @@ const getInitialDashboardSubTab = (rawTab) => {
               <button
                 type="button"
                 onClick={() => { setActiveTab('inbox'); setIsMobileMenuOpen(false); }}
-                className={`w-full min-h-[44px] md:min-h-[40px] flex items-center px-3 py-2 rounded-xl transition-colors border-l-2 ${activeTab === 'inbox' ? 'bg-[#10b981]/20 text-white border-[#10b981] font-bold' : 'border-transparent text-slate-200 hover:bg-white/10 hover:text-white'}`}
+                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'inbox' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
                 title="Inbox Bantuan"
               >
                 <MessageSquare size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto group-hover:mr-4 group-hover:mx-0 shrink-0"} />
@@ -1940,13 +1920,8 @@ const getInitialDashboardSubTab = (rawTab) => {
 
         {/* Sidebar Footer & Toggle */}
         <div className="hidden md:flex p-4 border-t border-white/10 justify-center relative z-10">
-          <button
-            type="button"
-            aria-label={isSidebarOpen ? 'Ciutkan panel samping' : 'Perluas panel samping'}
-            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className="p-2 bg-black/15 border border-white/10 hover:bg-white/10 hover:text-white rounded-xl text-emerald-100 transition-colors"
-          >
-            {isSidebarOpen ? <ChevronsLeft size={16} aria-hidden="true" /> : <ChevronsRight size={16} aria-hidden="true" />}
+          <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-2 bg-black/10 border border-white/5 hover:bg-white/10 hover:text-white rounded-xl text-green-100 transition-colors shadow-inner">
+            {isSidebarOpen ? <ChevronsLeft size={16} /> : <ChevronsRight size={16} />}
           </button>
         </div>
       </aside>
@@ -1997,7 +1972,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                 </div>
                 <div className="hidden md:flex items-center gap-1">
                   <span className="text-xs font-bold text-slate-700 uppercase tracking-wide truncate max-w-[150px]">{currentUser.name}</span>
-                  <ChevronDown size={12} aria-hidden="true" className={`text-slate-600 transition-transform ${isProfileDropdownOpen ? 'rotate-180' : ''}`} />
+                  <ChevronDown size={12} aria-hidden="true" className={`text-slate-400 transition-transform ${isProfileDropdownOpen ? 'rotate-180' : ''}`} />
                 </div>
               </button>
 
@@ -2036,7 +2011,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                         }}
                         className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:text-[#064e3b] hover:bg-emerald-50/60 rounded-xl transition-colors text-left cursor-pointer"
                       >
-                        <Settings size={14} className="text-slate-600" aria-hidden="true" />
+                        <Settings size={14} className="text-slate-400" />
                         <span>Settings</span>
                       </button>
 
@@ -2075,11 +2050,10 @@ const getInitialDashboardSubTab = (rawTab) => {
               
               {activeTab === 'table' && templateData && (
                 <button 
-                  type="button"
                   onClick={handleExport}
-                  className="bg-[#064e3b] hover:bg-[#047857] transition-colors text-white px-5 py-2.5 min-h-[44px] rounded-xl shadow-xs flex items-center gap-2 font-bold text-sm"
+                  className="bg-[#0cb1a8] hover:bg-teal-600 transition-colors text-white px-5 py-2.5 rounded shadow flex items-center gap-2 font-medium text-sm"
                 >
-                  <Download size={18} aria-hidden="true" />
+                  <Download size={18} />
                   Export to SAP
                 </button>
               )}
@@ -2092,12 +2066,12 @@ const getInitialDashboardSubTab = (rawTab) => {
               {loading ? (
                 <div className="flex flex-col items-center justify-center py-28 bg-white rounded-2xl shadow-sm border border-slate-200 m-8 space-y-4">
                   <div className="relative flex items-center justify-center">
-                    <div className="w-16 h-16 border-4 border-emerald-200 border-t-[#064e3b] rounded-full animate-spin"></div>
-                    <RefreshCw size={24} className="absolute text-[#064e3b]" aria-hidden="true" />
+                    <div className="w-16 h-16 border-4 border-emerald-200 border-t-emerald-600 rounded-full animate-spin"></div>
+                    <RefreshCw size={24} className="absolute text-emerald-600 animate-pulse" />
                   </div>
                   <div className="text-center space-y-1">
-                    <h3 className="text-lg font-bold text-slate-900">Memuat Data PM Regional 5...</h3>
-                    <p className="text-xs text-slate-600 font-medium">Mohon tunggu sebentar, sedang mengunduh master data &amp; logbook dari server.</p>
+                    <h3 className="text-lg font-bold text-slate-800">Memuat Data PM Regional 5...</h3>
+                    <p className="text-xs text-slate-500 font-medium">Mohon tunggu sebentar, sedang mengunduh master data & logbook dari server.</p>
                   </div>
                 </div>
               ) : (
@@ -2212,80 +2186,81 @@ const getInitialDashboardSubTab = (rawTab) => {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-[#064e3b] border border-emerald-200">
-                    <span className="w-2 h-2 rounded-full bg-emerald-600" aria-hidden="true"></span>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                     Database Cloud Aktif
                   </span>
                 </div>
               </div>
 
               {/* Profile Card (Executive ID Style) */}
-              <div className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200 relative">
-                {/* Clean Forest Canopy Header */}
-                <div className="h-32 bg-[#064e3b] relative overflow-hidden">
+              <div className="bg-white rounded-3xl overflow-hidden shadow-md border border-slate-200 relative">
+                {/* Subtle emerald mesh header glow */}
+                <div className="h-32 bg-gradient-to-r from-[#064e3b] via-[#0f766e] to-[#064e3b] relative overflow-hidden">
+                  <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)', backgroundSize: '20px 20px' }}></div>
                   <div className="absolute right-6 top-6 flex items-center gap-2">
-                    <span className={`font-mono text-[10px] font-black tracking-widest px-3 py-1 rounded-md uppercase border ${
-                      currentUser?.role?.toUpperCase() === 'DEV' ? 'bg-emerald-900 text-emerald-100 border-emerald-700' :
-                      currentUser?.role?.toUpperCase() === 'ADMIN' ? 'bg-slate-800 text-white border-slate-700' :
-                      'bg-white text-[#064e3b] border-slate-200'
+                    <span className={`text-[10px] font-black tracking-widest px-3 py-1 rounded-full uppercase shadow-sm border ${
+                      currentUser?.role?.toUpperCase() === 'DEV' ? 'bg-emerald-400 text-emerald-950 border-emerald-300' :
+                      currentUser?.role?.toUpperCase() === 'ADMIN' ? 'bg-purple-400 text-purple-950 border-purple-300' :
+                      'bg-blue-400 text-blue-950 border-blue-300'
                     }`}>
                       ROLE {currentUser?.role || 'USER'}
                     </span>
                   </div>
                 </div>
                 
-                <div className="px-6 sm:px-8 pb-8 pt-0 relative">
+                <div className="px-8 pb-8 pt-0 relative">
                   {/* Avatar & Header Info */}
                   <div className="flex flex-col sm:flex-row gap-6 items-start sm:items-end -mt-16 mb-6">
-                    <div className="w-28 h-28 rounded-2xl bg-white p-1.5 shadow-md border-2 border-slate-200 flex-shrink-0">
-                      <div className="w-full h-full rounded-xl bg-[#064e3b] flex items-center justify-center text-white font-extrabold text-3xl">
+                    <div className="w-28 h-28 rounded-3xl bg-white p-1.5 shadow-xl border-2 border-slate-100 flex-shrink-0">
+                      <div className="w-full h-full rounded-2xl bg-gradient-to-tr from-[#064e3b] to-[#2dd4bf] flex items-center justify-center text-white font-extrabold text-3xl shadow-inner">
                         {getInitials(currentUser.name)}
                       </div>
                     </div>
                     <div className="flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-3">
                         <h2 className="text-2xl font-black text-slate-900 tracking-tight">{currentUser.name || 'Pengguna'}</h2>
-                        <span className="font-mono text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-md border border-slate-200">
+                        <span className="font-mono text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-md border border-slate-200">
                           NIK: {currentUser.nik}
                         </span>
                       </div>
-                      <p className="text-xs font-bold text-[#064e3b] flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" aria-hidden="true"></span>
+                      <p className="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                         {currentUser.jabatan || 'Personil PM Regional 5'} • {currentUser.plant ? `${currentUser.plant} - ${getUnitName(currentUser.plant, currentUser.unit_name)}` : 'Regional Office'}
                       </p>
                     </div>
                   </div>
 
                   {/* Profile Meta Grid */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-200">
-                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-100 text-[#064e3b] flex items-center justify-center shrink-0">
-                        <User size={18} aria-hidden="true" />
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-center gap-3.5">
+                      <div className="w-10 h-10 rounded-xl bg-emerald-100/80 text-[#064e3b] flex items-center justify-center shrink-0">
+                        <User size={18} />
                       </div>
                       <div>
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">Hak Akses Sistem</p>
-                        <p className="text-xs font-black text-slate-900">{currentUser?.role?.toUpperCase() || 'USER'} Level</p>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Hak Akses Sistem</p>
+                        <p className="text-xs font-black text-slate-800">{currentUser?.role?.toUpperCase() || 'USER'} Level</p>
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-100 text-[#064e3b] flex items-center justify-center shrink-0">
-                        <FileSpreadsheet size={18} aria-hidden="true" />
+                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-center gap-3.5">
+                      <div className="w-10 h-10 rounded-xl bg-teal-100/80 text-teal-800 flex items-center justify-center shrink-0">
+                        <FileSpreadsheet size={18} />
                       </div>
                       <div>
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">Unit / Kebun Induk</p>
-                        <p className="text-xs font-black text-slate-900">{currentUser.plant || 'ALL'} ({getUnitName(currentUser.plant, currentUser.unit_name)})</p>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Unit / Kebun Induk</p>
+                        <p className="text-xs font-black text-slate-800">{currentUser.plant || 'ALL'} ({getUnitName(currentUser.plant, currentUser.unit_name)})</p>
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-100 text-[#064e3b] flex items-center justify-center shrink-0">
-                        <CheckCircle size={18} aria-hidden="true" />
+                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-center gap-3.5">
+                      <div className="w-10 h-10 rounded-xl bg-blue-100/80 text-blue-800 flex items-center justify-center shrink-0">
+                        <CheckCircle size={18} />
                       </div>
                       <div>
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">Status Akun</p>
-                        <p className="text-xs font-black text-[#047857] flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 bg-[#047857] rounded-full" aria-hidden="true"></span> Terverifikasi Aktif
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Status Akun</p>
+                        <p className="text-xs font-black text-emerald-600 flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span> Terverifikasi Aktif
                         </p>
                       </div>
                     </div>
@@ -2334,11 +2309,10 @@ const getInitialDashboardSubTab = (rawTab) => {
                             />
                             <button
                               type="button"
-                              aria-label={showCurrentPassword ? 'Sembunyikan kata sandi saat ini' : 'Tampilkan kata sandi saat ini'}
                               onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                              className="absolute right-2 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] flex items-center justify-center text-slate-600 hover:text-slate-900 transition-colors rounded-lg"
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1 cursor-pointer"
                             >
-                              {showCurrentPassword ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+                              {showCurrentPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                             </button>
                           </div>
                         </div>
@@ -2359,11 +2333,10 @@ const getInitialDashboardSubTab = (rawTab) => {
                               />
                               <button
                                 type="button"
-                                aria-label={showNewPassword ? 'Sembunyikan kata sandi baru' : 'Tampilkan kata sandi baru'}
                                 onClick={() => setShowNewPassword(!showNewPassword)}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] flex items-center justify-center text-slate-600 hover:text-slate-900 transition-colors rounded-lg"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1 cursor-pointer"
                               >
-                                {showNewPassword ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+                                {showNewPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                               </button>
                             </div>
                           </div>
@@ -2383,11 +2356,10 @@ const getInitialDashboardSubTab = (rawTab) => {
                               />
                               <button
                                 type="button"
-                                aria-label={showConfirmPassword ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
                                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] flex items-center justify-center text-slate-600 hover:text-slate-900 transition-colors rounded-lg"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1 cursor-pointer"
                               >
-                                {showConfirmPassword ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+                                {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                               </button>
                             </div>
                           </div>
@@ -2424,52 +2396,51 @@ const getInitialDashboardSubTab = (rawTab) => {
                   
 
                   {/* Manajemen File Dasar Section */}
-                  <div className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-200 shadow-sm space-y-6">
-                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-200 pb-5">
+                  <div className="bg-white rounded-3xl p-7 border border-slate-200 shadow-sm space-y-6">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-100 pb-5">
                       <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-[#064e3b]">
-                          <FileSpreadsheet size={22} aria-hidden="true" />
+                        <div className="w-11 h-11 rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-700 shadow-inner">
+                          <FileSpreadsheet size={22} />
                         </div>
                         <div>
-                          <h3 className="text-base font-black text-slate-900">Manajemen File Master &amp; Template SAP</h3>
-                          <p className="text-xs text-slate-600 mt-0.5">Konfigurasi database file Excel referensi untuk parser dan template ekspor regional.</p>
+                          <h3 className="text-base font-black text-slate-800">Manajemen File Master & Template SAP</h3>
+                          <p className="text-xs text-slate-500 mt-0.5">Konfigurasi database file Excel referensi untuk parser dan template ekspor regional.</p>
                         </div>
                       </div>
                       {(masterMap || templateData || hierarchyData) && (
                         <button 
-                          type="button"
                           onClick={handleClearData}
-                          className="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition-colors px-4 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl flex items-center gap-2 font-bold text-xs shadow-xs"
+                          className="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200/80 transition-all px-4 py-2 rounded-xl flex items-center gap-2 font-bold text-xs shadow-sm cursor-pointer active:scale-95"
                         >
-                          <Trash2 size={14} aria-hidden="true" />
+                          <Trash2 size={14} />
                           <span>Hapus File Tersimpan</span>
                         </button>
                       )}
                     </div>
                     
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div className="grid md:grid-cols-3 gap-5">
                       {/* Step 1: Master EQ */}
-                      <div className={`p-6 rounded-2xl border-2 transition-colors relative overflow-hidden ${masterMap ? 'border-emerald-600/40 bg-emerald-50/40 shadow-xs' : 'border-dashed border-slate-300 bg-slate-50/60 hover:border-emerald-500 hover:bg-white'}`}>
+                      <div className={`p-6 rounded-2xl border-2 transition-all relative overflow-hidden ${masterMap ? 'border-emerald-500/40 bg-emerald-50/40 shadow-sm' : 'border-dashed border-slate-300 bg-slate-50/50 hover:border-emerald-400 hover:bg-white'}`}>
                         <div className="flex items-center justify-between mb-4">
-                          <span className="font-mono text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-slate-200 text-slate-800">Langkah 1</span>
-                          {masterMap && <span className="text-[10px] font-bold text-[#064e3b] bg-emerald-100 px-2 py-0.5 rounded-md flex items-center gap-1"><CheckCircle size={10} aria-hidden="true" /> Aktif</span>}
+                          <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-200/80 text-slate-700">Langkah 1</span>
+                          {masterMap && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1"><CheckCircle size={10} /> Aktif</span>}
                         </div>
                         <label className="flex flex-col items-center justify-center cursor-pointer min-h-[140px] text-center">
                           {masterMap ? (
                             <>
-                              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-[#064e3b] flex items-center justify-center mb-2">
-                                <CheckCircle size={24} aria-hidden="true" />
+                              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-2 shadow-inner">
+                                <CheckCircle size={24} />
                               </div>
-                              <span className="font-bold text-slate-900 text-sm">Master EQ Tersimpan</span>
-                              <span className="text-xs text-[#064e3b] font-semibold mt-1 bg-white px-2.5 py-1 rounded-lg border border-emerald-200">{masterMap.size} equipment dimuat</span>
+                              <span className="font-bold text-slate-800 text-sm">Master EQ Tersimpan</span>
+                              <span className="text-xs text-emerald-700 font-semibold mt-1 bg-white px-2.5 py-1 rounded-lg border border-emerald-200/60 shadow-xs">{masterMap.size} equipment dimuat</span>
                             </>
                           ) : (
                             <>
-                              <div className="w-12 h-12 rounded-2xl bg-slate-200 text-slate-700 flex items-center justify-center mb-2">
-                                <Upload size={22} aria-hidden="true" />
+                              <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-2">
+                                <Upload size={22} />
                               </div>
-                              <span className="font-bold text-slate-800 text-xs">Upload Master EQ.xlsx</span>
-                              <span className="text-[11px] text-slate-600 mt-1">Klik atau drag file master ke sini</span>
+                              <span className="font-bold text-slate-700 text-xs">Upload Master EQ.xlsx</span>
+                              <span className="text-[11px] text-slate-400 mt-1">Klik atau drag file master ke sini</span>
                             </>
                           )}
                           <input type="file" className="hidden" accept=".xlsx, .xls" onClick={(e) => { e.target.value = ''; }} onChange={handleMasterUpload} />
@@ -2477,27 +2448,27 @@ const getInitialDashboardSubTab = (rawTab) => {
                       </div>
 
                       {/* Step 2: Hierarchy */}
-                      <div className={`p-6 rounded-2xl border-2 transition-colors relative overflow-hidden ${hierarchyData ? 'border-emerald-600/40 bg-emerald-50/40 shadow-xs' : 'border-dashed border-slate-300 bg-slate-50/60 hover:border-emerald-500 hover:bg-white'}`}>
+                      <div className={`p-6 rounded-2xl border-2 transition-all relative overflow-hidden ${hierarchyData ? 'border-emerald-500/40 bg-emerald-50/40 shadow-sm' : 'border-dashed border-slate-300 bg-slate-50/50 hover:border-emerald-400 hover:bg-white'}`}>
                         <div className="flex items-center justify-between mb-4">
-                          <span className="font-mono text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-slate-200 text-slate-800">Langkah 2</span>
-                          {hierarchyData && <span className="text-[10px] font-bold text-[#064e3b] bg-emerald-100 px-2 py-0.5 rounded-md flex items-center gap-1"><CheckCircle size={10} aria-hidden="true" /> Aktif</span>}
+                          <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-200/80 text-slate-700">Langkah 2</span>
+                          {hierarchyData && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1"><CheckCircle size={10} /> Aktif</span>}
                         </div>
                         <label className="flex flex-col items-center justify-center cursor-pointer min-h-[140px] text-center">
                           {hierarchyData ? (
                             <>
-                              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-[#064e3b] flex items-center justify-center mb-2">
-                                <CheckCircle size={24} aria-hidden="true" />
+                              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-2 shadow-inner">
+                                <CheckCircle size={24} />
                               </div>
-                              <span className="font-bold text-slate-900 text-sm">Referensi Pengelompokan</span>
-                              <span className="text-xs text-[#064e3b] font-semibold mt-1 bg-white px-2.5 py-1 rounded-lg border border-emerald-200">{Object.keys(hierarchyData.mapping).length} item dikenali</span>
+                              <span className="font-bold text-slate-800 text-sm">Referensi Pengelompokan</span>
+                              <span className="text-xs text-emerald-700 font-semibold mt-1 bg-white px-2.5 py-1 rounded-lg border border-emerald-200/60 shadow-xs">{Object.keys(hierarchyData.mapping).length} item dikenali</span>
                             </>
                           ) : (
                             <>
-                              <div className="w-12 h-12 rounded-2xl bg-slate-200 text-slate-700 flex items-center justify-center mb-2">
-                                <Upload size={22} aria-hidden="true" />
+                              <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-2">
+                                <Upload size={22} />
                               </div>
-                              <span className="font-bold text-slate-800 text-xs">Upload data mesin pabrik.xlsx</span>
-                              <span className="text-[11px] text-slate-600 mt-1">Hierarki kelompok mesin</span>
+                              <span className="font-bold text-slate-700 text-xs">Upload data mesin pabrik.xlsx</span>
+                              <span className="text-[11px] text-slate-400 mt-1">Hierarki kelompok mesin</span>
                             </>
                           )}
                           <input type="file" className="hidden" accept=".xlsx, .xls" onClick={(e) => { e.target.value = ''; }} onChange={handleHierarchyUpload} />
@@ -2505,27 +2476,27 @@ const getInitialDashboardSubTab = (rawTab) => {
                       </div>
 
                       {/* Step 3: Template */}
-                      <div className={`p-6 rounded-2xl border-2 transition-colors relative overflow-hidden ${templateData ? 'border-emerald-600/40 bg-emerald-50/40 shadow-xs' : 'border-dashed border-slate-300 bg-slate-50/60 hover:border-emerald-500 hover:bg-white'} ${!masterMap ? 'opacity-60 cursor-not-allowed' : ''}`}>
+                      <div className={`p-6 rounded-2xl border-2 transition-all relative overflow-hidden ${templateData ? 'border-emerald-500/40 bg-emerald-50/40 shadow-sm' : 'border-dashed border-slate-300 bg-slate-50/50 hover:border-emerald-400 hover:bg-white'} ${!masterMap ? 'opacity-50 cursor-not-allowed' : ''}`}>
                         <div className="flex items-center justify-between mb-4">
-                          <span className="font-mono text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-slate-200 text-slate-800">Langkah 3</span>
-                          {templateData && <span className="text-[10px] font-bold text-[#064e3b] bg-emerald-100 px-2 py-0.5 rounded-md flex items-center gap-1"><CheckCircle size={10} aria-hidden="true" /> Siap</span>}
+                          <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-200/80 text-slate-700">Langkah 3</span>
+                          {templateData && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1"><CheckCircle size={10} /> Siap</span>}
                         </div>
                         <label className={`flex flex-col items-center justify-center min-h-[140px] text-center ${masterMap ? 'cursor-pointer' : 'cursor-not-allowed'}`}>
                           {templateData ? (
                             <>
-                              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-[#064e3b] flex items-center justify-center mb-2">
-                                <CheckCircle size={24} aria-hidden="true" />
+                              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-2 shadow-inner">
+                                <CheckCircle size={24} />
                               </div>
-                              <span className="font-bold text-slate-900 text-sm">Template Regional Siap</span>
-                              <span className="text-xs text-[#064e3b] font-semibold mt-1 bg-white px-2.5 py-1 rounded-lg border border-emerald-200">{equipments.length} equipment terisi</span>
+                              <span className="font-bold text-slate-800 text-sm">Template Regional Siap</span>
+                              <span className="text-xs text-emerald-700 font-semibold mt-1 bg-white px-2.5 py-1 rounded-lg border border-emerald-200/60 shadow-xs">{equipments.length} equipment terisi</span>
                             </>
                           ) : (
                             <>
-                              <div className="w-12 h-12 rounded-2xl bg-slate-200 text-slate-700 flex items-center justify-center mb-2">
-                                <FileSpreadsheet size={22} aria-hidden="true" />
+                              <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-2">
+                                <FileSpreadsheet size={22} />
                               </div>
-                              <span className="font-bold text-slate-800 text-xs">Upload REGIONAL 5 MP.xlsx</span>
-                              <span className="text-[11px] text-slate-600 mt-1">Template output format SAP</span>
+                              <span className="font-bold text-slate-700 text-xs">Upload REGIONAL 5 MP.xlsx</span>
+                              <span className="text-[11px] text-slate-400 mt-1">Template output format SAP</span>
                             </>
                           )}
                           <input type="file" className="hidden" accept=".xlsx, .xls" onClick={(e) => { e.target.value = ''; }} onChange={handleTemplateUpload} disabled={!masterMap} />
@@ -2534,65 +2505,66 @@ const getInitialDashboardSubTab = (rawTab) => {
                     </div>
                   </div>
 
-                  {/* DAFTAR USER (Admin Only) */}
-                  <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between px-6 sm:px-7 py-5 border-b border-slate-200 bg-slate-50 gap-4">
+                  {/* ===== DAFTAR USER (Admin Only) ===== */}
+                  <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between px-7 py-5 border-b border-slate-100 bg-slate-50/50 gap-4">
                       <div className="flex items-center gap-3.5">
-                        <div className="w-11 h-11 rounded-2xl bg-[#064e3b]/10 border border-[#064e3b]/20 flex items-center justify-center text-[#064e3b]">
-                          <User size={20} aria-hidden="true" />
+                        <div className="w-11 h-11 rounded-2xl bg-[#064e3b]/10 border border-[#064e3b]/20 flex items-center justify-center text-[#064e3b] shadow-inner">
+                          <User size={20} />
                         </div>
                         <div>
-                          <h3 className="text-base font-black text-slate-900">Daftar Pengguna Terdaftar</h3>
-                          <p className="text-xs text-slate-600 mt-0.5">Total: <strong className="text-slate-900">{allUsers.length}</strong> akun aktif terdaftar di database cloud Supabase</p>
+                          <h3 className="text-base font-black text-slate-800">Daftar Pengguna Terdaftar</h3>
+                          <p className="text-xs text-slate-500 mt-0.5">Total: <strong className="text-slate-700">{allUsers.length}</strong> akun aktif terdaftar di database cloud Supabase</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2.5">
                         {currentUser?.role?.toUpperCase() !== 'USER' && (
                           <button
-                            type="button"
                             onClick={() => {
                               setEditingUser(null);
                               setUserForm({ nik: '', name: '', password: '123', role: 'USER', plant: '', jabatan: '', unit_name: '' });
                               setIsUserModalOpen(true);
                             }}
-                            className="flex items-center gap-2 text-xs font-bold text-white bg-[#064e3b] hover:bg-[#047857] px-4 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl transition-colors shadow-xs"
+                            className="flex items-center gap-2 text-xs font-bold text-white bg-[#064e3b] hover:bg-[#047857] px-4 py-2 rounded-xl transition-all shadow-md active:scale-95 cursor-pointer"
                           >
-                            <Plus size={14} aria-hidden="true" />
+                            <Plus size={14} />
                             <span>Tambah User</span>
                           </button>
                         )}
                         <button
-                          type="button"
                           onClick={async () => {
                             setLoadingUsers(true);
                             const { data } = await fetchAllUsers();
                             if (data) setAllUsers(data);
                             setLoadingUsers(false);
                           }}
-                          className="flex items-center gap-2 text-xs font-bold text-[#064e3b] bg-[#064e3b]/10 hover:bg-[#064e3b]/20 px-3.5 py-2 min-h-[44px] sm:min-h-[38px] rounded-xl transition-colors"
+                          className="flex items-center gap-2 text-xs font-bold text-[#064e3b] bg-[#064e3b]/10 hover:bg-[#064e3b]/20 px-3.5 py-2 rounded-xl transition-all cursor-pointer active:scale-95"
                         >
-                          <RefreshCw size={14} className={loadingUsers ? 'animate-spin' : ''} aria-hidden="true" />
+                          {loadingUsers ? (
+                            <svg className="animate-spin" xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
+                          ) : (
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.51"/></svg>
+                          )}
                           <span>Muat Ulang</span>
                         </button>
                       </div>
                     </div>
 
                     {/* Filter & Search Bar */}
-                    <div className="p-5 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div className="p-5 border-b border-slate-100 bg-slate-50/70 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                       <div className="flex gap-2 items-center w-full sm:w-80">
                         <div className="relative flex-1">
-                          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" size={15} aria-hidden="true" />
+                          <Search className="absolute left-3.5 top-3 text-slate-400" size={15} />
                           <input 
                             type="text" 
-                            aria-label="Cari pengguna berdasarkan nama, NIK, plant, atau jabatan"
                             placeholder="Cari nama, NIK, plant, jabatan..." 
                             value={userSearchQuery} 
                             onChange={e => setUserSearchQuery(e.target.value)}
-                            className="w-full min-h-[44px] sm:min-h-[38px] pl-10 pr-9 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-[#064e3b]/20 focus:border-[#064e3b] bg-white font-medium text-slate-900 placeholder:text-slate-500"
+                            className="w-full pl-10 pr-8 py-2 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 bg-white font-medium shadow-xs"
                           />
                           {userSearchQuery && (
-                            <button type="button" aria-label="Hapus pencarian user" onClick={() => setUserSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-600 hover:text-slate-900 rounded-lg">
-                              <X size={14} aria-hidden="true" />
+                            <button onClick={() => setUserSearchQuery('')} className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
+                              <X size={14} />
                             </button>
                           )}
                         </div>
@@ -2602,12 +2574,11 @@ const getInitialDashboardSubTab = (rawTab) => {
                         {['ALL', 'DEV', 'ADMIN', 'USER'].map(r => (
                           <button
                             key={r}
-                            type="button"
                             onClick={() => setUserRoleFilter(r)}
-                            className={`px-3.5 py-1.5 min-h-[40px] sm:min-h-[34px] rounded-xl text-xs font-bold transition-colors ${
+                            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                               userRoleFilter === r
-                                ? 'bg-[#064e3b] text-white shadow-xs'
-                                : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-300'
+                                ? 'bg-[#064e3b] text-white shadow-sm ring-2 ring-[#064e3b]/30'
+                                : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
                             }`}
                           >
                             {r === 'ALL' ? `Semua (${allUsers.length})` : `${r} (${allUsers.filter(u => u.role === r).length})`}
@@ -2617,33 +2588,33 @@ const getInitialDashboardSubTab = (rawTab) => {
                     </div>
 
                     {loadingUsers ? (
-                      <div className="py-16 text-center text-slate-600 text-sm space-y-3">
-                        <div className="w-10 h-10 border-4 border-emerald-200 border-t-[#064e3b] rounded-full animate-spin mx-auto"></div>
-                        <p className="font-bold text-xs text-slate-800">Memuat daftar user dari database...</p>
+                      <div className="py-16 text-center text-slate-500 text-sm space-y-3">
+                        <div className="w-10 h-10 border-4 border-emerald-200 border-t-emerald-600 rounded-full animate-spin mx-auto"></div>
+                        <p className="font-bold text-xs text-slate-700">Memuat daftar user dari database...</p>
                       </div>
                     ) : allUsers.length === 0 ? (
-                      <div className="py-12 text-center text-slate-600 text-sm space-y-2">
-                        <User size={40} className="mx-auto text-slate-500" aria-hidden="true" />
-                        <p className="font-semibold text-slate-800">Belum ada data user termuat</p>
-                        <p className="text-xs text-slate-600">Klik tombol <strong>Muat Ulang</strong> di atas untuk memuat daftar akun.</p>
+                      <div className="py-12 text-center text-slate-400 text-sm space-y-2">
+                        <User size={40} className="mx-auto text-slate-300" />
+                        <p className="font-semibold text-slate-600">Belum ada data user termuat</p>
+                        <p className="text-xs text-slate-400">Klik tombol <strong>"Muat Ulang"</strong> di atas untuk memuat daftar akun</p>
                       </div>
                     ) : (
                       <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
                         <table className="w-full text-sm">
-                          <thead className="sticky top-0 bg-slate-100 z-10">
+                          <thead className="sticky top-0 bg-slate-50/95 backdrop-blur-xs z-10">
                             <tr className="border-b border-slate-200">
-                              <th className="text-left px-6 py-3.5 text-[11px] font-black text-slate-700 uppercase tracking-wider">#</th>
-                              <th className="text-left px-6 py-3.5 text-[11px] font-black text-slate-700 uppercase tracking-wider">Nama Pengguna</th>
-                              <th className="text-left px-6 py-3.5 text-[11px] font-black text-slate-700 uppercase tracking-wider">NIK / User ID</th>
-                              <th className="text-left px-6 py-3.5 text-[11px] font-black text-slate-700 uppercase tracking-wider">Unit / Kebun</th>
-                              <th className="text-left px-6 py-3.5 text-[11px] font-black text-slate-700 uppercase tracking-wider">Jabatan</th>
-                              <th className="text-left px-6 py-3.5 text-[11px] font-black text-slate-700 uppercase tracking-wider">Role</th>
+                              <th className="text-left px-6 py-3.5 text-[11px] font-black text-slate-500 uppercase tracking-wider">#</th>
+                              <th className="text-left px-6 py-3.5 text-[11px] font-black text-slate-500 uppercase tracking-wider">Nama Pengguna</th>
+                              <th className="text-left px-6 py-3.5 text-[11px] font-black text-slate-500 uppercase tracking-wider">NIK / User ID</th>
+                              <th className="text-left px-6 py-3.5 text-[11px] font-black text-slate-500 uppercase tracking-wider">Unit / Kebun</th>
+                              <th className="text-left px-6 py-3.5 text-[11px] font-black text-slate-500 uppercase tracking-wider">Jabatan</th>
+                              <th className="text-left px-6 py-3.5 text-[11px] font-black text-slate-500 uppercase tracking-wider">Role</th>
                               {currentUser?.role?.toUpperCase() !== 'USER' && (
-                                <th className="text-right px-6 py-3.5 text-[11px] font-black text-slate-700 uppercase tracking-wider">Aksi</th>
+                                <th className="text-right px-6 py-3.5 text-[11px] font-black text-slate-500 uppercase tracking-wider">Aksi</th>
                               )}
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-200">
+                          <tbody className="divide-y divide-slate-100">
                             {allUsers
                               .filter(u => {
                                 if (userRoleFilter !== 'ALL' && u.role !== userRoleFilter) return false;
@@ -2658,31 +2629,32 @@ const getInitialDashboardSubTab = (rawTab) => {
                                 );
                               })
                               .map((u, idx) => (
-                              <tr key={u.nik} className="hover:bg-emerald-50/40 transition-colors">
-                                <td className="px-6 py-3.5 text-slate-600 text-xs font-mono">{idx + 1}</td>
+                              <tr key={u.nik} className="hover:bg-emerald-50/30 transition-colors">
+                                <td className="px-6 py-3.5 text-slate-400 text-xs font-mono">{idx + 1}</td>
                                 <td className="px-6 py-3.5">
                                   <div className="flex items-center gap-3">
-                                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-black flex-shrink-0 ${u.role === 'DEV' ? 'bg-[#064e3b]' : u.role === 'ADMIN' ? 'bg-slate-800' : 'bg-[#0f766e]'}`}>
+                                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-black flex-shrink-0 shadow-xs ${u.role === 'DEV' ? 'bg-emerald-700' : u.role === 'ADMIN' ? 'bg-purple-600' : 'bg-teal-600'}`}>
                                       {(u.name || u.nik).charAt(0).toUpperCase()}
                                     </div>
-                                    <span className="font-bold text-slate-900 text-xs">{u.name || '-'}</span>
+                                    <span className="font-bold text-slate-800 text-xs">{u.name || '-'}</span>
                                   </div>
                                 </td>
                                 <td className="px-6 py-3.5">
-                                  <code className="bg-slate-100 text-slate-800 text-xs font-bold font-mono px-2.5 py-1 rounded-lg border border-slate-200">{u.nik}</code>
+                                  <code className="bg-slate-100 text-slate-700 text-xs font-bold font-mono px-2.5 py-1 rounded-lg border border-slate-200/80">{u.nik}</code>
                                 </td>
-                                <td className="px-6 py-3.5 text-xs text-slate-700 font-semibold">
+                                <td className="px-6 py-3.5 text-xs text-slate-600 font-semibold">
                                   {u.plant ? `${u.plant} - ${getUnitName(u.plant, u.unit_name)}` : '-'}
                                 </td>
-                                <td className="px-6 py-3.5 text-xs text-slate-600 font-medium">
+                                <td className="px-6 py-3.5 text-xs text-slate-500 font-medium">
                                   {u.jabatan || '-'}
                                 </td>
                                 <td className="px-6 py-3.5">
-                                  <span className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-bold px-2.5 py-1 rounded-md uppercase tracking-wider ${
-                                    u.role === 'DEV' ? 'bg-emerald-50 text-[#064e3b] border border-emerald-200' :
-                                    u.role === 'ADMIN' ? 'bg-slate-100 text-slate-800 border border-slate-300' : 
-                                    'bg-amber-50 text-amber-800 border border-amber-200'
+                                  <span className={`inline-flex items-center gap-1.5 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider ${
+                                    u.role === 'DEV' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' :
+                                    u.role === 'ADMIN' ? 'bg-purple-50 text-purple-800 border border-purple-200' : 
+                                    'bg-teal-50 text-teal-800 border border-teal-200'
                                   }`}>
+                                    <span className={`w-1.5 h-1.5 rounded-full ${u.role === 'DEV' ? 'bg-emerald-600' : u.role === 'ADMIN' ? 'bg-purple-600' : 'bg-teal-600'}`}></span>
                                     {u.role}
                                   </span>
                                 </td>
@@ -2690,8 +2662,6 @@ const getInitialDashboardSubTab = (rawTab) => {
                                   <td className="px-6 py-3.5 text-right">
                                     <div className="flex items-center justify-end gap-1.5">
                                       <button 
-                                        type="button"
-                                        aria-label={`Edit pengguna ${u.name || u.nik}`}
                                         onClick={() => {
                                           setEditingUser(u);
                                           setUserForm({
@@ -2701,19 +2671,17 @@ const getInitialDashboardSubTab = (rawTab) => {
                                           });
                                           setIsUserModalOpen(true);
                                         }}
-                                        className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center text-slate-600 hover:text-[#064e3b] hover:bg-emerald-50 rounded-lg transition-colors"
+                                        className="p-2 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl transition-all cursor-pointer"
                                         title="Edit User"
                                       >
-                                        <Edit3 size={15} aria-hidden="true" />
+                                        <Edit3 size={15} />
                                       </button>
                                       <button 
-                                        type="button"
-                                        aria-label={`Hapus pengguna ${u.name || u.nik}`}
                                         onClick={() => handleDeleteUser(u.nik)}
-                                        className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center text-slate-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
+                                        className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all cursor-pointer"
                                         title="Hapus User"
                                       >
-                                        <Trash2 size={15} aria-hidden="true" />
+                                        <Trash2 size={15} />
                                       </button>
                                     </div>
                                   </td>
@@ -2728,21 +2696,21 @@ const getInitialDashboardSubTab = (rawTab) => {
                   
                   {/* User Modal */}
                   {isUserModalOpen && (
-                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
-                      <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200" onClick={() => !isSavingUser && setIsUserModalOpen(false)}></div>
-                      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden relative z-10 animate-in zoom-in-95 duration-200 border border-slate-200">
-                        <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200 bg-slate-50">
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                      <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => !isSavingUser && setIsUserModalOpen(false)}></div>
+                      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden relative z-10 animate-in zoom-in-95 duration-200 border border-slate-200">
+                        <div className="flex items-center justify-between px-7 py-5 border-b border-slate-100 bg-slate-50/70">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-[#064e3b]/10 text-[#064e3b] flex items-center justify-center font-bold">
-                              <User size={18} aria-hidden="true" />
+                            <div className="w-10 h-10 rounded-2xl bg-[#064e3b]/10 text-[#064e3b] flex items-center justify-center font-bold">
+                              <User size={18} />
                             </div>
                             <div>
-                              <h3 id="user-modal-title" className="text-base font-black text-slate-900">{editingUser ? 'Edit Akun Pengguna' : 'Tambah Pengguna Baru'}</h3>
-                              <p className="text-[11px] text-slate-600">Pastikan NIK SAP dan Kode Plant terdaftar sesuai standar.</p>
+                              <h3 className="text-base font-black text-slate-800">{editingUser ? 'Edit Akun Pengguna' : 'Tambah Pengguna Baru'}</h3>
+                              <p className="text-[11px] text-slate-400">Pastikan NIK SAP dan Kode Plant terdaftar sesuai standar.</p>
                             </div>
                           </div>
-                          <button type="button" aria-label="Tutup dialog pengguna" onClick={() => setIsUserModalOpen(false)} className="text-slate-600 hover:text-slate-900 p-2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl hover:bg-slate-200 transition-colors">
-                            <X size={18} aria-hidden="true" />
+                          <button onClick={() => setIsUserModalOpen(false)} className="text-slate-400 hover:text-slate-600 p-1.5 rounded-xl hover:bg-slate-100 transition-colors">
+                            <X size={18} />
                           </button>
                         </div>
                         <form onSubmit={handleSaveUser} className="p-7 space-y-4">
@@ -2841,30 +2809,30 @@ const getInitialDashboardSubTab = (rawTab) => {
                   {/* Summary Cards */}
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {/* Card 1: Total Equipment */}
-                    <div className="bg-[#064e3b] text-white p-6 rounded-2xl shadow-xs relative overflow-hidden flex flex-col justify-between h-32">
+                    <div className="bg-[#4a89f3] text-white p-6 rounded shadow-sm relative overflow-hidden flex flex-col justify-between h-32">
                       <div className="relative z-10">
-                        <p className="text-emerald-100 text-sm font-medium mb-1">Total Equipment Tersedia</p>
-                        <h3 className="text-4xl font-bold">{totalEquipmentCount}</h3>
+                        <p className="text-blue-100 text-sm font-medium mb-1">Total Equipment Tersedia</p>
+                        <h3 className="text-4xl font-bold drop-shadow-sm">{totalEquipmentCount}</h3>
                       </div>
-                      <Database className="absolute -right-4 -bottom-4 text-white opacity-15 w-32 h-32" aria-hidden="true" />
+                      <Database className="absolute -right-4 -bottom-4 text-white opacity-20 w-32 h-32" />
                     </div>
                     
                     {/* Card 2: Sudah Diisi */}
-                    <div className="bg-[#0f766e] text-white p-6 rounded-2xl shadow-xs relative overflow-hidden flex flex-col justify-between h-32">
+                    <div className="bg-[#0cb1a8] text-white p-6 rounded shadow-sm relative overflow-hidden flex flex-col justify-between h-32">
                       <div className="relative z-10">
                         <p className="text-teal-100 text-sm font-medium mb-1">Sudah Diisi (Selesai)</p>
-                        <h3 className="text-4xl font-bold">{filledEquipmentCount}</h3>
+                        <h3 className="text-4xl font-bold drop-shadow-sm">{filledEquipmentCount}</h3>
                       </div>
-                      <CheckCircle className="absolute -right-4 -bottom-4 text-white opacity-15 w-32 h-32" aria-hidden="true" />
+                      <CheckCircle className="absolute -right-4 -bottom-4 text-white opacity-20 w-32 h-32" />
                     </div>
                     
                     {/* Card 3: Belum Diisi */}
-                    <div className="bg-slate-800 text-white p-6 rounded-2xl shadow-xs relative overflow-hidden flex flex-col justify-between h-32">
+                    <div className="bg-[#718096] text-white p-6 rounded shadow-sm relative overflow-hidden flex flex-col justify-between h-32">
                       <div className="relative z-10">
                         <p className="text-slate-200 text-sm font-medium mb-1">Belum Diisi (Pending)</p>
-                        <h3 className="text-4xl font-bold">{pendingEquipmentCount}</h3>
+                        <h3 className="text-4xl font-bold drop-shadow-sm">{pendingEquipmentCount}</h3>
                       </div>
-                      <AlertCircle className="absolute -right-4 -bottom-4 text-white opacity-15 w-32 h-32" aria-hidden="true" />
+                      <AlertCircle className="absolute -right-4 -bottom-4 text-white opacity-10 w-32 h-32" />
                     </div>
                   </div>
 
@@ -2872,43 +2840,43 @@ const getInitialDashboardSubTab = (rawTab) => {
                     <h3 className="text-lg font-bold text-slate-800 mb-4 border-b border-slate-100 pb-2">Informasi Dokumen Harian</h3>
                     <div className="grid md:grid-cols-4 gap-6">
                       <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2"><Calendar size={16} className="text-slate-600" aria-hidden="true" /> Measurement Date</label>
+                        <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2"><Calendar size={16} className="text-slate-400" /> Measurement Date</label>
                         <input 
                           type="date" 
                           value={docDetails.date} 
                           onChange={(e) => handleDocDetailsChange('date', e.target.value)}
-                          className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#064e3b]/30 focus:border-[#064e3b] bg-slate-50 text-slate-800"
+                          className="w-full px-3 py-2.5 border border-slate-300 rounded focus:ring-2 focus:ring-[#4a89f3] focus:outline-none bg-slate-50 text-slate-700"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2"><Clock size={16} className="text-slate-600" aria-hidden="true" /> Measurement Time</label>
+                        <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2"><Clock size={16} className="text-slate-400" /> Measurement Time</label>
                         <input 
                           type="time" 
                           value={docDetails.time} 
                           onChange={(e) => handleDocDetailsChange('time', e.target.value)}
-                          className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#064e3b]/30 focus:border-[#064e3b] bg-slate-50 text-slate-800"
+                          className="w-full px-3 py-2.5 border border-slate-300 rounded focus:ring-2 focus:ring-[#4a89f3] focus:outline-none bg-slate-50 text-slate-700"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2"><User size={16} className="text-slate-600" aria-hidden="true" /> Read By</label>
+                        <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2"><User size={16} className="text-slate-400" /> Read By</label>
                         <input 
                           type="text" 
                           maxLength={12}
                           value={docDetails.readBy} 
                           onChange={(e) => handleDocDetailsChange('readBy', e.target.value)}
                           placeholder="Maks. 12 huruf"
-                          className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#064e3b]/30 focus:border-[#064e3b] bg-slate-50 text-slate-800 placeholder:text-slate-500"
+                          className="w-full px-3 py-2.5 border border-slate-300 rounded focus:ring-2 focus:ring-[#4a89f3] focus:outline-none bg-slate-50 text-slate-700"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2"><FileText size={16} className="text-slate-600" aria-hidden="true" /> Short Text</label>
+                        <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2"><FileText size={16} className="text-slate-400" /> Short Text</label>
                         <input 
                           type="text" 
                           maxLength={30}
                           value={docDetails.shortText} 
                           onChange={(e) => handleDocDetailsChange('shortText', e.target.value)}
                           placeholder="Keterangan singkat..."
-                          className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#064e3b]/30 focus:border-[#064e3b] bg-slate-50 text-slate-800 placeholder:text-slate-500"
+                          className="w-full px-3 py-2.5 border border-slate-300 rounded focus:ring-2 focus:ring-[#4a89f3] focus:outline-none bg-slate-50 text-slate-700"
                         />
                       </div>
                     </div>
@@ -3328,13 +3296,12 @@ function MasterDataView({ masterMap, equipments = [], currentUser }) {
         </div>
         <div className="grid md:grid-cols-3 gap-4">
           <div>
-            <label htmlFor="master-plant-filter" className="block text-sm font-medium text-slate-700 mb-1.5 flex items-center gap-2"><Filter size={16} className="text-slate-600" aria-hidden="true" /> Filter Plant</label>
+            <label className="block text-sm font-medium text-slate-700 mb-1.5 flex items-center gap-2"><Filter size={16} className="text-slate-400" /> Filter Plant</label>
             <select 
-              id="master-plant-filter"
               value={!isAdmin && currentUser?.plant ? currentUser.plant : plantFilter} 
               onChange={(e) => setPlantFilter(e.target.value)}
               disabled={!isAdmin}
-              className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#064e3b]/30 focus:border-[#064e3b] disabled:bg-slate-100 disabled:text-slate-600 disabled:border-slate-200 disabled:cursor-not-allowed transition-shadow hover:border-slate-400"
+              className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400 disabled:border-slate-200 disabled:cursor-not-allowed transition-shadow hover:border-slate-400"
             >
               {isAdmin && <option value="">Semua Plant</option>}
               {uniquePlants.filter(p => isAdmin || p === currentUser?.plant).map(p => (
@@ -3345,12 +3312,11 @@ function MasterDataView({ masterMap, equipments = [], currentUser }) {
             </select>
           </div>
           <div>
-            <label htmlFor="master-vhc-filter" className="block text-sm font-medium text-slate-700 mb-1.5 flex items-center gap-2"><Filter size={16} className="text-slate-600" aria-hidden="true" /> Jenis Equipment</label>
+            <label className="block text-sm font-medium text-slate-700 mb-1.5 flex items-center gap-2"><Filter size={16} className="text-slate-400" /> Jenis Equipment</label>
             <select 
-              id="master-vhc-filter"
               value={vhcFilter} 
               onChange={(e) => setVhcFilter(e.target.value)}
-              className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#064e3b]/30 focus:border-[#064e3b] transition-shadow hover:border-slate-400"
+              className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition-shadow hover:border-slate-400"
             >
               <option value="">Semua Jenis</option>
               <option value="1">Pabrik (1)</option>
@@ -3358,14 +3324,13 @@ function MasterDataView({ masterMap, equipments = [], currentUser }) {
             </select>
           </div>
           <div>
-            <label htmlFor="master-search-input" className="block text-sm font-medium text-slate-700 mb-1.5 flex items-center gap-2"><Search size={16} className="text-slate-600" aria-hidden="true" /> Cari Bebas</label>
+            <label className="block text-sm font-medium text-slate-700 mb-1.5 flex items-center gap-2"><Search size={16} className="text-slate-400" /> Cari Bebas</label>
             <input 
-              id="master-search-input"
               type="text" 
               placeholder="Cari (misal: STERILIZER NO 1 atau FLoc/CC)" 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#064e3b]/30 focus:border-[#064e3b] transition-shadow hover:border-slate-400 placeholder:text-slate-500"
+              className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition-shadow hover:border-slate-400 placeholder:text-slate-400"
             />
           </div>
         </div>
@@ -3549,26 +3514,23 @@ function IndukEquipmentGroup({ indukName, data, onReadingChange, searchQuery }) 
 
   return (
     <React.Fragment>
-      <tr className="bg-slate-100/80 hover:bg-slate-200/80 transition-colors">
-        <td colSpan="4" className="py-2 pr-6 pl-2 font-semibold text-slate-800 border-t border-slate-300">
-          <button
-            type="button"
-            aria-expanded={isExpanded}
-            onClick={() => setIsExpanded(!isExpanded)}
-            className="w-full flex items-center gap-2 py-1 text-left rounded-lg hover:text-[#064e3b]"
-          >
-            {isExpanded ? <Minus size={18} className="text-slate-600 shrink-0" aria-hidden="true" /> : <Plus size={18} className="text-slate-600 shrink-0" aria-hidden="true" />}
-            <span>{indukName} <span className="text-sm font-normal text-slate-600 ml-2">({data.allEqs.length} komponen)</span></span>
-          </button>
+      <tr 
+        className="bg-slate-100/80 hover:bg-slate-200/80 transition-colors cursor-pointer"
+        onClick={() => setIsExpanded(!isExpanded)}
+      >
+        <td colSpan="4" className="py-3 pr-6 pl-2 font-semibold text-slate-800 border-t border-slate-300">
+          <div className="flex items-center gap-2">
+            {isExpanded ? <Minus size={18} className="text-slate-500" /> : <Plus size={18} className="text-slate-500" />}
+            <span>◩ {indukName} <span className="text-sm font-normal text-slate-500 ml-2">({data.allEqs.length} komponen)</span></span>
+          </div>
         </td>
-        <td className="px-6 py-3 border-t border-slate-300">
+        <td className="px-6 py-3 border-t border-slate-300" onClick={(e) => e.stopPropagation()}>
           <input 
             type="number" 
-            aria-label={`Jam jalan ${indukName}`}
             value={data.allEqs[0]?.reading || ''}
             onChange={(e) => onReadingChange(indukName, e.target.value)}
             placeholder="Input Jam Jalan..."
-            className={`w-full px-3 py-2 border rounded-lg font-bold focus:ring-2 focus:ring-[#064e3b]/30 transition-shadow shadow-inner ${data.allEqs[0]?.reading ? 'bg-emerald-50 border-emerald-500 text-emerald-950' : 'bg-white border-slate-300'}`}
+            className={`w-full px-3 py-2 border rounded-lg font-bold focus:ring-2 focus:ring-blue-500 focus:outline-none transition-shadow shadow-inner ${data.allEqs[0]?.reading ? 'bg-blue-100 border-blue-400 text-blue-900' : 'bg-white border-slate-300'}`}
           />
         </td>
       </tr>
@@ -3611,7 +3573,7 @@ function SubIndukGroup({ sIndukName, sIndukData, searchQuery }) {
           <td className="px-6 py-2 font-bold text-blue-900 border-t border-slate-200">{headerEq.description}</td>
           <td className="px-6 py-2 text-blue-700/70 border-t border-slate-200">{headerEq.measuringPoint}</td>
           <td className="px-6 py-2 border-t border-slate-200">
-            <span className="text-slate-600 italic px-3 font-mono bg-white border border-slate-200 py-1 rounded">
+            <span className="text-slate-400 italic px-3 font-mono bg-white border border-slate-200 py-1 rounded">
               {headerEq.reading ? headerEq.reading + ' (Auto)' : 'Menunggu Induk...'}
             </span>
           </td>
@@ -3619,7 +3581,7 @@ function SubIndukGroup({ sIndukName, sIndukData, searchQuery }) {
       ) : (
         <tr className="bg-blue-50/40 hover:bg-blue-100/40 transition-colors cursor-default">
           <td colSpan="5" className="px-6 py-2 font-bold text-blue-900 pl-10 border-t border-slate-200">
-            <span>{sIndukName} <span className="text-xs font-normal text-blue-800 ml-2">({childEqs.length} sub)</span></span>
+            <span>{sIndukName} <span className="text-xs font-normal text-blue-700/70 ml-2">({childEqs.length} sub)</span></span>
           </td>
         </tr>
       )}
@@ -3633,15 +3595,15 @@ function SubIndukGroup({ sIndukName, sIndukData, searchQuery }) {
 function EquipmentRow({ eq, idx, isSub }) {
   return (
     <tr className="hover:bg-blue-50/30 transition-colors bg-white">
-      <td className={`px-6 py-2 text-slate-600 ${isSub ? 'pl-20' : 'pl-10'}`}>
-        {isSub && <span className="text-slate-500 mr-2 font-bold">↳</span>}
+      <td className={`px-6 py-2 text-slate-400 ${isSub ? 'pl-20' : 'pl-10'}`}>
+        {isSub && <span className="text-slate-300 mr-2 font-bold">↳</span>}
         {eq.no || idx + 1}
       </td>
-      <td className="px-6 py-2 font-medium text-slate-800">{eq.eqNum}</td>
+      <td className="px-6 py-2 font-medium text-slate-700">{eq.eqNum}</td>
       <td className="px-6 py-2">{eq.description}</td>
-      <td className="px-6 py-2 text-slate-600">{eq.measuringPoint}</td>
+      <td className="px-6 py-2 text-slate-500">{eq.measuringPoint}</td>
       <td className="px-6 py-2">
-        <span className="text-slate-600 italic px-3 font-mono bg-slate-50 border border-slate-200 py-1 rounded">
+        <span className="text-slate-400 italic px-3 font-mono bg-slate-50 border border-slate-100 py-1 rounded">
           {eq.reading ? eq.reading + ' (Auto)' : 'Menunggu Induk...'}
         </span>
       </td>
@@ -3679,15 +3641,13 @@ class ErrorBoundary extends React.Component {
               Sistem telah mengamankan UI dari crash. Silakan klik tombol di bawah untuk memuat ulang versi terbaru.
             </p>
             <button
-              type="button"
               onClick={() => {
                 this.setState({ hasError: false, error: null });
                 window.location.reload();
               }}
-              className="inline-flex items-center gap-2 px-6 py-2.5 min-h-[44px] bg-[#064e3b] hover:bg-[#047857] text-white rounded-xl text-xs font-bold shadow-sm transition-colors"
+              className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md transition-colors"
             >
-              <RefreshCw size={14} aria-hidden="true" />
-              <span>Refresh Tampilan</span>
+              🔄 Refresh Tampilan
             </button>
           </div>
         </div>

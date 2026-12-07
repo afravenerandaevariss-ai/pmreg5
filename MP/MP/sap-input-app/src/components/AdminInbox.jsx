@@ -105,21 +105,20 @@ export default function AdminInbox({ currentUser }) {
         </div>
         <div className="flex-1 overflow-y-auto custom-scrollbar">
           {userList.length === 0 ? (
-            <div className="p-8 text-center text-slate-600 text-sm">Belum ada percakapan</div>
+            <div className="p-8 text-center text-slate-400 text-sm">Belum ada percakapan</div>
           ) : (
             userList.map(u => (
               <button 
-                type="button"
                 key={u.nik}
                 onClick={() => setSelectedUserNik(u.nik)}
-                className={`w-full text-left p-4 border-b border-slate-100 hover:bg-emerald-50 transition-colors flex items-center justify-between ${selectedUserNik === u.nik ? 'bg-emerald-50 border-l-4 border-l-[#064e3b]' : ''}`}
+                className={`w-full text-left p-4 border-b border-slate-100 hover:bg-emerald-50 transition-colors flex items-center justify-between ${selectedUserNik === u.nik ? 'bg-emerald-50 border-l-4 border-l-emerald-500' : ''}`}
               >
                 <div>
                   <h4 className="font-bold text-sm text-slate-800">{u.name}</h4>
-                  <p className="text-xs text-slate-600">{u.plant} - {u.nik}</p>
+                  <p className="text-xs text-slate-500">{u.plant} - {u.nik}</p>
                 </div>
                 {u.unreadCount > 0 && (
-                  <span className="bg-red-700 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                  <span className="bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
                     {u.unreadCount}
                   </span>
                 )}
@@ -134,21 +133,21 @@ export default function AdminInbox({ currentUser }) {
         {activeConversation ? (
           <>
             <div className="p-4 border-b border-slate-200 bg-white flex items-center gap-3 shadow-sm z-10">
-              <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center text-slate-600">
-                <User size={20} aria-hidden="true" />
+              <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center text-slate-400">
+                <User size={20} />
               </div>
               <div>
-                <h3 className="font-bold text-slate-900">{activeConversation.name}</h3>
-                <p className="text-xs text-slate-600">{activeConversation.plant} - NIK {activeConversation.nik}</p>
+                <h3 className="font-bold text-slate-800">{activeConversation.name}</h3>
+                <p className="text-xs text-slate-500">{activeConversation.plant} - NIK {activeConversation.nik}</p>
               </div>
             </div>
             
             <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
               {activeConversation.messages.map(msg => (
                 <div key={msg.id} className={`flex ${msg.sender_type === 'admin' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[70%] px-4 py-2.5 rounded-2xl text-sm shadow-sm ${msg.sender_type === 'admin' ? 'bg-[#064e3b] text-white rounded-br-sm' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm'}`}>
+                  <div className={`max-w-[70%] px-4 py-2.5 rounded-2xl text-sm shadow-sm ${msg.sender_type === 'admin' ? 'bg-[#064e3b] text-white rounded-br-sm' : 'bg-white text-slate-700 border border-slate-200 rounded-bl-sm'}`}>
                     {msg.text}
-                    <div className={`text-[10px] mt-1 flex justify-end ${msg.sender_type === 'admin' ? 'text-emerald-200' : 'text-slate-600'}`}>
+                    <div className={`text-[10px] mt-1 flex justify-end ${msg.sender_type === 'admin' ? 'text-emerald-200' : 'text-slate-400'}`}>
                       {new Date(msg.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
                     </div>
                   </div>
@@ -161,27 +160,24 @@ export default function AdminInbox({ currentUser }) {
               <div className="flex gap-2">
                 <input 
                   type="text"
-                  aria-label="Ketik balasan"
                   value={replyText}
                   onChange={e => setReplyText(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleSend()}
                   placeholder="Ketik balasan..."
-                  className="flex-1 border border-slate-300 rounded-xl px-4 py-2 text-sm focus:border-[#064e3b] focus:ring-1 focus:ring-[#064e3b]"
+                  className="flex-1 border border-slate-300 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
                 />
                 <button 
-                  type="button"
-                  aria-label="Kirim balasan"
                   onClick={handleSend}
                   disabled={!replyText.trim()}
                   className="bg-[#064e3b] hover:bg-[#065f46] text-white p-2.5 rounded-xl disabled:opacity-50 transition-colors"
                 >
-                  <Send size={18} aria-hidden="true" />
+                  <Send size={18} />
                 </button>
               </div>
             </div>
           </>
         ) : (
-          <div className="flex-1 flex items-center justify-center text-slate-600 text-sm">
+          <div className="flex-1 flex items-center justify-center text-slate-400 text-sm">
             Pilih percakapan dari panel kiri untuk mulai membalas
           </div>
         )}
