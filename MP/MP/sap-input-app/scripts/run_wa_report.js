@@ -30,6 +30,22 @@ const GOWA_PASS = process.env.GOWA_PASS || 'Akuhebat#1';
 // SAFETY GUARD: STRICT DEV / PROD ISOLATION
 // ─────────────────────────────────────────────────────────────
 const PROD_GROUP_JIDS = ['120363041780234935@g.us'];
+// Grup yang diblokir permanen (dilarang menerima kiriman otomatis maupun manual)
+const BLOCKED_JIDS = ['120363430505509462'];
+
+function stripBlockedJids(list, label = 'targets') {
+  const clean = [];
+  for (const raw of list) {
+    const id = String(raw || '').trim();
+    if (!id) continue;
+    if (BLOCKED_JIDS.some(b => id.includes(b))) {
+      console.warn(`🚫 [BLOCKLIST] Blocked sending to forbidden group ${id} (${label})`);
+      continue;
+    }
+    clean.push(id);
+  }
+  return Array.from(new Set(clean));
+}
 
 // Detect whether running in DEV or PROD
 const APP_URL = process.env.APP_URL || process.env.VITE_APP_BASE_URL || process.env.VITE_SUPABASE_URL || 'https://devpmreg5.afratarigan.my.id';
@@ -229,7 +245,7 @@ async function getActiveDeviceId(authHeader) {
 // cron/GitHub Actions, atau VPS lama yang masih aktif).
 // ---------------------------------------------------------
 const FORCE_RESEND = process.argv.includes('--force') || process.env.FORCE_RESEND === 'true';
-const DEDUP_WINDOW_MINUTES = 55;
+const DEDUP_WINDOW_MINUTES = 180;
 const DEDUP_PATTERNS = {
   reminder_07: ['ptpn tumbuh juara'],
   reminder_14: ['disiplin melakukan', 'jam jalan mesin pabrik'],
@@ -343,7 +359,7 @@ async function sendPmreg5Screenshot(pngBuffer, deviceId, authHeader, { mode = 'r
   }
 
   let overallSuccess = true;
-  const uniqueTargets = Array.from(new Set(TARGET_GROUP_JIDS.map(s => s.trim()).filter(Boolean)));
+  const uniqueTargets = stripBlockedJids(TARGET_GROUP_JIDS, 'PMReg5');
   for (const groupId of uniqueTargets) {
     const dedup = await hasAlreadySentInSlot({ jid: groupId, category: 'pmreg5', deviceId, authHeader });
     if (dedup.duplicate) {
@@ -551,7 +567,7 @@ async function sendCmmsScreenshot(pngBuffer, deviceId, authHeader) {
   }
 
   let overallSuccess = true;
-  const uniqueCmmsTargets = Array.from(new Set(cmmsTargets.map(s => s.trim()).filter(Boolean)));
+  const uniqueCmmsTargets = stripBlockedJids(cmmsTargets, 'CMMS');
   for (const groupId of uniqueCmmsTargets) {
     const dedup = await hasAlreadySentInSlot({ jid: groupId, category: 'cmms', deviceId, authHeader });
     if (dedup.duplicate) {
@@ -813,7 +829,7 @@ async function sendReminder(hourWIB) {
 
   let overallSuccess = true;
   const reminderCategory = hourWIB === 7 ? 'reminder_07' : 'reminder_14';
-  const uniqueReminderTargets = Array.from(new Set(reminderTargets.map(s => s.trim()).filter(Boolean)));
+  const uniqueReminderTargets = stripBlockedJids(reminderTargets, `Reminder:${reminderCategory}`);
   for (const groupId of uniqueReminderTargets) {
     const dedup = await hasAlreadySentInSlot({ jid: groupId, category: reminderCategory, deviceId, authHeader });
     if (dedup.duplicate) {

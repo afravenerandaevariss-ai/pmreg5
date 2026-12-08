@@ -200,6 +200,7 @@ async function buildReportText() {
 }
 
 const PROD_GROUP_JIDS = ['120363041780234935@g.us'];
+const BLOCKED_JIDS = ['120363430505509462'];
 const isDev = process.env.VITE_APP_ENV === 'dev' || 
               process.env.NODE_ENV === 'development' || 
               (supabaseUrl && supabaseUrl.includes('dev'));
@@ -248,6 +249,15 @@ export default async function handler(req, res) {
       console.log(`[DEV SEND] 🚀 Mengirim ke target: ${targetPhone} dari DEV server.`);
     } else {
       if (!targetPhone) targetPhone = '120363041780234935@g.us';
+    }
+
+    if (BLOCKED_JIDS.some(b => String(targetPhone).includes(b))) {
+      console.warn(`[BLOCKLIST] 🚫 Blocked attempt to send WA to forbidden group (${targetPhone})`);
+      return res.status(403).json({
+        success: false,
+        blocked: true,
+        message: `Target ${targetPhone} diblokir permanen dan tidak boleh menerima pengiriman WhatsApp.`
+      });
     }
 
     const apiToken = req.query.token || req.body?.token || waConfig.apiToken || process.env.FONNTE_TOKEN;
