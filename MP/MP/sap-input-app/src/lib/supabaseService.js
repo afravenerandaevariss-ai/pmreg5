@@ -1054,10 +1054,10 @@ export async function saveLiveChats(chats) {
 
 export async function fetchWAConfig() {
   const { data, error } = await getSystemConfig('wa_config');
-  const STRICT_PROD_GROUPS = ['120363430505509462'];
+  const STRICT_PROD_GROUPS = ['120363041780234935'];
   const defaultConfig = {
-    targetPhone: '120363430505509462@g.us',
-    targetGroup: 'Grup ID 120363430505509462@g.us',
+    targetPhone: '120363041780234935@g.us',
+    targetGroup: 'PM Regional V (120363041780234935@g.us)',
     provider: 'gowa',
     gowaUrl: 'https://gowa.afratarigan.my.id',
     gowaUser: 'admin',
@@ -1071,8 +1071,8 @@ export async function fetchWAConfig() {
   }
   const merged = { ...defaultConfig, ...data };
   if (IS_DEV_ENV && merged.targetPhone && STRICT_PROD_GROUPS.some(id => String(merged.targetPhone).includes(id))) {
-    merged.targetPhone = '120363430505509462@g.us';
-    merged.targetGroup = 'Grup ID 120363430505509462@g.us';
+    merged.targetPhone = '';
+    merged.targetGroup = 'DEV Mode (Isi Target Test Manual)';
   }
   return { data: merged, error: null };
 }

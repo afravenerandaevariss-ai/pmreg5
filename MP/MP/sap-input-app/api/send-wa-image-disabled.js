@@ -13,7 +13,7 @@ export default async function handler(req, res) {
     const baseUrl = process.env.VITE_APP_BASE_URL
       || process.env.VITE_SUPABASE_URL
       || 'https://devpmreg5.afratarigan.my.id';
-    const PROD_GROUP_JIDS = ['120363430505509462@g.us'];
+    const PROD_GROUP_JIDS = ['120363041780234935@g.us'];
     const isDev = process.env.VITE_APP_ENV === 'dev' ||
                   process.env.NODE_ENV === 'development' ||
                   (baseUrl && baseUrl.includes('dev'));
@@ -33,7 +33,7 @@ export default async function handler(req, res) {
         }
       }
     } else if (!targetPhone) {
-      targetPhone = '120363430505509462@g.us';
+      targetPhone = '120363041780234935@g.us';
     }
 
     // 1. Use Microlink API to take HD screenshot

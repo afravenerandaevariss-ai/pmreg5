@@ -199,7 +199,7 @@ async function buildReportText() {
   return { text, list };
 }
 
-const PROD_GROUP_JIDS = ['120363430505509462@g.us'];
+const PROD_GROUP_JIDS = ['120363041780234935@g.us'];
 const isDev = process.env.VITE_APP_ENV === 'dev' || 
               process.env.NODE_ENV === 'development' || 
               (supabaseUrl && supabaseUrl.includes('dev'));
@@ -229,11 +229,11 @@ export default async function handler(req, res) {
     // ─────────────────────────────────────────────────────────────
     if (isDev) {
       const forceOverride = req.query.force === 'true' || req.body?.force === true;
-      const devTarget = process.env.DEV_TARGET_WA || waConfig.targetPhone || '120363430505509462@g.us';
+      const devTarget = process.env.DEV_TARGET_WA || waConfig.targetPhone || '120363041780234935@g.us';
       if (!targetPhone) targetPhone = devTarget;
 
       // Hanya grup PROD resmi utama yang dilindungi secara ketat
-      const STRICT_PROD_GROUPS = ['120363430505509462'];
+      const STRICT_PROD_GROUPS = ['120363041780234935'];
       const isTargetingStrictProd = STRICT_PROD_GROUPS.some(id => String(targetPhone).includes(id));
       
       if (isTargetingStrictProd && !forceOverride) {
@@ -247,7 +247,7 @@ export default async function handler(req, res) {
       }
       console.log(`[DEV SEND] 🚀 Mengirim ke target: ${targetPhone} dari DEV server.`);
     } else {
-      if (!targetPhone) targetPhone = '120363430505509462@g.us';
+      if (!targetPhone) targetPhone = '120363041780234935@g.us';
     }
 
     const apiToken = req.query.token || req.body?.token || waConfig.apiToken || process.env.FONNTE_TOKEN;

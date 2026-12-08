@@ -10,10 +10,10 @@ export default function WhatsAppSenderModal({ isOpen, onClose, summaryData, targ
                   window.location.hostname === 'localhost' || 
                   window.location.hostname === '127.0.0.1'
                 ));
-  const STRICT_PROD_GROUPS = ['120363430505509462'];
+  const STRICT_PROD_GROUPS = ['120363041780234935'];
 
-  const [targetPhone, setTargetPhone] = useState('120363430505509462@g.us');
-  const [targetGroup, setTargetGroup] = useState('Grup ID 120363430505509462@g.us');
+  const [targetPhone, setTargetPhone] = useState('120363041780234935@g.us');
+  const [targetGroup, setTargetGroup] = useState('PM Regional V (120363041780234935@g.us)');
   const [provider, setProvider] = useState('gowa');
   const [apiToken, setApiToken] = useState('');
   const [gowaUrl, setGowaUrl] = useState('https://gowa.afratarigan.my.id');
