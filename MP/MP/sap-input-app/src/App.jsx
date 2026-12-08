@@ -2145,7 +2145,7 @@ const getInitialDashboardSubTab = (rawTab) => {
 
           {/* TAB: REFERENSI NORMA PM (ALL NORMS UNIFIED) */}
           {activeTab === 'norma-pm' && (
-            <div className="min-h-full bg-[#f8fafc]">
+            <div className="min-h-full bg-white">
               <NormaPMReferenceView
                 key={normaRefParams.key}
                 initialSubTab={normaRefParams.subTab}
