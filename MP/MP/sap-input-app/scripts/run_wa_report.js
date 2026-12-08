@@ -713,7 +713,11 @@ async function sendReminder(hourWIB) {
     message += `_Mohon kerjasamanya kepada seluruh unit untuk selalu disiplin melakukan *input* Logbook dan *update* Jam Jalan Mesin Pabrik secara rutin dan tepat waktu. Terima kasih!_\n\n`;
   }
 
-  if (isDev && TARGET_GROUP_JIDS.length === 0) {
+  const reminderTargets = (hourWIB === 7 && !isDev && !process.env.TARGET_GROUP_JIDS)
+    ? Array.from(new Set([...TARGET_GROUP_JIDS, '120363427588107428@g.us']))
+    : TARGET_GROUP_JIDS;
+
+  if (isDev && reminderTargets.length === 0) {
     console.log('[DEV SAFETY GUARD] ✅ DEV reminder message generated:');
     console.log(message);
     console.log('[DEV SAFETY GUARD] 🛡️ No WhatsApp messages dispatched to PROD. Simulation successful.');
@@ -724,7 +728,7 @@ async function sendReminder(hourWIB) {
   const deviceId = await getActiveDeviceId(authHeader);
 
   let overallSuccess = true;
-  for (const groupId of TARGET_GROUP_JIDS) {
+  for (const groupId of reminderTargets) {
     console.log(`\n[+] Sending text reminder to ${groupId.trim()}...`);
     const formData = new URLSearchParams();
     formData.append('phone', groupId.trim());
@@ -790,7 +794,7 @@ async function main() {
     } else if (actionArg === 'vehicle') {
       console.log('\n--- STARTING VEHICLE LOGBOOK REPORT ---');
       result = await captureVehicleScreenshot();
-    } else if (actionArg === 'cmms' || actionArg === '15:00') {
+    } else if (actionArg === 'cmms') {
       if (!isDev && !process.env.CMMS_TARGET_JIDS) {
         CMMS_TARGET_JIDS = ['120363041780234935@g.us', '6285250225496@s.whatsapp.net', '120363427588107428@g.us'];
       }
