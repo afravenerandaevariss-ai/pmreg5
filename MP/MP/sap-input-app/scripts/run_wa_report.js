@@ -224,6 +224,76 @@ async function getActiveDeviceId(authHeader) {
 }
 
 // ---------------------------------------------------------
+// ANTI DOUBLE-SEND GUARD (cek history GoWA sebelum kirim)
+// Mencegah pengiriman ganda di jam yang sama (retry, overlap
+// cron/GitHub Actions, atau VPS lama yang masih aktif).
+// ---------------------------------------------------------
+const FORCE_RESEND = process.argv.includes('--force') || process.env.FORCE_RESEND === 'true';
+const DEDUP_WINDOW_MINUTES = 55;
+const DEDUP_PATTERNS = {
+  reminder_07: ['ptpn tumbuh juara'],
+  reminder_14: ['disiplin melakukan', 'jam jalan mesin pabrik'],
+  pmreg5: ['rekap monitoring hm equipment', 'monitoring transaksi logbook'],
+  cmms: ['update running hour submission monitoring'],
+};
+
+function getWibDateHour(date) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hour12: false,
+  }).formatToParts(date);
+  const get = (t) => parts.find(p => p.type === t)?.value || '';
+  return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}`;
+}
+
+async function hasAlreadySentInSlot({ jid, category, deviceId, authHeader }) {
+  if (FORCE_RESEND) return { duplicate: false };
+  const patterns = DEDUP_PATTERNS[category] || [];
+  if (patterns.length === 0) return { duplicate: false };
+
+  const trimmed = String(jid || '').trim();
+  const chatJid = trimmed.includes('@') ? trimmed : `${trimmed}@s.whatsapp.net`;
+
+  try {
+    const url = `${GOWA_URL}/chat/${encodeURIComponent(chatJid)}/messages?device_id=${encodeURIComponent(deviceId)}&limit=10`;
+    const res = await fetch(url, {
+      headers: { 'Authorization': authHeader, 'X-Device-Id': deviceId }
+    });
+    if (!res.ok) return { duplicate: false };
+    const json = await res.json();
+    const messages = json?.results?.data;
+    if (!Array.isArray(messages) || messages.length === 0) return { duplicate: false };
+
+    const now = new Date();
+    const nowSlot = getWibDateHour(now);
+    for (const msg of messages) {
+      if (!msg?.is_from_me || !msg?.timestamp) continue;
+      const content = String(msg.content || '').toLowerCase();
+      if (!patterns.some(p => content.includes(p))) continue;
+
+      const msgDate = new Date(msg.timestamp);
+      if (Number.isNaN(msgDate.getTime())) continue;
+      const ageMs = now.getTime() - msgDate.getTime();
+      const sameWibHour = getWibDateHour(msgDate) === nowSlot;
+      if (sameWibHour || (ageMs >= 0 && ageMs < DEDUP_WINDOW_MINUTES * 60 * 1000)) {
+        return {
+          duplicate: true,
+          timestamp: msg.timestamp,
+          ageMinutes: Math.max(0, Math.round(ageMs / 60000)),
+        };
+      }
+    }
+  } catch (e) {
+    console.warn(`[DEDUP] ⚠️ Gagal cek history GoWA untuk ${chatJid}: ${e.message}`);
+  }
+  return { duplicate: false };
+}
+
+// ---------------------------------------------------------
 // PMREG5 REPORT LOGIC (Rekap Monitoring HM Equipment + optional Vehicle)
 // ---------------------------------------------------------
 const CHROME_LAUNCH_ARGS = [
@@ -273,9 +343,16 @@ async function sendPmreg5Screenshot(pngBuffer, deviceId, authHeader, { mode = 'r
   }
 
   let overallSuccess = true;
-  for (const groupId of TARGET_GROUP_JIDS) {
+  const uniqueTargets = Array.from(new Set(TARGET_GROUP_JIDS.map(s => s.trim()).filter(Boolean)));
+  for (const groupId of uniqueTargets) {
+    const dedup = await hasAlreadySentInSlot({ jid: groupId, category: 'pmreg5', deviceId, authHeader });
+    if (dedup.duplicate) {
+      console.log(`[DEDUP] ⏭️ Skip PMReg5 -> ${groupId} (sudah terkirim ${dedup.ageMinutes} menit lalu pada ${dedup.timestamp})`);
+      continue;
+    }
+
     const formData = new FormData();
-    formData.append('phone', groupId.trim());
+    formData.append('phone', groupId);
     formData.append('caption', caption);
     const blob = new Blob([pngBuffer], { type: 'image/png' });
     formData.append('image', blob, fileName);
@@ -474,9 +551,16 @@ async function sendCmmsScreenshot(pngBuffer, deviceId, authHeader) {
   }
 
   let overallSuccess = true;
-  for (const groupId of cmmsTargets) {
+  const uniqueCmmsTargets = Array.from(new Set(cmmsTargets.map(s => s.trim()).filter(Boolean)));
+  for (const groupId of uniqueCmmsTargets) {
+    const dedup = await hasAlreadySentInSlot({ jid: groupId, category: 'cmms', deviceId, authHeader });
+    if (dedup.duplicate) {
+      console.log(`[DEDUP] ⏭️ Skip CMMS -> ${groupId} (sudah terkirim ${dedup.ageMinutes} menit lalu pada ${dedup.timestamp})`);
+      continue;
+    }
+
     const formData = new FormData();
-    formData.append('phone', groupId.trim());
+    formData.append('phone', groupId);
     formData.append('caption', caption);
     const blob = new Blob([pngBuffer], { type: 'image/png' });
     formData.append('image', blob, `Running_Hour_Monitoring_HD.png`);
@@ -728,10 +812,18 @@ async function sendReminder(hourWIB) {
   const deviceId = await getActiveDeviceId(authHeader);
 
   let overallSuccess = true;
-  for (const groupId of reminderTargets) {
-    console.log(`\n[+] Sending text reminder to ${groupId.trim()}...`);
+  const reminderCategory = hourWIB === 7 ? 'reminder_07' : 'reminder_14';
+  const uniqueReminderTargets = Array.from(new Set(reminderTargets.map(s => s.trim()).filter(Boolean)));
+  for (const groupId of uniqueReminderTargets) {
+    const dedup = await hasAlreadySentInSlot({ jid: groupId, category: reminderCategory, deviceId, authHeader });
+    if (dedup.duplicate) {
+      console.log(`[DEDUP] ⏭️ Skip Reminder (${reminderCategory}) -> ${groupId} (sudah terkirim ${dedup.ageMinutes} menit lalu pada ${dedup.timestamp})`);
+      continue;
+    }
+
+    console.log(`\n[+] Sending text reminder to ${groupId}...`);
     const formData = new URLSearchParams();
-    formData.append('phone', groupId.trim());
+    formData.append('phone', groupId);
     formData.append('message', message);
 
     const resp = await fetch(`${GOWA_URL}/send/message?device_id=${encodeURIComponent(deviceId)}`, {

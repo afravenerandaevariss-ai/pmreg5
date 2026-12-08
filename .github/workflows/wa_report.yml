@@ -26,6 +26,15 @@ on:
           - '14:00'
           - '16:00'
           - 'all'
+      force:
+        description: 'Paksa kirim ulang meski sudah terkirim di jam yang sama (anti-dedup override)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: wa-report-prod
+  cancel-in-progress: false
 
 jobs:
   send-logbook-hd-image:
@@ -89,6 +98,7 @@ jobs:
           GOWA_PASS: ${{ secrets.GOWA_PASS }}
           # Chrome path di Ubuntu runner
           CHROME_PATH: '/usr/bin/google-chrome-stable'
+          FORCE_RESEND: ${{ inputs.force && 'true' || 'false' }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ github.event.inputs.action }}" ]; then
             ACTION="${{ github.event.inputs.action }}"
