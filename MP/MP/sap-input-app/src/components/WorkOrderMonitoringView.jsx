@@ -1,24 +1,23 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { supabase, IS_DEV_ENV } from '../lib/supabase';
+import { supabase } from '../lib/supabase';
 import * as XLSX from 'xlsx';
-
-const T_PARSED_EXCEL = 'parsed_excel';
-const BUCKET_EXCEL   = 'excel_uploads';
-
-// localStorage keys: data persists across refreshes in the same browser
-const LS_IW39   = 'wo_iw39_data';
-const LS_ZVTAB  = 'wo_zvtab_data';
-const LS_046EXP = 'wo_046exp_data';
-
-
+import {
+  cleanText,
+  saveParsedExcelChunked,
+  loadParsedExcelChunked,
+} from '../utils/woStorage';
 import { Search, Filter, FileSpreadsheet, RefreshCw, Layers, DollarSign, X, Info, AlertTriangle, CheckCircle, Printer, ChevronDown, Copy, ArrowUpDown } from 'lucide-react';
 
 export default function WorkOrderMonitoringView({ currentUser }) {
   const [data, setData] = useState([]);
   const [zvtabData, setZvtabData] = useState({});
   const [export046Data, setExport046Data] = useState({});
+  const [datasetMeta, setDatasetMeta] = useState({ iw39: null, zvtab: null, '046exp': null });
   const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [uploadingLabel, setUploadingLabel] = useState('');
   const [error, setError] = useState(null);
+  const [uploadError, setUploadError] = useState(null);
   const [successMsg, setSuccessMsg] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(0);
 
@@ -53,7 +52,20 @@ export default function WorkOrderMonitoringView({ currentUser }) {
   const [isUploadAccordionOpen, setIsUploadAccordionOpen] = useState(false);
   const [isHeaderHovered, setIsHeaderHovered] = useState(false);
   const [isHeaderPinned, setIsHeaderPinned] = useState(false);
-  const isHeaderOpen = isHeaderHovered || isHeaderPinned;
+  const isHeaderOpen = isHeaderHovered || isHeaderPinned || uploading;
+
+  const formatSavedAt = (isoStr) => {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
 
   // Selected WO for Detail Modal
   const [selectedWoDetail, setSelectedWoDetail] = useState(null);
@@ -63,66 +75,20 @@ export default function WorkOrderMonitoringView({ currentUser }) {
       setLoading(true);
       setError(null);
 
-      let hasIw39 = false;
-      let hasZvtab = false;
-      let has046 = false;
+      const [iw39Res, zvtabRes, expRes] = await Promise.all([
+        loadParsedExcelChunked(supabase, 'iw39'),
+        loadParsedExcelChunked(supabase, 'zvtab'),
+        loadParsedExcelChunked(supabase, '046exp'),
+      ]);
 
-      // ── 1. Try Supabase first ─────────────────────────────────────────────
-      if (supabase) {
-        const { data: dbData, error: dbError } = await supabase
-          .from(T_PARSED_EXCEL)
-          .select('session_id, data')
-          .in('session_id', ['global_iw39', 'global_zvtab', 'global_046exp']);
-
-        if (!dbError && dbData && dbData.length > 0) {
-          const iw39Row = dbData.find(d => d.session_id === 'global_iw39');
-          if (iw39Row && Array.isArray(iw39Row.data) && iw39Row.data.length > 0) {
-            setData(iw39Row.data);
-            try { localStorage.setItem(LS_IW39, JSON.stringify(iw39Row.data)); } catch (_) {}
-            hasIw39 = true;
-          }
-
-          const zvtabRow = dbData.find(d => d.session_id === 'global_zvtab');
-          if (zvtabRow && zvtabRow.data) {
-            setZvtabData(zvtabRow.data);
-            try { localStorage.setItem(LS_ZVTAB, JSON.stringify(zvtabRow.data)); } catch (_) {}
-            hasZvtab = true;
-          }
-
-          const expRow = dbData.find(d => d.session_id === 'global_046exp');
-          if (expRow && expRow.data) {
-            setExport046Data(expRow.data);
-            try { localStorage.setItem(LS_046EXP, JSON.stringify(expRow.data)); } catch (_) {}
-            has046 = true;
-          }
-        }
-      }
-
-      // ── 2. Fallback to localStorage (survives refresh even if Supabase fails) ─
-      if (!hasIw39) {
-        try {
-          const cached = localStorage.getItem(LS_IW39);
-          if (cached) {
-            const parsed = JSON.parse(cached);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              setData(parsed);
-              hasIw39 = true;
-            }
-          }
-        } catch (_) {}
-      }
-      if (!hasZvtab) {
-        try {
-          const cached = localStorage.getItem(LS_ZVTAB);
-          if (cached) setZvtabData(JSON.parse(cached));
-        } catch (_) {}
-      }
-      if (!has046) {
-        try {
-          const cached = localStorage.getItem(LS_046EXP);
-          if (cached) setExport046Data(JSON.parse(cached));
-        } catch (_) {}
-      }
+      setData(Array.isArray(iw39Res.data) ? iw39Res.data : []);
+      setZvtabData(zvtabRes.data && typeof zvtabRes.data === 'object' ? zvtabRes.data : {});
+      setExport046Data(expRes.data && typeof expRes.data === 'object' ? expRes.data : {});
+      setDatasetMeta({
+        iw39: iw39Res.meta,
+        zvtab: zvtabRes.meta,
+        '046exp': expRes.meta,
+      });
     } catch (err) {
       console.error(err);
       setError(err.message);
@@ -199,37 +165,45 @@ export default function WorkOrderMonitoringView({ currentUser }) {
     }
 
     if (headerRowIdx !== -1) {
-      const headers = rawRows[headerRowIdx].map(h => String(h || '').trim());
+      const headers = rawRows[headerRowIdx].map(h => cleanText(h));
       
-      const findColIdx = (patterns) => {
-        return headers.findIndex(h => {
-          const clean = h.toLowerCase().replace(/[^a-z0-9]/g, '');
-          return patterns.some(p => p.test(clean));
-        });
+      const findColIdx = (patterns, excludePatterns = []) => {
+        for (const p of patterns) {
+          const idx = headers.findIndex(h => {
+            const clean = h.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (excludePatterns.some(ex => ex.test(clean))) return false;
+            return p.test(clean);
+          });
+          if (idx !== -1) return idx;
+        }
+        return -1;
       };
 
-      const idxOrder = findColIdx([/order$/, /^noorder$/, /^wonumber$/, /^wono$/]);
-      const idxType = findColIdx([/ordertype$/, /^type$/, /^tipe$/]);
-      const idxRefDate = findColIdx([/referencedate$/, /^refdate$/, /^tanggal$/, /^createdon$/]);
-      const idxSysStatus = findColIdx([/systemstatus$/, /^status$/]);
-      const idxCostCenter = findColIdx([/costcenter$/, /^costctr$/]);
-      const idxEquipment = findColIdx([/equipment$/, /^equip$/, /^noequipment$/]);
+      const idxOrder = findColIdx(
+        [/^order$/, /^noorder$/, /^wonumber$/, /^wono$/, /^ordernumber$/, /^orderno$/, /order$/],
+        [/superiororder/, /suborder/, /salesorder/, /purchaseorder/, /reforder/, /wbsord/]
+      );
+      const idxType = findColIdx([/^ordertype$/, /ordertype$/, /^type$/, /^tipe$/]);
+      const idxRefDate = findColIdx([/^referencedate$/, /referencedate$/, /^refdate$/, /^tanggal$/, /^createdon$/, /^basstartdate$/]);
+      const idxSysStatus = findColIdx([/^systemstatus$/, /systemstatus$/, /^status$/]);
+      const idxCostCenter = findColIdx([/^costcenter$/, /costcenter$/, /^costctr$/]);
+      const idxEquipment = findColIdx([/^equipment$/, /equipment$/, /^equip$/, /^noequipment$/]);
       const idxDesc = findColIdx([/^description$/, /^desceq$/, /^deskripsi$/, /^orderdescription$/]);
       const idxDesc2 = findColIdx([/^description2$/, /^keterangan$/, /^longtext$/, /^ketwo$/]);
       const idxPlnCost = findColIdx([/totalplnndcosts/, /totalplannedcosts/, /plannedcost/, /plncost/]);
       const idxActCost = findColIdx([/totalactcosts/, /totalactualcosts/, /actualcost/, /actcost/]);
-      const idxPlant = findColIdx([/planningplant/, /^plant$/, /^unit$/]);
+      const idxPlant = findColIdx([/^plant$/, /^planningplant$/, /planningplant$/, /^maintplant$/, /^unit$/]);
 
       const result = [];
       for (let r = headerRowIdx + 1; r < rawRows.length; r++) {
         const row = rawRows[r];
         if (!row || row.length === 0) continue;
         
-        const orderVal = idxOrder !== -1 ? String(row[idxOrder] || '').trim() : '';
+        const orderVal = idxOrder !== -1 ? cleanText(row[idxOrder]) : '';
         if (!orderVal || orderVal.toLowerCase() === 'order') continue;
 
         const parseNum = (val) => {
-          if (typeof val === 'number') return val;
+          if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
           if (!val) return 0;
           const cleaned = String(val).replace(/[^0-9.-]/g, '');
           return parseFloat(cleaned) || 0;
@@ -237,17 +211,17 @@ export default function WorkOrderMonitoringView({ currentUser }) {
 
         result.push({
           'Order': orderVal,
-          'Order Type': idxType !== -1 ? String(row[idxType] || '').trim() : '',
-          'Reference Date': idxRefDate !== -1 ? row[idxRefDate] : '',
-          'System status': idxSysStatus !== -1 ? String(row[idxSysStatus] || '').trim() : '',
-          'Cost Center': idxCostCenter !== -1 ? String(row[idxCostCenter] || '').trim() : '',
-          'Equipment': idxEquipment !== -1 ? String(row[idxEquipment] || '').trim() : '',
-          'Description': idxDesc !== -1 ? String(row[idxDesc] || '').trim() : '',
-          'Description_2': idxDesc2 !== -1 ? String(row[idxDesc2] || '').trim() : '',
+          'Order Type': idxType !== -1 ? cleanText(row[idxType]) : '',
+          'Reference Date': idxRefDate !== -1 ? (typeof row[idxRefDate] === 'number' ? row[idxRefDate] : cleanText(row[idxRefDate])) : '',
+          'System status': idxSysStatus !== -1 ? cleanText(row[idxSysStatus]) : '',
+          'Cost Center': idxCostCenter !== -1 ? cleanText(row[idxCostCenter]) : '',
+          'Equipment': idxEquipment !== -1 ? cleanText(row[idxEquipment]) : '',
+          'Description': idxDesc !== -1 ? cleanText(row[idxDesc]) : '',
+          'Description_2': idxDesc2 !== -1 ? cleanText(row[idxDesc2]) : '',
           'TotalPlnndCosts': idxPlnCost !== -1 ? parseNum(row[idxPlnCost]) : 0,
           'Total act.costs': idxActCost !== -1 ? parseNum(row[idxActCost]) : 0,
-          'Plant': idxPlant !== -1 ? String(row[idxPlant] || '').trim() : '',
-          'Planning Plant': idxPlant !== -1 ? String(row[idxPlant] || '').trim() : ''
+          'Plant': idxPlant !== -1 ? cleanText(row[idxPlant]) : '',
+          'Planning Plant': idxPlant !== -1 ? cleanText(row[idxPlant]) : ''
         });
       }
 
@@ -299,191 +273,236 @@ export default function WorkOrderMonitoringView({ currentUser }) {
     }).filter(row => row['Order']);
   };
 
-  const parseFileInBrowser = async (fileBlob, type) => {
-    const arrayBuffer = await fileBlob.arrayBuffer();
-    const wb = XLSX.read(arrayBuffer, { type: 'array' });
-    const sheetName = wb.SheetNames[0];
-    const sheet = wb.Sheets[sheetName];
+  const parseZvtabSheet = (sheet) => {
+    const rawData = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+    if (!rawData || rawData.length === 0) return {};
 
-    let result;
-    if (type === 'iw39') {
-      result = parseIw39Sheet(sheet);
-    } else if (type === 'zvtab') {
-      const rawData = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-      result = {};
-      for (let i = 1; i < rawData.length; i++) {
+    // Try header-based lookup first so layout changes do not silently produce an empty map.
+    let headerRowIdx = -1;
+    let idxOrder = -1;
+    let idxPo = -1;
+
+    for (let r = 0; r < Math.min(rawData.length, 20); r++) {
+      const row = rawData[r];
+      if (!Array.isArray(row)) continue;
+      const cleaned = row.map(c => cleanText(c).toLowerCase().replace(/[^a-z0-9]/g, ''));
+      const foundOrder = cleaned.findIndex(c =>
+        ['order', 'noorder', 'orderno', 'ordernumber', 'wo', 'wono', 'aufnr', 'pmorder', 'maintorder'].includes(c)
+      );
+      const foundPo = cleaned.findIndex(c =>
+        ['po', 'ponumber', 'pono', 'nopo', 'purchasingdocument', 'purchdoc', 'purchaseorder', 'ebeln'].includes(c)
+      );
+      if (foundOrder !== -1 && foundPo !== -1) {
+        headerRowIdx = r;
+        idxOrder = foundOrder;
+        idxPo = foundPo;
+        break;
+      }
+    }
+
+    const result = {};
+    if (headerRowIdx !== -1) {
+      for (let i = headerRowIdx + 1; i < rawData.length; i++) {
         const row = rawData[i];
-        if (!row || row.length === 0) continue;
-        const order = String(row[57] || row[0] || '').trim();
-        const po = String(row[38] || row[1] || '').trim();
+        if (!Array.isArray(row) || row.length === 0) continue;
+        const order = cleanText(row[idxOrder]);
+        const po = cleanText(row[idxPo]);
         if (order && po) result[order] = po;
       }
-    } else if (type === '046exp') {
-      const rawData = XLSX.utils.sheet_to_json(sheet, { range: 5 });
-      result = {};
-      for (const row of rawData) {
-        const po = String(row['PO Number'] || row['PO'] || '').trim();
-        if (po) {
-          result[po] = {
-            pr: String(row['PR'] || '').trim(),
-            ses: String(row['Ses Doc'] || row['SES'] || '').trim(),
-            mir7: String(row['Invoice Doc'] || row['MIR7'] || '').trim()
-          };
-        }
+      if (Object.keys(result).length > 0) return result;
+    }
+
+    // Legacy fixed-column SAP ZVTAB fallback (Col BF = Order, Col AM = PO)
+    for (let i = 1; i < rawData.length; i++) {
+      const row = rawData[i];
+      if (!Array.isArray(row) || row.length === 0) continue;
+      const order = cleanText(row[57] || row[0]);
+      const po = cleanText(row[38] || row[1]);
+      if (order && po) result[order] = po;
+    }
+    return result;
+  };
+
+  const parseExport046Sheet = (sheet) => {
+    const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+    if (!rawRows || rawRows.length === 0) return {};
+
+    let headerRowIdx = -1;
+    let idxPo = -1;
+    let idxPr = -1;
+    let idxSes = -1;
+    let idxMir7 = -1;
+
+    for (let r = 0; r < Math.min(rawRows.length, 25); r++) {
+      const row = rawRows[r];
+      if (!Array.isArray(row)) continue;
+      const cleaned = row.map(c => cleanText(c).toLowerCase().replace(/[^a-z0-9]/g, ''));
+      const foundPo = cleaned.findIndex(c =>
+        ['ponumber', 'po', 'pono', 'nopo', 'purchasingdocument', 'purchdoc', 'ebeln'].includes(c)
+      );
+      if (foundPo !== -1) {
+        headerRowIdx = r;
+        idxPo = foundPo;
+        idxPr = cleaned.findIndex(c => ['pr', 'prnumber', 'prno', 'nopr', 'purchaserequisition', 'banfn'].includes(c));
+        idxSes = cleaned.findIndex(c => ['sesdoc', 'ses', 'sesno', 'sesnumber', 'entrysheet', 'lblni'].includes(c));
+        idxMir7 = cleaned.findIndex(c => ['invoicedoc', 'mir7', 'invoice', 'invoiceno', 'belnr'].includes(c));
+        break;
+      }
+    }
+
+    const result = {};
+    if (headerRowIdx !== -1) {
+      for (let i = headerRowIdx + 1; i < rawRows.length; i++) {
+        const row = rawRows[i];
+        if (!Array.isArray(row) || row.length === 0) continue;
+        const po = cleanText(row[idxPo]);
+        if (!po) continue;
+        result[po] = {
+          pr: idxPr !== -1 ? cleanText(row[idxPr]) : '',
+          ses: idxSes !== -1 ? cleanText(row[idxSes]) : '',
+          mir7: idxMir7 !== -1 ? cleanText(row[idxMir7]) : ''
+        };
+      }
+      if (Object.keys(result).length > 0) return result;
+    }
+
+    // Fallback for fixed 5-row banner layout
+    const rawData = XLSX.utils.sheet_to_json(sheet, { range: 5 });
+    for (const row of rawData) {
+      const po = cleanText(row['PO Number'] || row['PO']);
+      if (po) {
+        result[po] = {
+          pr: cleanText(row['PR']),
+          ses: cleanText(row['Ses Doc'] || row['SES']),
+          mir7: cleanText(row['Invoice Doc'] || row['MIR7'])
+        };
       }
     }
     return result;
   };
 
-  const processFileOnBackend = async (fileBlob, type, customSessionId = null) => {
-    try {
-      const sessionId = customSessionId || `global_${type}`;
-      const fileName = `${sessionId}.xlsx`;
+  const parseFileInBrowser = async (fileBlob, type) => {
+    const arrayBuffer = await fileBlob.arrayBuffer();
+    const wb = XLSX.read(arrayBuffer, { type: 'array' });
 
-      // Map type → localStorage key
-      const lsKey = type === 'iw39' ? LS_IW39 : type === 'zvtab' ? LS_ZVTAB : LS_046EXP;
+    for (const sheetName of wb.SheetNames) {
+      const sheet = wb.Sheets[sheetName];
+      if (!sheet) continue;
+
+      if (type === 'iw39') {
+        const parsed = parseIw39Sheet(sheet);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } else if (type === 'zvtab') {
+        const parsed = parseZvtabSheet(sheet);
+        if (Object.keys(parsed).length > 0) return parsed;
+      } else if (type === '046exp') {
+        const parsed = parseExport046Sheet(sheet);
+        if (Object.keys(parsed).length > 0) return parsed;
+      }
+    }
+    return type === 'iw39' ? [] : {};
+  };
+
+  const saveUploadedFile = async (fileBlob, type) => {
+    try {
+      setUploadProgress(10);
+      const clientParsed = await parseFileInBrowser(fileBlob, type);
+
+      const count = Array.isArray(clientParsed)
+        ? clientParsed.length
+        : clientParsed && typeof clientParsed === 'object'
+          ? Object.keys(clientParsed).length
+          : 0;
+
+      if (count === 0) {
+        if (type === 'iw39') {
+          throw new Error("Tidak ada baris Work Order valid yang ditemukan di file IW39 (kolom 'Order' tidak terdeteksi). Data lama tetap aman.");
+        }
+        if (type === 'zvtab') {
+          throw new Error('Tidak ada pasangan Order dan PO yang ditemukan di file ZVTAB. Data lama tetap aman.');
+        }
+        throw new Error('Tidak ada data PO / PR / SES / MIR7 yang ditemukan di file 046EXP. Data lama tetap aman.');
+      }
 
       setUploadProgress(20);
-
-      // ── Step 1: Parse file in browser ─────────────────────────────────
-      let clientParsed = null;
-      try {
-        clientParsed = await parseFileInBrowser(fileBlob, type);
-      } catch (_clientErr) {
-        console.warn('Client-side parsing failed:', _clientErr);
-      }
-
-      if (clientParsed) {
-        // ── Step 2: Save to localStorage IMMEDIATELY (guaranteed persistence) ──
-        try { localStorage.setItem(lsKey, JSON.stringify(clientParsed)); } catch (_) {}
-        setUploadProgress(50);
-
-        // ── Step 3: Try Supabase upsert (cross-device sync) ───────────────
-        const { error: upsertError } = await supabase
-          .from(T_PARSED_EXCEL)
-          .upsert({ session_id: sessionId, type, data: clientParsed }, { onConflict: 'session_id' });
-
-        if (!upsertError) {
-          // Verify the Supabase save actually stuck
-          const { data: verify } = await supabase
-            .from(T_PARSED_EXCEL)
-            .select('session_id')
-            .eq('session_id', sessionId)
-            .maybeSingle();
-
-          if (verify) {
-            setUploadProgress(100);
-            return clientParsed;
-          }
-          console.warn('Supabase upsert reported success but read-back failed. Data is in localStorage.');
-        } else {
-          console.warn('Supabase upsert failed. Data saved to localStorage only.', upsertError.message);
-        }
-
-        // localStorage already saved: resolve with parsed data
-        setUploadProgress(100);
-        return clientParsed;
-      }
-
-      // Step 4: No client parse result: try backend API path
-      setUploadProgress(60);
-      const { error: uploadError } = await supabase.storage
-        .from(BUCKET_EXCEL)
-        .upload(fileName, fileBlob, { cacheControl: '3600', upsert: true });
-
-      if (uploadError) {
-        throw new Error(`Gagal mengunggah file ke Storage: ${uploadError.message}`);
-      }
-
-      setUploadProgress(75);
-
-      const processRes = await fetch('/api/process-excel', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: sessionId, type })
+      return await saveParsedExcelChunked(supabase, type, clientParsed, {
+        fileName: fileBlob.name || '',
+        onProgress: setUploadProgress,
       });
-
-      if (!processRes.ok) {
-        const errBody = await processRes.text();
-        throw new Error(`Gagal memproses data di server: ${errBody}`);
-      }
-
-      setUploadProgress(90);
-
-      // Read back from DB
-      const { data: savedRow, error: readError } = await supabase
-        .from(T_PARSED_EXCEL)
-        .select('data')
-        .eq('session_id', sessionId)
-        .maybeSingle();
-
-      if (readError || !savedRow) {
-        throw new Error('Gagal menyimpan data ke database. Cek izin RLS tabel parsed_excel.');
-      }
-
-      // Save backend result to localStorage too
-      try { localStorage.setItem(lsKey, JSON.stringify(savedRow.data)); } catch (_) {}
-
-      setUploadProgress(100);
-      return savedRow.data;
     } finally {
       setTimeout(() => setUploadProgress(0), 1000);
     }
   };
 
-
-
   const handleFileUpload = async (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (!file) return;
 
-    setLoading(true);
-    setError(null);
+    setUploading(true);
+    setUploadingLabel(`Menyimpan ${file.name} (IW39)...`);
+    setUploadError(null);
+    setSuccessMsg(null);
     try {
-      const parsedData = await processFileOnBackend(file, 'iw39');
-      setData(parsedData);
-      setSuccessMsg("✅ Data IW39 berhasil disimpan! Data akan tetap ada setelah refresh.");
-      setTimeout(() => setSuccessMsg(null), 3000);
+      const { data: savedData, meta } = await saveUploadedFile(file, 'iw39');
+      setData(savedData);
+      setDatasetMeta(prev => ({ ...prev, iw39: meta }));
+      setSuccessMsg(`Data IW39 tersimpan permanen ke database (${meta.totalItems.toLocaleString('id-ID')} Work Order).`);
+      setTimeout(() => setSuccessMsg(null), 5000);
     } catch (err) {
-      console.error(err);
-      setError(`Gagal menyimpan file IW39: ${err.message || 'Pastikan format file Excel (XLSX).'}`);
+      console.error('[IW39 upload failed]', err);
+      setUploadError(`Gagal menyimpan IW39: ${err.message || 'Pastikan format file Excel (XLSX).'}`);
     } finally {
-      setLoading(false);
+      setUploading(false);
+      setUploadingLabel('');
+      e.target.value = '';
     }
   };
 
-
   const handleZvtabUpload = async (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (!file) return;
-    setLoading(true);
+
+    setUploading(true);
+    setUploadingLabel(`Menyimpan ${file.name} (ZVTAB)...`);
+    setUploadError(null);
+    setSuccessMsg(null);
     try {
-      const parsedData = await processFileOnBackend(file, 'zvtab');
-      setZvtabData(parsedData);
-      setSuccessMsg("Data ZVTAB berhasil diperbarui!");
-      setTimeout(() => setSuccessMsg(null), 3000);
+      const { data: savedData, meta } = await saveUploadedFile(file, 'zvtab');
+      setZvtabData(savedData);
+      setDatasetMeta(prev => ({ ...prev, zvtab: meta }));
+      setSuccessMsg(`Data ZVTAB tersimpan permanen ke database (${meta.totalItems.toLocaleString('id-ID')} relasi Order-PO).`);
+      setTimeout(() => setSuccessMsg(null), 5000);
     } catch (err) {
-      console.error(err);
-      setError("Gagal membaca file ZVTAB.");
+      console.error('[ZVTAB upload failed]', err);
+      setUploadError(`Gagal menyimpan ZVTAB: ${err.message || 'Pastikan format file Excel (XLSX).'}`);
     } finally {
-      setLoading(false);
+      setUploading(false);
+      setUploadingLabel('');
+      e.target.value = '';
     }
   };
 
   const handleExport046Upload = async (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (!file) return;
-    setLoading(true);
+
+    setUploading(true);
+    setUploadingLabel(`Menyimpan ${file.name} (046EXP)...`);
+    setUploadError(null);
+    setSuccessMsg(null);
     try {
-      const parsedData = await processFileOnBackend(file, '046exp');
-      setExport046Data(parsedData);
-      setSuccessMsg("Data 046EXPORT berhasil diperbarui!");
-      setTimeout(() => setSuccessMsg(null), 3000);
+      const { data: savedData, meta } = await saveUploadedFile(file, '046exp');
+      setExport046Data(savedData);
+      setDatasetMeta(prev => ({ ...prev, '046exp': meta }));
+      setSuccessMsg(`Data 046EXP tersimpan permanen ke database (${meta.totalItems.toLocaleString('id-ID')} dokumen PO).`);
+      setTimeout(() => setSuccessMsg(null), 5000);
     } catch (err) {
-      console.error(err);
-      setError("Gagal membaca file 046EXPORT.");
+      console.error('[046EXP upload failed]', err);
+      setUploadError(`Gagal menyimpan 046EXP: ${err.message || 'Pastikan format file Excel (XLSX).'}`);
     } finally {
-      setLoading(false);
+      setUploading(false);
+      setUploadingLabel('');
+      e.target.value = '';
     }
   };
 
@@ -550,6 +569,18 @@ export default function WorkOrderMonitoringView({ currentUser }) {
           }
           if (parts[2].length === 4) {
             return new Date(parseInt(parts[2], 10), parseInt(parts[1], 10) - 1, parseInt(parts[0], 10));
+          }
+        }
+      }
+      // DD.MM.YYYY or YYYY.MM.DD (SAP dot-separated dates)
+      if (s.includes('.')) {
+        const parts = s.split('.');
+        if (parts.length >= 3) {
+          if (parts[2].length === 4) {
+            return new Date(parseInt(parts[2], 10), parseInt(parts[1], 10) - 1, parseInt(parts[0], 10));
+          }
+          if (parts[0].length === 4) {
+            return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
           }
         }
       }
@@ -882,9 +913,23 @@ export default function WorkOrderMonitoringView({ currentUser }) {
             {/* Upload Section (Admin Area) */}
             {isAdmin && (
               <div className="bg-white p-6 rounded-3xl border border-emerald-200 shadow-sm bg-emerald-50/20 space-y-4">
-                <h3 className="text-sm font-bold text-[#064e3b] flex items-center gap-2">
-                  <Layers size={16} /> Update Data Laporan IW39 (Admin Area)
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-[#064e3b] flex items-center gap-2">
+                    <Layers size={16} /> Update Data Laporan IW39 (Admin Area)
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                    <span className={`px-2.5 py-1 rounded-lg border ${data.length > 0 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
+                      IW39: {data.length > 0 ? `${data.length.toLocaleString('id-ID')} WO` : 'Kosong'}
+                      {datasetMeta.iw39?.savedAt ? ` (${formatSavedAt(datasetMeta.iw39.savedAt)})` : ''}
+                    </span>
+                    <span className={`px-2.5 py-1 rounded-lg border ${Object.keys(zvtabData).length > 0 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
+                      ZVTAB: {Object.keys(zvtabData).length > 0 ? `${Object.keys(zvtabData).length.toLocaleString('id-ID')} PO` : 'Kosong'}
+                    </span>
+                    <span className={`px-2.5 py-1 rounded-lg border ${Object.keys(export046Data).length > 0 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
+                      046EXP: {Object.keys(export046Data).length > 0 ? `${Object.keys(export046Data).length.toLocaleString('id-ID')} Doc` : 'Kosong'}
+                    </span>
+                  </div>
+                </div>
                 
                 {successMsg && (
                   <div className="bg-emerald-100 border border-emerald-300 text-emerald-800 px-4 py-3 rounded-xl flex items-center gap-3 animate-in fade-in slide-in-from-top-2 duration-300">
@@ -892,14 +937,31 @@ export default function WorkOrderMonitoringView({ currentUser }) {
                     <p className="text-sm font-bold">{successMsg}</p>
                   </div>
                 )}
+
+                {uploadError && (
+                  <div className="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-2.5">
+                      <AlertTriangle size={18} className="text-red-600 shrink-0 mt-0.5" />
+                      <p className="text-xs font-semibold leading-relaxed">{uploadError}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setUploadError(null)}
+                      className="text-red-600 hover:text-red-800 p-0.5 rounded"
+                      aria-label="Tutup pesan error"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                )}
                 
-                {loading && (
+                {uploading && (
                   <div className="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-4 rounded-2xl flex flex-col gap-3 shadow-sm print:hidden">
                     <div className="flex items-center gap-3">
                       <RefreshCw className="animate-spin text-blue-500" size={20} />
                       <div className="flex flex-col">
-                        <span className="font-bold text-sm">Sedang memproses data di Backend Server...</span>
-                        <span className="text-xs text-blue-600">Mohon tunggu. Proses ini dijamin tidak akan membuat browser Anda freeze.</span>
+                        <span className="font-bold text-sm">{uploadingLabel || 'Sedang menyimpan data ke database...'}</span>
+                        <span className="text-xs text-blue-600">Mohon tunggu hingga penyimpanan selesai sebelum refresh halaman ({uploadProgress}%).</span>
                       </div>
                     </div>
                     {uploadProgress > 0 && (
@@ -912,20 +974,20 @@ export default function WorkOrderMonitoringView({ currentUser }) {
                 
                 <div className="flex flex-col xl:flex-row items-start justify-between gap-6">
                   <p className="text-xs text-slate-600 max-w-sm leading-relaxed">
-                    Silakan upload file <strong className="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">IW39</strong>, <strong className="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">ZVTAB</strong>, dan <strong className="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">046EXP</strong> untuk memperbarui data realisasi WO di *dashboard* ini.
+                    Silakan upload file <strong className="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">IW39</strong>, <strong className="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">ZVTAB</strong>, dan <strong className="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">046EXP</strong> untuk memperbarui data realisasi WO di dashboard ini.
                   </p>
                   <div className="flex flex-col sm:flex-row gap-2 w-full xl:w-auto">
                     <div className="flex items-center justify-between sm:justify-start gap-2 bg-white p-2 rounded-xl border border-slate-200 flex-1">
                       <span className="text-[10px] font-bold text-slate-600 w-12 text-right">IW39</span>
-                      <input type="file" accept=".xlsx, .xls" onChange={handleFileUpload} className="block w-full text-[10px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-[#064e3b] file:text-white hover:file:bg-[#065f46] transition-colors duration-200 ease-out cursor-pointer focus:outline-none" />
+                      <input type="file" accept=".xlsx, .xls" disabled={uploading} onChange={handleFileUpload} className="block w-full text-[10px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-[#064e3b] file:text-white hover:file:bg-[#065f46] disabled:opacity-50 transition-colors duration-200 ease-out cursor-pointer focus:outline-none" />
                     </div>
                     <div className="flex items-center justify-between sm:justify-start gap-2 bg-white p-2 rounded-xl border border-slate-200 flex-1">
                       <span className="text-[10px] font-bold text-slate-600 w-12 text-right">ZVTAB</span>
-                      <input type="file" accept=".xlsx, .xls" onChange={handleZvtabUpload} className="block w-full text-[10px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-[#064e3b] file:text-white hover:file:bg-[#065f46] transition-colors duration-200 ease-out cursor-pointer focus:outline-none" />
+                      <input type="file" accept=".xlsx, .xls" disabled={uploading} onChange={handleZvtabUpload} className="block w-full text-[10px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-[#064e3b] file:text-white hover:file:bg-[#065f46] disabled:opacity-50 transition-colors duration-200 ease-out cursor-pointer focus:outline-none" />
                     </div>
                     <div className="flex items-center justify-between sm:justify-start gap-2 bg-white p-2 rounded-xl border border-slate-200 flex-1">
                       <span className="text-[10px] font-bold text-slate-600 w-12 text-right">046EXP</span>
-                      <input type="file" accept=".xlsx, .xls" onChange={handleExport046Upload} className="block w-full text-[10px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-[#064e3b] file:text-white hover:file:bg-[#065f46] transition-colors duration-200 ease-out cursor-pointer focus:outline-none" />
+                      <input type="file" accept=".xlsx, .xls" disabled={uploading} onChange={handleExport046Upload} className="block w-full text-[10px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-[#064e3b] file:text-white hover:file:bg-[#065f46] disabled:opacity-50 transition-colors duration-200 ease-out cursor-pointer focus:outline-none" />
                     </div>
                   </div>
                 </div>
@@ -1109,7 +1171,7 @@ export default function WorkOrderMonitoringView({ currentUser }) {
           </div>
 
           <div className="text-xs text-slate-500 font-semibold">
-            Menampilkan {filteredData.length} baris data
+            Menampilkan {filteredData.length.toLocaleString('id-ID')} dari {data.length.toLocaleString('id-ID')} baris data
           </div>
         </div>
 
@@ -1179,7 +1241,28 @@ export default function WorkOrderMonitoringView({ currentUser }) {
                         <Search size={32} />
                       </div>
                       <h4 className="text-sm font-bold text-slate-700">Tidak ada Work Order ditemukan</h4>
-                      <p className="text-xs text-slate-500 max-w-sm">Data tidak tersedia untuk kriteria filter yang Anda pilih. Coba sesuaikan filter atau *upload* data terbaru.</p>
+                      {data.length > 0 ? (
+                        <>
+                          <p className="text-xs text-slate-500 max-w-sm">
+                            Terdapat {data.length.toLocaleString('id-ID')} data Work Order tersimpan di database, tetapi tidak cocok dengan filter aktif (Bulan/Status/Unit).
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedMonth('');
+                              setSelectedType('');
+                              setSearchQuery('');
+                              if (isAdmin) setSelectedPlant('');
+                              if (uniqueStatuses.length > 0) setSelectedStatus([...uniqueStatuses]);
+                            }}
+                            className="bg-[#064e3b] hover:bg-[#065f46] text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-sm transition-colors duration-200 ease-out"
+                          >
+                            Tampilkan Semua Data ({data.length.toLocaleString('id-ID')})
+                          </button>
+                        </>
+                      ) : (
+                        <p className="text-xs text-slate-500 max-w-sm">Belum ada data Work Order tersimpan di database. Silakan upload file IW39 pada panel Admin Area di atas.</p>
+                      )}
                     </div>
                   </td>
                 </tr>
