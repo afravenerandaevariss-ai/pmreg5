@@ -4,8 +4,8 @@ name: 🚗 Kirim Rekap Logbook Kendaraan HD ke WhatsApp
 # JADWAL OTOMATIS (WIB = UTC+7) via GitHub Actions
 #   • 07:00 WIB = 00:00 UTC  → --action=07:00 (reminder pagi: PM Regional V + TEKNIK PKS N4R5)
 #   • 09:10 WIB = 02:10 UTC  → --action=09:10 (PMReg5 Rekap HM + CMMS Running Hour)
-#   • 14:00 WIB = 07:00 UTC  → --action=14:00 (reminder siang: PM Regional V)
-#   • 16:00 WIB = 09:00 UTC  → --action=16:00 (PMReg5 Rekap HM + CMMS Running Hour)
+#   • 14:00 WIB = 07:00 UTC  → --action=14:00 (reminder siang: PM Regional V + TEKNIK PKS N4R5)
+#   • 16:00 WIB = 09:00 UTC  → --action=16:00 (PMReg5 Rekap HM + CMMS Running Hour: PM Regional V + TEKNIK PKS N4R5)
 # ─────────────────────────────────────────────────────────────────────────────
 on:
   schedule:

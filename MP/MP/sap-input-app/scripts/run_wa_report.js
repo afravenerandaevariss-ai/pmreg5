@@ -797,7 +797,7 @@ async function sendReminder(hourWIB) {
     message += `_Mohon kerjasamanya kepada seluruh unit untuk selalu disiplin melakukan *input* Logbook dan *update* Jam Jalan Mesin Pabrik secara rutin dan tepat waktu. Terima kasih!_\n\n`;
   }
 
-  const reminderTargets = (hourWIB === 7 && !isDev && !process.env.TARGET_GROUP_JIDS)
+  const reminderTargets = ((hourWIB === 7 || hourWIB === 14) && !isDev && !process.env.TARGET_GROUP_JIDS)
     ? Array.from(new Set([...TARGET_GROUP_JIDS, '120363427588107428@g.us']))
     : TARGET_GROUP_JIDS;
 
@@ -899,6 +899,13 @@ async function main() {
         }
         if (!process.env.CMMS_TARGET_JIDS) {
           CMMS_TARGET_JIDS = ['120363041780234935@g.us', '6285250225496@s.whatsapp.net', '120363427588107428@g.us'];
+        }
+      } else if (actionArg === '16:00' && !isDev) {
+        if (!process.env.TARGET_GROUP_JIDS) {
+          TARGET_GROUP_JIDS = ['120363041780234935@g.us', '120363427588107428@g.us'];
+        }
+        if (!process.env.CMMS_TARGET_JIDS) {
+          CMMS_TARGET_JIDS = ['120363041780234935@g.us', '120363427588107428@g.us'];
         }
       }
       result = await sendBothReports();
