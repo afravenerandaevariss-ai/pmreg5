@@ -1,18 +1,16 @@
 name: 🚗 Kirim Rekap Logbook Kendaraan HD ke WhatsApp
 
 # ─────────────────────────────────────────────────────────────────────────────
-# JADWAL OTOMATIS (WIB = UTC+7) via GitHub Actions
-#   • 07:00 WIB = 00:00 UTC  → --action=07:00 (reminder pagi: PM Regional V + TEKNIK PKS N4R5)
-#   • 09:10 WIB = 02:10 UTC  → --action=09:10 (PMReg5 Rekap HM + CMMS Running Hour)
-#   • 14:00 WIB = 07:00 UTC  → --action=14:00 (reminder siang: PM Regional V + TEKNIK PKS N4R5)
-#   • 16:00 WIB = 09:00 UTC  → --action=16:00 (PMReg5 Rekap HM + CMMS Running Hour: PM Regional V + TEKNIK PKS N4R5)
+# JADWAL OTOMATIS PINDAH KE VPS 43.156.186.25 (Ubuntu crontab — tepat detik, tanpa delay GitHub)
+#   • 07:00 WIB (08:00 CST) → --action=07:00 (reminder pagi: PM Regional V + TEKNIK PKS N4R5)
+#   • 09:10 WIB (10:10 CST) → --action=09:10 (PMReg5 Rekap HM + CMMS Running Hour)
+#   • 14:00 WIB (15:00 CST) → --action=14:00 (reminder siang: PM Regional V + TEKNIK PKS N4R5)
+#   • 16:00 WIB (17:00 CST) → --action=16:00 (PMReg5 Rekap HM + CMMS Running Hour: PM Regional V + TEKNIK PKS N4R5)
+#
+# ⚠️ `schedule:` di GitHub Actions DINONAKTIFKAN agar tidak double-send dengan VPS.
+#    Workflow ini tetap tersedia sebagai tombol manual (`workflow_dispatch`).
 # ─────────────────────────────────────────────────────────────────────────────
 on:
-  schedule:
-    - cron: '0 0 * * *'    # 07:00 WIB (00:00 UTC)
-    - cron: '10 2 * * *'   # 09:10 WIB (02:10 UTC)
-    - cron: '0 7 * * *'    # 14:00 WIB (07:00 UTC)
-    - cron: '0 9 * * *'    # 16:00 WIB (09:00 UTC)
   workflow_dispatch:       # Tombol "Run workflow" manual di GitHub Actions tab
     inputs:
       action:
