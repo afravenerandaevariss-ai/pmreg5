@@ -658,9 +658,9 @@ export default function NormaPMReferenceView({
         </div>
       )}
 
-      {/* Group 3: Quick Index of Active Segment */}
+      {/* Group 3: Quick Index of Active Segment (shown when right TOC is hidden) */}
       {pageAnchors.length > 0 && (
-        <div>
+        <div className="xl:hidden">
           <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-2 px-1">
             Indeks {activeTabMeta.shortLabel}
           </div>
@@ -754,7 +754,7 @@ export default function NormaPMReferenceView({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari norma..."
-                className="w-full h-[36px] pl-8 pr-14 rounded-lg border border-[#8492a6] bg-slate-50/70 text-xs text-slate-900 placeholder:text-slate-600 hover:bg-white focus:bg-white focus:border-[#064e3b] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#064e3b]"
+                className="w-full h-[36px] pl-8 pr-8 sm:pr-14 rounded-lg border border-[#8492a6] bg-slate-50/70 text-xs text-slate-900 placeholder:text-slate-600 hover:bg-white focus:bg-white focus:border-[#064e3b] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#064e3b]"
               />
               {searchQuery ? (
                 <button
