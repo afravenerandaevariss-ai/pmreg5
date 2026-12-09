@@ -245,6 +245,9 @@ async function getActiveDeviceId(authHeader) {
 // cron/GitHub Actions, atau VPS lama yang masih aktif).
 // ---------------------------------------------------------
 const FORCE_RESEND = process.argv.includes('--force') || process.env.FORCE_RESEND === 'true';
+// Pause sementara pengiriman Rekap Monitoring HM Equipment (?tab=rekap).
+// Set ENABLE_REKAP_HM=true untuk mengaktifkan kembali tanpa ubah jadwal cron.
+const ENABLE_REKAP_HM = process.env.ENABLE_REKAP_HM === 'true';
 const DEDUP_WINDOW_MINUTES = 180;
 const DEDUP_PATTERNS = {
   reminder_07: ['ptpn tumbuh juara'],
@@ -470,6 +473,10 @@ async function captureAppSheetScreenshot({ mode, targetUrl, selector, waitReadyF
 }
 
 async function capturePmreg5Screenshot() {
+  if (!ENABLE_REKAP_HM) {
+    console.log('⏸️ [PAUSED] Pengiriman Rekap Monitoring HM Equipment (?tab=rekap) sedang dihentikan sementara (set ENABLE_REKAP_HM=true untuk mengaktifkan kembali).');
+    return { success: true, paused: true };
+  }
   let url = `${APP_URL}/?hideNav=true&tab=rekap&screenshotMode=true&t=${Date.now()}`;
   if (process.env.REPORT_MONTH) {
     url += `&month=${encodeURIComponent(process.env.REPORT_MONTH)}`;
