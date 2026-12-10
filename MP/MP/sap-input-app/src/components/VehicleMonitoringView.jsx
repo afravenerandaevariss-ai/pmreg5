@@ -1132,7 +1132,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
     setLoading(true);
     setError(null);
     setFuelUploadInfo(null);
-    const typeLabel = uploadType === 'salrd' ? 'SALRD (Debit BBM)' : uploadType === 'slarc' ? 'SLARC (Credit BBM)' : 'BBM (SALRD/SLARC)';
+    const typeLabel = uploadType === 'salrd' ? 'S_ALR_87013611 (DEBIT)' : uploadType === 'slarc' ? 'S_ALR_87013611 (Credit)' : 'BBM (S_ALR_87013611)';
     setUploadProgress(`Membaca file Excel ${typeLabel}...`);
 
     const reader = new FileReader();
@@ -1241,7 +1241,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
 
         // 1. Process SALRD / Debit transactions
         if (uploadType === 'salrd' || uploadType === 'all') {
-          setUploadProgress('Memproses transaksi SALRD (Debit Solar)...');
+          setUploadProgress('Memproses transaksi S_ALR_87013611 (DEBIT)...');
           const targetDebitSheet = debitSheetName
             || (uploadType === 'salrd' ? workbook.SheetNames.find(s => !s.toLowerCase().includes('ih08') && !s.toLowerCase().includes('equip')) : null)
             || (uploadType === 'salrd' ? workbook.SheetNames[0] : null);
@@ -1327,7 +1327,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
 
         // 2. Process SLARC / Credit transactions
         if (uploadType === 'slarc' || uploadType === 'all') {
-          setUploadProgress('Memproses transaksi SLARC (Credit KM/HM)...');
+          setUploadProgress('Memproses transaksi S_ALR_87013611 (Credit)...');
           const targetCreditSheet = creditSheetName
             || (uploadType === 'slarc' ? workbook.SheetNames.find(s => !s.toLowerCase().includes('ih08') && !s.toLowerCase().includes('equip')) : null)
             || (uploadType === 'slarc' ? workbook.SheetNames[0] : null);
@@ -1471,10 +1471,10 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
         if (totalProcessedRows === 0) {
           throw new Error(
             uploadType === 'salrd'
-              ? 'Tidak ditemukan baris transaksi SALRD (Debit) dengan Cost Element 51100057 atau Unit "L".'
+              ? 'Tidak ditemukan baris transaksi S_ALR_87013611 (DEBIT) dengan Cost Element 51100057 atau Unit "L".'
               : uploadType === 'slarc'
-              ? 'Tidak ditemukan baris transaksi SLARC (Credit) dengan Cost Element 90043002/90043003 atau Unit "KM"/"HM".'
-              : 'Tidak ditemukan transaksi SALRD maupun SLARC yang valid dalam file Excel ini.'
+              ? 'Tidak ditemukan baris transaksi S_ALR_87013611 (Credit) dengan Cost Element 90043002/90043003 atau Unit "KM"/"HM".'
+              : 'Tidak ditemukan transaksi S_ALR_87013611 (DEBIT/Credit) yang valid dalam file Excel ini.'
           );
         }
 
@@ -3549,22 +3549,24 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
 
                 <input type="file" id="raw-salrd-file" className="hidden" accept=".xlsx,.xls" onChange={handleSalrdFileUpload} />
                 <button
+                  type="button"
                   onClick={() => document.getElementById('raw-salrd-file').click()}
                   disabled={loading}
-                  className="bg-white text-slate-800 hover:bg-slate-100 px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm disabled:opacity-50 transition border border-slate-200 cursor-pointer"
-                  title="Upload File Excel SALRD (Debit BBM / Pemakaian Solar)"
+                  className="bg-white text-slate-800 hover:bg-slate-100 px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition border border-slate-200 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+                  title="Upload File Excel S_ALR_87013611 (DEBIT) / Pemakaian Solar"
                 >
-                  <Upload size={14} className="text-amber-600" /> Upload SALRD (Debit)
+                  <Upload size={14} className="text-amber-600 shrink-0" aria-hidden="true" /> Upload S_ALR_87013611 (DEBIT)
                 </button>
 
                 <input type="file" id="raw-slarc-file" className="hidden" accept=".xlsx,.xls" onChange={handleSlarcFileUpload} />
                 <button
+                  type="button"
                   onClick={() => document.getElementById('raw-slarc-file').click()}
                   disabled={loading}
-                  className="bg-white text-slate-800 hover:bg-slate-100 px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm disabled:opacity-50 transition border border-slate-200 cursor-pointer"
-                  title="Upload File Excel SLARC (Credit BBM / Realisasi KM/HM)"
+                  className="bg-white text-slate-800 hover:bg-slate-100 px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition border border-slate-200 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+                  title="Upload File Excel S_ALR_87013611 (Credit) / Realisasi KM/HM"
                 >
-                  <Upload size={14} className="text-blue-600" /> Upload SLARC (Credit)
+                  <Upload size={14} className="text-blue-600 shrink-0" aria-hidden="true" /> Upload S_ALR_87013611 (Credit)
                 </button>
               </>
             )}
@@ -3627,7 +3629,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
             <CheckCircle size={18} className="shrink-0 mt-0.5 text-amber-600" />
             <div className="text-sm">
               <p className="font-bold text-xs">
-                {fuelUploadInfo.type === 'salrd' ? 'Upload SALRD (Debit) Berhasil' : fuelUploadInfo.type === 'slarc' ? 'Upload SLARC (Credit) Berhasil' : 'Upload BBM Berhasil'}: {fuelUploadInfo.file}
+                {fuelUploadInfo.type === 'salrd' ? 'Upload S_ALR_87013611 (DEBIT) Berhasil' : fuelUploadInfo.type === 'slarc' ? 'Upload S_ALR_87013611 (Credit) Berhasil' : 'Upload BBM Berhasil'}: {fuelUploadInfo.file}
               </p>
               <p className="text-amber-800 mt-0.5 text-[11px]">
                 {fuelUploadInfo.newAdded !== undefined
@@ -5330,7 +5332,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode, ini
                       <Fuel size={36} className="mx-auto mb-2 text-slate-300 stroke-[1.5]" />
                       <p className="font-semibold text-slate-600 text-xs">Tidak ada data kendaraan untuk filter ini.</p>
                       <p className="text-[11px] text-slate-400 mt-1">
-                        Silakan sesuaikan Tahun/Bulan/Tanggal atau gunakan tombol <span className="font-bold text-amber-700">Upload SALRD / SLARC</span> untuk memperbarui data.
+                        Silakan sesuaikan Tahun/Bulan/Tanggal atau gunakan tombol <span className="font-bold text-amber-700">Upload S_ALR_87013611 (DEBIT / Credit)</span> untuk memperbarui data.
                       </p>
                     </td>
                   </tr>
