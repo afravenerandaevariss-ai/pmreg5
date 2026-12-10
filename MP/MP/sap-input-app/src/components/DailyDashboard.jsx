@@ -78,14 +78,20 @@ export default function DailyDashboard({
 }) {
   const [selectedDate, setSelectedDate] = useState(new Date());
 
-  // Sub-Tab State for Jam Jalan Mesin Pabrik: 'isi' | 'riwayat' | 'rekap' | 'hm-norma'
-  const [dashboardSubTab, setDashboardSubTab] = useState(initialSubTab || 'isi');
+  const isDevRole = String(currentUser?.role || '').toUpperCase() === 'DEV';
+
+  // Sub-Tab State for Jam Jalan Mesin Pabrik: 'isi' | 'riwayat' | 'rekap' | 'hm-norma' (DEV only)
+  const [dashboardSubTab, setDashboardSubTab] = useState(
+    initialSubTab === 'hm-norma' && !isDevRole ? 'isi' : (initialSubTab || 'isi')
+  );
 
   useEffect(() => {
     if (initialSubTab) {
-      setDashboardSubTab(initialSubTab);
+      setDashboardSubTab(initialSubTab === 'hm-norma' && !isDevRole ? 'isi' : initialSubTab);
     }
-  }, [initialSubTab]);
+  }, [initialSubTab, isDevRole]);
+
+  const effectiveSubTab = (dashboardSubTab === 'hm-norma' && !isDevRole) ? 'isi' : dashboardSubTab;
   const [matrixMonth, setMatrixMonth] = useState(format(new Date(), 'yyyy-MM'));
   const [simulatedToday, setSimulatedToday] = useState(new Date());
 
@@ -251,10 +257,10 @@ export default function DailyDashboard({
   };
 
   useEffect(() => {
-    if (dashboardSubTab === 'isi') {
+    if (effectiveSubTab === 'isi') {
       loadMatrixFromDB();
     }
-  }, [dashboardSubTab, matrixMonth, matrixPlantFilter]);
+  }, [effectiveSubTab, matrixMonth, matrixPlantFilter]);
 
   const autoSaveTimerRef = useRef(null);
   const matrixDataRef = useRef(matrixData);
@@ -1850,7 +1856,7 @@ export default function DailyDashboard({
   return (
     <div className="flex flex-col h-full w-full bg-slate-50 overflow-hidden">
       {/* Main Content Area */}
-      {dashboardSubTab === 'isi' ? (
+      {effectiveSubTab === 'isi' ? (
         /* SUB-TAB 1: ISI JAM JALAN PABRIK WEB MATRIX */
         <div className="flex-1 p-3 sm:p-5 flex flex-col gap-3 sm:gap-4 overflow-y-auto lg:overflow-hidden">
           {/* Control & Filter Bar */}
@@ -2106,7 +2112,7 @@ export default function DailyDashboard({
             </div>
           </div>
         </div>
-      ) : dashboardSubTab === 'riwayat' ? (
+      ) : effectiveSubTab === 'riwayat' ? (
         /* SUB-TAB 2: RIWAYAT & KALENDER JAM JALAN */
         <div className="flex-1 flex flex-col lg:flex-row p-3 sm:p-5 gap-3 sm:gap-5 overflow-y-auto lg:overflow-hidden">
           {/* Left Panel: Calendar */}
@@ -2327,7 +2333,7 @@ export default function DailyDashboard({
         </div>
       </div>
     </div>
-      ) : dashboardSubTab === 'hm-norma' ? (
+      ) : effectiveSubTab === 'hm-norma' && isDevRole ? (
         /* SUB-TAB 4: MONITORING HM & NORMA PEMELIHARAAN */
         <div className="flex-1 overflow-y-auto">
           <MachineRunningHourView

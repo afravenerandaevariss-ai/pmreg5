@@ -742,10 +742,11 @@ const getInitialDashboardSubTab = (rawTab) => {
   });
 
   const selectDashboardSubTab = (sub) => {
+    const safeSub = (sub === 'hm-norma' && currentUser?.role?.toUpperCase() !== 'DEV') ? 'isi' : sub;
     setActiveTab('dashboard');
-    setDashboardSubTab(sub);
+    setDashboardSubTab(safeSub);
     setIsDashboardMenuOpen(true);
-    const nextUrl = sub === 'isi' ? window.location.pathname : `?tab=${encodeURIComponent(sub)}`;
+    const nextUrl = safeSub === 'isi' ? window.location.pathname : `?tab=${encodeURIComponent(safeSub)}`;
     window.history.pushState({}, '', nextUrl);
     setIsMobileMenuOpen(false);
   };
@@ -934,6 +935,7 @@ const getInitialDashboardSubTab = (rawTab) => {
     currentUser.role?.toUpperCase() === 'TRIAL'
   );
 
+  const isStrictDev = Boolean(currentUser && currentUser.role?.toUpperCase() === 'DEV');
   const isDev = currentUser && (currentUser.role?.toUpperCase() === 'DEV' || currentUser.role?.toUpperCase() === 'TRIAL');
   const canViewDevFormulas = Boolean(
     isDev ||
@@ -944,16 +946,21 @@ const getInitialDashboardSubTab = (rawTab) => {
   );
   const isViewOnly = currentUser && currentUser.role?.toUpperCase() === 'TRIAL';
 
-  // Guard: Automatically redirect non-DEV users away from DEV-only tabs
+  // Guard: Automatically redirect non-DEV users away from DEV-only tabs & sub-tabs
   useEffect(() => {
     if (!currentUser) return;
     const userIsDev = currentUser.role?.toUpperCase() === 'DEV' || currentUser.role?.toUpperCase() === 'TRIAL';
+    const userIsStrictDev = currentUser.role?.toUpperCase() === 'DEV';
     const devOnlyTabs = ['verifikasi', 'table', 'monitoring', 'inbox', 'knowledge-base'];
     if (!userIsDev && devOnlyTabs.includes(activeTab)) {
       setActiveTab('dashboard');
       window.history.pushState({}, '', window.location.pathname);
     }
-  }, [activeTab, currentUser]);
+    if (!userIsStrictDev && activeTab === 'dashboard' && dashboardSubTab === 'hm-norma') {
+      setDashboardSubTab('isi');
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [activeTab, dashboardSubTab, currentUser]);
 
   
   
@@ -1609,11 +1616,11 @@ const getInitialDashboardSubTab = (rawTab) => {
                   className={`ml-4 pl-2.5 border-l border-white/15 space-y-0.5 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}
                 >
                   {[
-                    { id: 'isi', label: 'Isi Jam Jalan Pabrik', icon: FileSpreadsheet },
-                    { id: 'riwayat', label: 'Riwayat & Kalender', icon: Calendar },
-                    { id: 'rekap', label: 'Rekap Monitoring Regional', icon: ClipboardList },
-                    { id: 'hm-norma', label: 'Monitoring HM', icon: Wrench },
-                  ].map((sub) => {
+                    { id: 'isi', label: 'Isi Jam Jalan Pabrik', icon: FileSpreadsheet, show: true },
+                    { id: 'riwayat', label: 'Riwayat & Kalender', icon: Calendar, show: true },
+                    { id: 'rekap', label: 'Rekap Monitoring Regional', icon: ClipboardList, show: true },
+                    { id: 'hm-norma', label: 'Monitoring HM', icon: Wrench, show: isStrictDev },
+                  ].filter((sub) => sub.show).map((sub) => {
                     const SubIcon = sub.icon;
                     const isSubActive = activeTab === 'dashboard' && dashboardSubTab === sub.id;
                     return (
@@ -2083,7 +2090,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                   currentUser={currentUser}
                   sapSyncedDates={sapSyncedDates}
                   setSapSyncedDates={setSapSyncedDates}
-                  initialSubTab={dashboardSubTab}
+                  initialSubTab={dashboardSubTab === 'hm-norma' && !isStrictDev ? 'isi' : dashboardSubTab}
                   onOpenNormaReference={openNormaReference}
                 />
               )}
