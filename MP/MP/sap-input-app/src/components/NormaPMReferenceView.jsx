@@ -119,7 +119,7 @@ function SourceBadge({ source }) {
   const isRkap = String(source || '').includes('RKAP 2027');
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded font-mono text-[10px] font-semibold border shrink-0 ${
+      className={`inline-flex items-center px-2 py-0.5 rounded font-mono text-[11px] font-semibold border shrink-0 ${
         isRkap
           ? 'bg-emerald-50 text-[#064e3b] border-emerald-200'
           : 'bg-slate-50 text-slate-700 border-slate-200'
@@ -134,7 +134,7 @@ function CostTypeBadge({ costType }) {
   const isInv = String(costType || '').includes('Investasi');
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border shrink-0 ${
+      className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border shrink-0 ${
         isInv
           ? 'bg-amber-50 text-amber-900 border-amber-200'
           : 'bg-slate-50 text-slate-700 border-slate-200'
@@ -154,7 +154,7 @@ function NormTypeBadge({ type }) {
   };
   const cfg = map[type] || map.replacement;
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border shrink-0 ${cfg.cls}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border shrink-0 ${cfg.cls}`}>
       {cfg.label}
     </span>
   );
@@ -583,7 +583,7 @@ export default function NormaPMReferenceView({
     <div className="space-y-6">
       {/* Group 1: Segmen Referensi */}
       <div>
-        <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-2 px-1">
+        <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2 px-1">
           Segmen Norma
         </div>
         <nav aria-label="Daftar segmen Norma PM" className="border-l border-slate-200 ml-1">
@@ -604,7 +604,7 @@ export default function NormaPMReferenceView({
                 <span className="truncate flex items-center gap-1.5">
                   <span className="truncate">{tab.label}</span>
                   {tab.badge && (
-                    <span className="font-mono text-[9px] font-bold uppercase px-1 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300 shrink-0">
+                    <span className="font-mono text-[11px] font-bold uppercase px-1 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300 shrink-0">
                       {tab.badge}
                     </span>
                   )}
@@ -622,7 +622,7 @@ export default function NormaPMReferenceView({
       {activeSubTab !== 'dev-rumusan' && (
         <div>
           <div className="flex items-center justify-between mb-2 px-1">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-600">
               Filter Cepat
             </span>
             {hasActiveFilters && (
@@ -661,7 +661,7 @@ export default function NormaPMReferenceView({
       {/* Group 3: Quick Index of Active Segment (shown when right TOC is hidden) */}
       {pageAnchors.length > 0 && (
         <div className="xl:hidden">
-          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-2 px-1">
+          <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2 px-1">
             Indeks {activeTabMeta.shortLabel}
           </div>
           <div className="border-l border-slate-200 ml-1">
@@ -680,7 +680,7 @@ export default function NormaPMReferenceView({
                 >
                   <span className="truncate">{anchor.label}</span>
                   {anchor.meta && (
-                    <span className="font-mono text-[10px] text-slate-600 tabular-nums shrink-0">
+                    <span className="font-mono text-[11px] text-slate-600 tabular-nums shrink-0">
                       {anchor.meta}
                     </span>
                   )}
@@ -722,7 +722,7 @@ export default function NormaPMReferenceView({
             <div className="flex items-center gap-2.5 min-w-0">
               <span
                 aria-hidden="true"
-                className="w-6 h-6 rounded-[5px] bg-[#064e3b] text-white font-mono text-[10px] font-bold inline-flex items-center justify-center shrink-0"
+                className="w-6 h-6 rounded-[5px] bg-[#064e3b] text-white font-mono text-[11px] font-bold inline-flex items-center justify-center shrink-0"
               >
                 PM
               </span>
@@ -766,7 +766,7 @@ export default function NormaPMReferenceView({
                   <X size={13} aria-hidden="true" />
                 </button>
               ) : (
-                <kbd className="hidden sm:inline-flex items-center pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600 bg-white border border-slate-300 rounded">
+                <kbd className="hidden sm:inline-flex items-center pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-600 bg-white border border-slate-300 rounded">
                   Ctrl K
                 </kbd>
               )}
@@ -795,7 +795,7 @@ export default function NormaPMReferenceView({
                   >
                     <span>{tab.shortLabel}</span>
                     {tab.badge && (
-                      <span className="font-mono text-[9px] font-bold uppercase px-1 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300">
+                      <span className="font-mono text-[11px] font-bold uppercase px-1 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300">
                         {tab.badge}
                       </span>
                     )}
@@ -832,7 +832,7 @@ export default function NormaPMReferenceView({
               >
                 <span>{tab.shortLabel}</span>
                 {tab.badge && (
-                  <span className="font-mono text-[9px] font-bold uppercase px-1 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300">
+                  <span className="font-mono text-[11px] font-bold uppercase px-1 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300">
                     {tab.badge}
                   </span>
                 )}
@@ -862,7 +862,7 @@ export default function NormaPMReferenceView({
               <div className="flex items-center gap-2">
                 <span
                   aria-hidden="true"
-                  className="w-6 h-6 rounded-[5px] bg-[#064e3b] text-white font-mono text-[10px] font-bold inline-flex items-center justify-center"
+                  className="w-6 h-6 rounded-[5px] bg-[#064e3b] text-white font-mono text-[11px] font-bold inline-flex items-center justify-center"
                 >
                   PM
                 </span>
@@ -910,7 +910,7 @@ export default function NormaPMReferenceView({
               </p>
 
               {/* Inline Real Data Inventory Strip */}
-              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 pt-2 font-mono text-[11px] text-slate-600 tabular-nums">
+              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 pt-2 font-mono text-xs text-slate-600 tabular-nums">
                 <span>
                   <strong className="text-slate-900">{MAINTENANCE_NORM_CATEGORIES.length}</strong> kategori mesin ({totalAllHmRules} norma HM)
                 </span>
@@ -1050,7 +1050,7 @@ export default function NormaPMReferenceView({
                           >
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                <span className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
                                   {cat.facilityType}
                                 </span>
                                 <h3 className="text-[15px] font-bold text-slate-900">{cat.name}</h3>
@@ -1058,7 +1058,7 @@ export default function NormaPMReferenceView({
                                   {cat.filteredNorms.length} norma
                                 </span>
                                 {investCount > 0 && (
-                                  <span className="font-mono text-[10px] font-semibold text-amber-900 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded tabular-nums">
+                                  <span className="font-mono text-[11px] font-semibold text-amber-900 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded tabular-nums">
                                     {investCount} Investasi
                                   </span>
                                 )}
@@ -1078,7 +1078,7 @@ export default function NormaPMReferenceView({
                             <div className="pb-6 pt-1 space-y-4">
                               <div className="hidden md:block overflow-x-auto border border-slate-200 rounded-lg">
                                 <table className="w-full text-left border-collapse">
-                                  <thead className="bg-slate-50 border-b border-slate-200 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                                  <thead className="bg-slate-50 border-b border-slate-200 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-700">
                                     <tr>
                                       <th className="py-2.5 px-4 text-left font-bold">Tindakan &amp; Komponen</th>
                                       <th className="py-2.5 px-3 w-28 text-left font-bold">Kategori</th>
@@ -1093,7 +1093,7 @@ export default function NormaPMReferenceView({
                                         <td className="py-2.5 px-4 font-medium text-slate-900">
                                           {n.task}
                                           {n.isMajorAssetLife && (
-                                            <span className="ml-2 font-mono text-[10px] font-semibold text-amber-900 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                                            <span className="ml-2 font-mono text-[11px] font-semibold text-amber-900 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
                                               Umur Aset
                                             </span>
                                           )}
@@ -1136,14 +1136,14 @@ export default function NormaPMReferenceView({
 
                               {cat.periodicTasks && cat.periodicTasks.length > 0 && (
                                 <div className="pt-2">
-                                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-2.5 flex items-center gap-1.5">
+                                  <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2.5 flex items-center gap-1.5">
                                     <Wrench size={12} aria-hidden="true" className="text-[#064e3b]" />
                                     <span>Checklist Preventif Periodik ({cat.name})</span>
                                   </div>
                                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 border-t border-slate-200 pt-3">
                                     {cat.periodicTasks.map((pt) => (
                                       <div key={pt.frequency} className="space-y-1.5">
-                                        <div className="font-mono text-[10px] font-bold uppercase text-[#064e3b]">
+                                        <div className="font-mono text-[11px] font-bold uppercase text-[#064e3b]">
                                           {pt.frequency}
                                         </div>
                                         <ul className="list-disc pl-4 space-y-1 text-xs text-slate-700 leading-relaxed">
@@ -1189,7 +1189,7 @@ export default function NormaPMReferenceView({
 
                       <div className="hidden md:block overflow-x-auto border border-slate-200 rounded-lg">
                         <table className="w-full text-left border-collapse">
-                          <thead className="bg-slate-50 border-b border-slate-200 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                          <thead className="bg-slate-50 border-b border-slate-200 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-700">
                             <tr>
                               <th className="py-2.5 px-4 text-left font-bold">Unit / Peralatan</th>
                               <th className="py-2.5 px-3 w-40 text-left font-bold">Top Overhaul</th>
@@ -1204,11 +1204,11 @@ export default function NormaPMReferenceView({
                                 <td className="py-3 px-4">
                                   <div className="flex flex-wrap items-center gap-1.5">
                                     <span className="font-semibold text-slate-900">{row.equipment}</span>
-                                    <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                    <span className="font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
                                       {row.facility}
                                     </span>
                                   </div>
-                                  {row.note && <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">{row.note}</p>}
+                                  {row.note && <p className="text-xs text-slate-600 mt-1 leading-relaxed">{row.note}</p>}
                                 </td>
                                 <td className="py-3 px-3 font-mono font-semibold text-slate-900 tabular-nums">
                                   {row.topOverhaul}
@@ -1240,16 +1240,16 @@ export default function NormaPMReferenceView({
                             </div>
                             <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded border border-slate-200">
                               <div>
-                                <span className="block text-[10px] font-mono uppercase text-slate-600">Top Overhaul</span>
+                                <span className="block text-[11px] font-mono uppercase text-slate-600">Top Overhaul</span>
                                 <span className="font-mono font-semibold text-slate-900">{row.topOverhaul}</span>
                               </div>
                               <div>
-                                <span className="block text-[10px] font-mono uppercase text-slate-600">General Overhaul</span>
+                                <span className="block text-[11px] font-mono uppercase text-slate-600">General Overhaul</span>
                                 <span className="font-mono font-bold text-[#064e3b]">{row.generalOverhaul}</span>
                               </div>
                             </div>
                             <p className="text-xs text-slate-700 leading-relaxed">{row.periodicInspection}</p>
-                            {row.note && <p className="text-[11px] text-slate-600">{row.note}</p>}
+                            {row.note && <p className="text-xs text-slate-600">{row.note}</p>}
                           </div>
                         ))}
                       </div>
@@ -1282,7 +1282,7 @@ export default function NormaPMReferenceView({
 
                       <div className="hidden md:block overflow-x-auto border border-slate-200 rounded-lg">
                         <table className="w-full text-left border-collapse">
-                          <thead className="bg-slate-50 border-b border-slate-200 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                          <thead className="bg-slate-50 border-b border-slate-200 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-700">
                             <tr>
                               <th className="py-2.5 px-4 w-44 text-left font-bold">Mesin / Instalasi</th>
                               <th className="py-2.5 px-3 text-left font-bold">Komponen &amp; Tindakan</th>
@@ -1298,7 +1298,7 @@ export default function NormaPMReferenceView({
                                 <td className="py-3 px-3">
                                   <div className="font-semibold text-slate-900">{row.part}</div>
                                   <div className="text-slate-700 mt-0.5">{row.action}</div>
-                                  {row.note && <div className="text-[11px] text-slate-600 mt-0.5">{row.note}</div>}
+                                  {row.note && <div className="text-xs text-slate-600 mt-0.5">{row.note}</div>}
                                 </td>
                                 <td className="py-3 px-3 text-right font-mono font-bold text-[#064e3b] tabular-nums whitespace-nowrap">
                                   {row.interval}
@@ -1328,7 +1328,7 @@ export default function NormaPMReferenceView({
                               </span>
                             </div>
                             <p className="text-xs text-slate-700">{row.action}</p>
-                            {row.note && <p className="text-[11px] text-slate-600">{row.note}</p>}
+                            {row.note && <p className="text-xs text-slate-600">{row.note}</p>}
                             <div className="flex flex-wrap items-center gap-2 pt-0.5">
                               <CostTypeBadge costType={row.costType} />
                               <SourceBadge source={row.source} />
@@ -1396,7 +1396,7 @@ export default function NormaPMReferenceView({
                           >
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                <span className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
                                   {group.facility}
                                 </span>
                                 <h3 className="text-[15px] font-bold text-slate-900">{group.station}</h3>
@@ -1429,7 +1429,7 @@ export default function NormaPMReferenceView({
                                     <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#064e3b]">
                                       {labelMap[freq]}
                                     </div>
-                                    <ul className="space-y-1.5 text-xs text-slate-800 list-disc pl-4 leading-relaxed">
+                                    <ul className="space-y-1.5 text-xs text-slate-800 list-disc pl-4 leading-relaxed text-pretty">
                                       {tasks.map((t, i) => (
                                         <li key={i}>{t}</li>
                                       ))}
@@ -1476,7 +1476,7 @@ export default function NormaPMReferenceView({
 
                     <div className="hidden md:block overflow-x-auto border border-slate-200 rounded-lg">
                       <table className="w-full text-left border-collapse">
-                        <thead className="bg-slate-50 border-b border-slate-200 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                        <thead className="bg-slate-50 border-b border-slate-200 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-700">
                           <tr>
                             <th className="py-2.5 px-4 w-40 text-left font-bold">Sumber Form</th>
                             <th className="py-2.5 px-4 w-64 text-left font-bold">Kolom / Kode SAP</th>
@@ -1487,7 +1487,7 @@ export default function NormaPMReferenceView({
                           {filteredSolarTranslations.map((row) => (
                             <tr key={row.id} className="hover:bg-slate-50/70 align-top">
                               <td className="py-3 px-4">
-                                <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-[#064e3b] border border-emerald-200">
+                                <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-[#064e3b] border border-emerald-200">
                                   {row.sourceForm}
                                 </span>
                               </td>
@@ -1502,7 +1502,7 @@ export default function NormaPMReferenceView({
                     <div className="md:hidden divide-y divide-slate-200 border border-slate-200 rounded-lg">
                       {filteredSolarTranslations.map((row) => (
                         <div key={row.id} className="p-3.5 space-y-1.5">
-                          <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-[#064e3b] border border-emerald-200">
+                          <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-[#064e3b] border border-emerald-200">
                             {row.sourceForm}
                           </span>
                           <div className="font-mono text-xs font-bold text-slate-900">{row.sapField}</div>
@@ -1540,14 +1540,14 @@ export default function NormaPMReferenceView({
                           <ul className="space-y-1.5 text-xs text-slate-800">
                             {fg.thresholds.map((th) => (
                               <li key={th.label} className="flex items-baseline gap-2">
-                                <span className="font-mono text-[10px] font-bold uppercase text-[#064e3b] w-28 shrink-0">
+                                <span className="font-mono text-[11px] font-bold uppercase text-[#064e3b] w-28 shrink-0">
                                   {th.label}
                                 </span>
                                 <span>{th.rule}</span>
                               </li>
                             ))}
                           </ul>
-                          <p className="text-[11px] text-slate-700 pt-2 border-t border-slate-100 font-mono">
+                          <p className="text-xs text-slate-700 pt-2 border-t border-slate-100 font-mono">
                             {fg.example}
                           </p>
                         </div>
@@ -1600,7 +1600,7 @@ export default function NormaPMReferenceView({
                     <>
                       <div className="hidden md:block overflow-x-auto border border-slate-200 rounded-lg">
                         <table className="w-full text-left border-collapse">
-                          <thead className="bg-slate-50 border-b border-slate-200 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                          <thead className="bg-slate-50 border-b border-slate-200 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-700">
                             <tr>
                               <th className="py-2.5 px-3.5 w-24 text-left font-bold">Kode CC</th>
                               <th className="py-2.5 px-3.5 text-left font-bold">Jenis Unit / Alat</th>
@@ -1618,7 +1618,7 @@ export default function NormaPMReferenceView({
                                 <td className="py-3 px-3.5">
                                   <div className="font-semibold text-slate-900">{row.unitName}</div>
                                   <div className="text-[11px] text-slate-600">{row.category}</div>
-                                  {row.note && <div className="text-[11px] text-slate-700 mt-0.5">{row.note}</div>}
+                                  {row.note && <div className="text-xs text-slate-700 mt-0.5">{row.note}</div>}
                                 </td>
                                 <td className="py-3 px-3 font-mono font-semibold text-slate-800">{row.basis}</td>
                                 <td className="py-3 px-3 font-mono font-bold text-[#064e3b] tabular-nums">{row.targetText}</td>
@@ -1648,19 +1648,19 @@ export default function NormaPMReferenceView({
                             </div>
                             <div className="grid grid-cols-3 gap-2 text-[11px] bg-slate-50 p-2.5 rounded border border-slate-200 font-mono">
                               <div>
-                                <span className="block text-[10px] text-slate-600">Target</span>
+                                <span className="block text-[11px] text-slate-600">Target</span>
                                 <span className="font-bold text-[#064e3b]">{row.targetText}</span>
                               </div>
                               <div>
-                                <span className="block text-[10px] text-slate-600">Waspada</span>
+                                <span className="block text-[11px] text-slate-600">Waspada</span>
                                 <span className="font-semibold text-amber-900">{row.warningText}</span>
                               </div>
                               <div>
-                                <span className="block text-[10px] text-slate-600">Boros</span>
+                                <span className="block text-[11px] text-slate-600">Boros</span>
                                 <span className="font-bold text-red-800">{row.borosText}</span>
                               </div>
                             </div>
-                            {row.note && <p className="text-[11px] text-slate-700">{row.note}</p>}
+                            {row.note && <p className="text-xs text-slate-700">{row.note}</p>}
                           </div>
                         ))}
                       </div>
@@ -1821,7 +1821,7 @@ export default function NormaPMReferenceView({
                       >
                         <span className="truncate">{anchor.label}</span>
                         {anchor.meta && (
-                          <span className="font-mono text-[10px] text-slate-500 tabular-nums shrink-0">
+                          <span className="font-mono text-[11px] text-slate-500 tabular-nums shrink-0">
                             {anchor.meta}
                           </span>
                         )}
@@ -1833,8 +1833,8 @@ export default function NormaPMReferenceView({
             </div>
           )}
 
-          <div className="mt-8 pt-5 border-t border-slate-200 space-y-1.5 text-[11px] text-slate-600 leading-relaxed">
-            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-700">
+          <div className="mt-8 pt-5 border-t border-slate-200 space-y-1.5 text-xs text-slate-600 leading-relaxed text-pretty">
+            <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-700">
               Prioritas Acuan
             </div>
             <p>
