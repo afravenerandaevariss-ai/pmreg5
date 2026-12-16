@@ -6,7 +6,7 @@ import {
   saveParsedExcelChunked,
   loadParsedExcelChunked,
 } from '../utils/woStorage';
-import { Search, Filter, FileSpreadsheet, RefreshCw, Layers, DollarSign, X, Info, AlertTriangle, CheckCircle, Printer, ChevronDown, Copy, ArrowUpDown } from 'lucide-react';
+import { Search, Filter, FileSpreadsheet, RefreshCw, Layers, DollarSign, X, Info, AlertTriangle, CheckCircle, Printer, ChevronDown, ChevronUp, Copy, ArrowUpDown, Upload } from 'lucide-react';
 
 export default function WorkOrderMonitoringView({ currentUser }) {
   const [data, setData] = useState([]);
@@ -49,10 +49,8 @@ export default function WorkOrderMonitoringView({ currentUser }) {
   const [selectedMonth, setSelectedMonth] = useState(currentMonthNum);
   const [searchQuery, setSearchQuery] = useState('');
   const [dateSortOrder, setDateSortOrder] = useState(null); // 'asc' | 'desc' | null
-  const [isUploadAccordionOpen, setIsUploadAccordionOpen] = useState(false);
-  const [isHeaderHovered, setIsHeaderHovered] = useState(false);
-  const [isHeaderPinned, setIsHeaderPinned] = useState(false);
-  const isHeaderOpen = isHeaderHovered || isHeaderPinned || uploading;
+  const [isHeaderExpanded, setIsHeaderExpanded] = useState(true);
+  const isHeaderOpen = isHeaderExpanded || uploading || Boolean(uploadError) || Boolean(successMsg);
 
   const formatSavedAt = (isoStr) => {
     if (!isoStr) return '';
@@ -75,20 +73,44 @@ export default function WorkOrderMonitoringView({ currentUser }) {
       setLoading(true);
       setError(null);
 
-      const [iw39Res, zvtabRes, expRes] = await Promise.all([
+      const [iw39Settled, zvtabSettled, expSettled] = await Promise.allSettled([
         loadParsedExcelChunked(supabase, 'iw39'),
         loadParsedExcelChunked(supabase, 'zvtab'),
         loadParsedExcelChunked(supabase, '046exp'),
       ]);
 
-      setData(Array.isArray(iw39Res.data) ? iw39Res.data : []);
-      setZvtabData(zvtabRes.data && typeof zvtabRes.data === 'object' ? zvtabRes.data : {});
-      setExport046Data(expRes.data && typeof expRes.data === 'object' ? expRes.data : {});
-      setDatasetMeta({
-        iw39: iw39Res.meta,
-        zvtab: zvtabRes.meta,
-        '046exp': expRes.meta,
-      });
+      const warnings = [];
+
+      if (iw39Settled.status === 'fulfilled') {
+        const iw39Res = iw39Settled.value;
+        setData(Array.isArray(iw39Res.data) ? iw39Res.data : []);
+        setDatasetMeta(prev => ({ ...prev, iw39: iw39Res.meta }));
+        if (iw39Res.warning) warnings.push(iw39Res.warning);
+      } else {
+        throw iw39Settled.reason;
+      }
+
+      if (zvtabSettled.status === 'fulfilled') {
+        const zvtabRes = zvtabSettled.value;
+        setZvtabData(zvtabRes.data && typeof zvtabRes.data === 'object' ? zvtabRes.data : {});
+        setDatasetMeta(prev => ({ ...prev, zvtab: zvtabRes.meta }));
+        if (zvtabRes.warning) warnings.push(zvtabRes.warning);
+      } else {
+        warnings.push(`ZVTAB gagal dimuat: ${zvtabSettled.reason?.message || 'error tidak diketahui'}`);
+      }
+
+      if (expSettled.status === 'fulfilled') {
+        const expRes = expSettled.value;
+        setExport046Data(expRes.data && typeof expRes.data === 'object' ? expRes.data : {});
+        setDatasetMeta(prev => ({ ...prev, '046exp': expRes.meta }));
+        if (expRes.warning) warnings.push(expRes.warning);
+      } else {
+        warnings.push(`046EXP gagal dimuat: ${expSettled.reason?.message || 'error tidak diketahui'}`);
+      }
+
+      if (warnings.length > 0) {
+        setUploadError(warnings.join(' | '));
+      }
     } catch (err) {
       console.error(err);
       setError(err.message);
@@ -189,7 +211,16 @@ export default function WorkOrderMonitoringView({ currentUser }) {
       const idxCostCenter = findColIdx([/^costcenter$/, /costcenter$/, /^costctr$/]);
       const idxEquipment = findColIdx([/^equipment$/, /equipment$/, /^equip$/, /^noequipment$/]);
       const idxDesc = findColIdx([/^description$/, /^desceq$/, /^deskripsi$/, /^orderdescription$/]);
-      const idxDesc2 = findColIdx([/^description2$/, /^keterangan$/, /^longtext$/, /^ketwo$/]);
+      let idxDesc2 = findColIdx([/^description2$/, /^keterangan$/, /^longtext$/, /^ketwo$/]);
+      if (idxDesc2 === -1 && idxDesc !== -1) {
+        for (let hIdx = headers.length - 1; hIdx > idxDesc; hIdx--) {
+          const clean = headers[hIdx].toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (clean === 'description' || clean === 'deskripsi') {
+            idxDesc2 = hIdx;
+            break;
+          }
+        }
+      }
       const idxPlnCost = findColIdx([/totalplnndcosts/, /totalplannedcosts/, /plannedcost/, /plncost/]);
       const idxActCost = findColIdx([/totalactcosts/, /totalactualcosts/, /actualcost/, /actcost/]);
       const idxPlant = findColIdx([/^plant$/, /^planningplant$/, /planningplant$/, /^maintplant$/, /^unit$/]);
@@ -309,15 +340,16 @@ export default function WorkOrderMonitoringView({ currentUser }) {
         const po = cleanText(row[idxPo]);
         if (order && po) result[order] = po;
       }
-      if (Object.keys(result).length > 0) return result;
+      return result;
     }
 
     // Legacy fixed-column SAP ZVTAB fallback (Col BF = Order, Col AM = PO)
     for (let i = 1; i < rawData.length; i++) {
       const row = rawData[i];
       if (!Array.isArray(row) || row.length === 0) continue;
-      const order = cleanText(row[57] || row[0]);
-      const po = cleanText(row[38] || row[1]);
+      const isWideSapExport = row.length > 57;
+      const order = cleanText(isWideSapExport ? row[57] : row[0]);
+      const po = cleanText(isWideSapExport ? row[38] : row[1]);
       if (order && po) result[order] = po;
     }
     return result;
@@ -427,6 +459,8 @@ export default function WorkOrderMonitoringView({ currentUser }) {
       setUploadProgress(20);
       return await saveParsedExcelChunked(supabase, type, clientParsed, {
         fileName: fileBlob.name || '',
+        uploadedBy: currentUser?.name || '',
+        uploadedByNik: currentUser?.nik || '',
         onProgress: setUploadProgress,
       });
     } finally {
@@ -446,8 +480,8 @@ export default function WorkOrderMonitoringView({ currentUser }) {
       const { data: savedData, meta } = await saveUploadedFile(file, 'iw39');
       setData(savedData);
       setDatasetMeta(prev => ({ ...prev, iw39: meta }));
-      setSuccessMsg(`Data IW39 tersimpan permanen ke database (${meta.totalItems.toLocaleString('id-ID')} Work Order).`);
-      setTimeout(() => setSuccessMsg(null), 5000);
+      setSuccessMsg(`Data IW39 (${meta.fileName || file.name}) tersimpan permanen ke database (${meta.totalItems.toLocaleString('id-ID')} Work Order).`);
+      setTimeout(() => setSuccessMsg(null), 8000);
     } catch (err) {
       console.error('[IW39 upload failed]', err);
       setUploadError(`Gagal menyimpan IW39: ${err.message || 'Pastikan format file Excel (XLSX).'}`);
@@ -470,8 +504,8 @@ export default function WorkOrderMonitoringView({ currentUser }) {
       const { data: savedData, meta } = await saveUploadedFile(file, 'zvtab');
       setZvtabData(savedData);
       setDatasetMeta(prev => ({ ...prev, zvtab: meta }));
-      setSuccessMsg(`Data ZVTAB tersimpan permanen ke database (${meta.totalItems.toLocaleString('id-ID')} relasi Order-PO).`);
-      setTimeout(() => setSuccessMsg(null), 5000);
+      setSuccessMsg(`Data ZVTAB (${meta.fileName || file.name}) tersimpan permanen ke database (${meta.totalItems.toLocaleString('id-ID')} relasi Order-PO).`);
+      setTimeout(() => setSuccessMsg(null), 8000);
     } catch (err) {
       console.error('[ZVTAB upload failed]', err);
       setUploadError(`Gagal menyimpan ZVTAB: ${err.message || 'Pastikan format file Excel (XLSX).'}`);
@@ -494,8 +528,8 @@ export default function WorkOrderMonitoringView({ currentUser }) {
       const { data: savedData, meta } = await saveUploadedFile(file, '046exp');
       setExport046Data(savedData);
       setDatasetMeta(prev => ({ ...prev, '046exp': meta }));
-      setSuccessMsg(`Data 046EXP tersimpan permanen ke database (${meta.totalItems.toLocaleString('id-ID')} dokumen PO).`);
-      setTimeout(() => setSuccessMsg(null), 5000);
+      setSuccessMsg(`Data 046EXP (${meta.fileName || file.name}) tersimpan permanen ke database (${meta.totalItems.toLocaleString('id-ID')} dokumen PO).`);
+      setTimeout(() => setSuccessMsg(null), 8000);
     } catch (err) {
       console.error('[046EXP upload failed]', err);
       setUploadError(`Gagal menyimpan 046EXP: ${err.message || 'Pastikan format file Excel (XLSX).'}`);
@@ -525,6 +559,27 @@ export default function WorkOrderMonitoringView({ currentUser }) {
   useEffect(() => {
     fetchData();
   }, []);
+
+  useEffect(() => {
+    if (!uploading) return undefined;
+    const handleBeforeUnload = (event) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [uploading]);
+
+  useEffect(() => {
+    if (!selectedWoDetail) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setSelectedWoDetail(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedWoDetail]);
 
   const [copiedOrders, setCopiedOrders] = useState(false);
 
@@ -843,196 +898,285 @@ export default function WorkOrderMonitoringView({ currentUser }) {
         `}
       </style>
       
-      {/* Hover-To-Reveal Top Panel Container */}
-      <div 
-        onMouseEnter={() => setIsHeaderHovered(true)}
-        onMouseLeave={() => setIsHeaderHovered(false)}
-        className="print:hidden transition-all duration-300 ease-in-out"
-      >
-        {!isHeaderOpen ? (
-          /* Collapsed Bar: Hidden state until cursor is hovered over */
-          <div 
-            onClick={() => setIsHeaderPinned(true)}
-            className="bg-transparent text-slate-800 px-4 py-2.5 rounded-2xl cursor-pointer flex items-center justify-between group border border-slate-200/80 hover:bg-slate-100/60 hover:border-slate-300 transition-all duration-200"
+      {/* Top Header & Admin Upload Container (never unmounts file inputs on mouse leave) */}
+      <div className="print:hidden space-y-3">
+        {!isHeaderOpen && (
+          <button
+            type="button"
+            onClick={() => setIsHeaderExpanded(true)}
+            aria-expanded={false}
+            className="w-full text-left bg-white text-slate-800 px-4 py-3 rounded-2xl cursor-pointer flex items-center justify-between group border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#064e3b]"
           >
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-[#064e3b] group-hover:scale-105 transition-transform">
-                <FileSpreadsheet size={18} />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-[#064e3b] shrink-0">
+                <FileSpreadsheet size={18} aria-hidden="true" />
               </div>
-              <h2 className="text-base font-bold tracking-tight text-slate-800 flex items-center gap-2">
-                Laporan Realisasi Work Order (IW39)
-              </h2>
-            </div>
-            <div className="w-8 h-8 rounded-xl bg-slate-100/80 flex items-center justify-center text-slate-500 group-hover:bg-slate-200 group-hover:text-slate-800 transition-colors">
-              <ChevronDown size={18} />
-            </div>
-          </div>
-        ) : (
-          /* Expanded Content when Hovered or Pinned */
-          <div className="space-y-4 animate-in fade-in slide-in-from-top-1 duration-200">
-            {/* Header Main Card */}
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-3">
-                  <h2 className="text-2xl font-black text-slate-800 tracking-tight flex items-center gap-2">
-                    <FileSpreadsheet className="text-[#064e3b]" /> Laporan Realisasi Work Order (IW39)
-                  </h2>
-                  <button 
-                    onClick={() => setIsHeaderPinned(!isHeaderPinned)}
-                    title={isHeaderPinned ? "Lepaskan Pin (Panel Otomatis Sembunyi)" : "Sematkan Panel agar Tetap Terbuka"}
-                    className={`text-xs px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 border transition-colors ${
-                      isHeaderPinned ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
-                    }`}
-                  >
-                    📌 {isHeaderPinned ? 'Tersemat (Pinned)' : 'Sematkan'}
-                  </button>
-                </div>
-                <p className="text-slate-500 text-sm mt-1">
-                  Data pemeliharaan aset, realisasi pengerjaan, dan monitoring biaya aktual vs planned langsung dari SAP PM.
+              <div className="min-w-0">
+                <h2 className="text-base font-bold tracking-tight text-slate-900 truncate">
+                  Laporan Realisasi Work Order (IW39)
+                </h2>
+                <p className="text-xs text-slate-600 font-mono truncate">
+                  IW39: {data.length > 0 ? `${data.length.toLocaleString('id-ID')} WO` : 'Kosong'}
+                  {datasetMeta.iw39?.savedAt ? ` (${formatSavedAt(datasetMeta.iw39.savedAt)})` : ''}
+                  {' | '}ZVTAB: {Object.keys(zvtabData).length > 0 ? `${Object.keys(zvtabData).length.toLocaleString('id-ID')} PO` : 'Kosong'}
+                  {' | '}046EXP: {Object.keys(export046Data).length > 0 ? `${Object.keys(export046Data).length.toLocaleString('id-ID')} Doc` : 'Kosong'}
                 </p>
               </div>
-              <div className="flex items-center gap-2 print:hidden">
-                <button 
-                  onClick={handleCopyOrders}
-                  className="flex items-center gap-2 text-xs font-bold bg-slate-100 text-slate-700 px-4 py-2 rounded-xl border border-slate-200 shadow-sm hover:bg-slate-200 transition-colors duration-200 ease-out focus:outline-none focus:ring-2 focus:ring-slate-300"
-                >
-                  {copiedOrders ? <><CheckCircle size={16} className="text-emerald-600" /> Disalin</> : <><Copy size={16} /> Salin No. Order</>}
-                </button>
-                <button 
-                  onClick={handlePrint}
-                  className="flex items-center gap-2 text-xs font-bold bg-white text-slate-700 px-4 py-2 rounded-xl border border-slate-200 shadow-sm hover:bg-slate-50 transition-colors duration-200 ease-out focus:outline-none focus:ring-2 focus:ring-slate-200"
-                >
-                  <Printer size={16} /> Cetak Laporan
-                </button>
-                <div className="flex items-center gap-2 text-xs font-semibold bg-emerald-50 text-emerald-700 px-3.5 py-2 rounded-xl border border-emerald-100 hidden sm:flex">
-                  <Layers size={14} /> Sinkronisasi SAP PM
-                </div>
+            </div>
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 group-hover:bg-slate-200 px-3 py-2 rounded-xl shrink-0">
+              Buka Panel
+              <ChevronDown size={16} aria-hidden="true" />
+            </span>
+          </button>
+        )}
+
+        {/* Always-visible feedback banners so upload status and errors are never hidden */}
+        {uploading && (
+          <div role="status" aria-live="polite" className="bg-blue-50 border border-blue-200 text-blue-900 px-4 py-4 rounded-2xl flex flex-col gap-3 shadow-xs">
+            <div className="flex items-center gap-3">
+              <RefreshCw className="animate-spin text-blue-700 shrink-0" size={20} aria-hidden="true" />
+              <div className="flex flex-col">
+                <span className="font-bold text-sm">{uploadingLabel || 'Sedang menyimpan data ke database...'}</span>
+                <span className="text-xs text-blue-800">Mohon tunggu hingga penyimpanan selesai sebelum refresh halaman ({uploadProgress}%).</span>
               </div>
             </div>
-
-            {/* Upload Section (Admin Area) */}
-            {isAdmin && (
-              <div className="bg-white p-6 rounded-3xl border border-emerald-200 shadow-sm bg-emerald-50/20 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-[#064e3b] flex items-center gap-2">
-                    <Layers size={16} /> Update Data Laporan IW39 (Admin Area)
-                  </h3>
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-                    <span className={`px-2.5 py-1 rounded-lg border ${data.length > 0 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
-                      IW39: {data.length > 0 ? `${data.length.toLocaleString('id-ID')} WO` : 'Kosong'}
-                      {datasetMeta.iw39?.savedAt ? ` (${formatSavedAt(datasetMeta.iw39.savedAt)})` : ''}
-                    </span>
-                    <span className={`px-2.5 py-1 rounded-lg border ${Object.keys(zvtabData).length > 0 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
-                      ZVTAB: {Object.keys(zvtabData).length > 0 ? `${Object.keys(zvtabData).length.toLocaleString('id-ID')} PO` : 'Kosong'}
-                    </span>
-                    <span className={`px-2.5 py-1 rounded-lg border ${Object.keys(export046Data).length > 0 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
-                      046EXP: {Object.keys(export046Data).length > 0 ? `${Object.keys(export046Data).length.toLocaleString('id-ID')} Doc` : 'Kosong'}
-                    </span>
-                  </div>
-                </div>
-                
-                {successMsg && (
-                  <div className="bg-emerald-100 border border-emerald-300 text-emerald-800 px-4 py-3 rounded-xl flex items-center gap-3 animate-in fade-in slide-in-from-top-2 duration-300">
-                    <CheckCircle size={18} className="text-emerald-600 shrink-0" />
-                    <p className="text-sm font-bold">{successMsg}</p>
-                  </div>
-                )}
-
-                {uploadError && (
-                  <div className="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-2.5">
-                      <AlertTriangle size={18} className="text-red-600 shrink-0 mt-0.5" />
-                      <p className="text-xs font-semibold leading-relaxed">{uploadError}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setUploadError(null)}
-                      className="text-red-600 hover:text-red-800 p-0.5 rounded"
-                      aria-label="Tutup pesan error"
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-                )}
-                
-                {uploading && (
-                  <div className="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-4 rounded-2xl flex flex-col gap-3 shadow-sm print:hidden">
-                    <div className="flex items-center gap-3">
-                      <RefreshCw className="animate-spin text-blue-500" size={20} />
-                      <div className="flex flex-col">
-                        <span className="font-bold text-sm">{uploadingLabel || 'Sedang menyimpan data ke database...'}</span>
-                        <span className="text-xs text-blue-600">Mohon tunggu hingga penyimpanan selesai sebelum refresh halaman ({uploadProgress}%).</span>
-                      </div>
-                    </div>
-                    {uploadProgress > 0 && (
-                      <div className="w-full bg-blue-200 rounded-full h-2.5 mt-1">
-                        <div className="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style={{ width: `${uploadProgress}%` }}></div>
-                      </div>
-                    )}
-                  </div>
-                )}
-                
-                <div className="flex flex-col xl:flex-row items-start justify-between gap-6">
-                  <p className="text-xs text-slate-600 max-w-sm leading-relaxed">
-                    Silakan upload file <strong className="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">IW39</strong>, <strong className="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">ZVTAB</strong>, dan <strong className="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">046EXP</strong> untuk memperbarui data realisasi WO di dashboard ini.
-                  </p>
-                  <div className="flex flex-col sm:flex-row gap-2 w-full xl:w-auto">
-                    <div className="flex items-center justify-between sm:justify-start gap-2 bg-white p-2 rounded-xl border border-slate-200 flex-1">
-                      <span className="text-[10px] font-bold text-slate-600 w-12 text-right">IW39</span>
-                      <input type="file" accept=".xlsx, .xls" disabled={uploading} onChange={handleFileUpload} className="block w-full text-[10px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-[#064e3b] file:text-white hover:file:bg-[#065f46] disabled:opacity-50 transition-colors duration-200 ease-out cursor-pointer focus:outline-none" />
-                    </div>
-                    <div className="flex items-center justify-between sm:justify-start gap-2 bg-white p-2 rounded-xl border border-slate-200 flex-1">
-                      <span className="text-[10px] font-bold text-slate-600 w-12 text-right">ZVTAB</span>
-                      <input type="file" accept=".xlsx, .xls" disabled={uploading} onChange={handleZvtabUpload} className="block w-full text-[10px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-[#064e3b] file:text-white hover:file:bg-[#065f46] disabled:opacity-50 transition-colors duration-200 ease-out cursor-pointer focus:outline-none" />
-                    </div>
-                    <div className="flex items-center justify-between sm:justify-start gap-2 bg-white p-2 rounded-xl border border-slate-200 flex-1">
-                      <span className="text-[10px] font-bold text-slate-600 w-12 text-right">046EXP</span>
-                      <input type="file" accept=".xlsx, .xls" disabled={uploading} onChange={handleExport046Upload} className="block w-full text-[10px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-[#064e3b] file:text-white hover:file:bg-[#065f46] disabled:opacity-50 transition-colors duration-200 ease-out cursor-pointer focus:outline-none" />
-                    </div>
-                  </div>
-                </div>
+            {uploadProgress > 0 && (
+              <div className="w-full bg-blue-200 rounded-full h-2.5">
+                <div className="bg-blue-700 h-2.5 rounded-full transition-all duration-300" style={{ width: `${uploadProgress}%` }} />
               </div>
             )}
           </div>
         )}
+
+        {successMsg && (
+          <div role="status" aria-live="polite" className="bg-emerald-50 border border-emerald-300 text-emerald-900 px-4 py-3 rounded-2xl flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <CheckCircle size={18} className="text-[#064e3b] shrink-0 mt-0.5" aria-hidden="true" />
+              <p className="text-sm font-bold leading-snug">{successMsg}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSuccessMsg(null)}
+              className="text-emerald-800 hover:text-emerald-950 p-1 rounded-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#064e3b]"
+              aria-label="Tutup pesan sukses"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
+        {uploadError && (
+          <div role="alert" className="bg-red-50 border border-red-200 text-red-900 px-4 py-3 rounded-2xl flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle size={18} className="text-red-700 shrink-0 mt-0.5" aria-hidden="true" />
+              <p className="text-xs font-semibold leading-relaxed">{uploadError}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setUploadError(null)}
+              className="text-red-700 hover:text-red-900 p-1 rounded-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+              aria-label="Tutup pesan error"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
+        {/* Keep expanded panel & file inputs mounted in DOM (hidden via CSS when collapsed) so OS file pickers are never dropped */}
+        <div className={isHeaderOpen ? 'space-y-4' : 'hidden'}>
+          {/* Header Main Card */}
+          <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+                  <FileSpreadsheet className="text-[#064e3b] shrink-0" aria-hidden="true" />
+                  <span>Laporan Realisasi Work Order (IW39)</span>
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setIsHeaderExpanded(false)}
+                  aria-expanded={true}
+                  disabled={uploading}
+                  className="text-xs px-3 py-1.5 min-h-[36px] rounded-xl font-semibold flex items-center gap-1.5 border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#064e3b]"
+                >
+                  <ChevronUp size={14} aria-hidden="true" />
+                  Sembunyikan Panel
+                </button>
+              </div>
+              <p className="text-slate-600 text-sm mt-1">
+                Data pemeliharaan aset, realisasi pengerjaan, dan monitoring biaya aktual vs planned langsung dari SAP PM.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 print:hidden">
+              <button
+                type="button"
+                onClick={fetchData}
+                disabled={uploading || loading}
+                className="flex items-center gap-2 text-xs font-bold bg-white text-slate-700 px-3.5 py-2.5 min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#064e3b]"
+              >
+                <RefreshCw size={15} className={loading ? 'animate-spin' : ''} aria-hidden="true" />
+                Muat Ulang DB
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyOrders}
+                className="flex items-center gap-2 text-xs font-bold bg-slate-100 text-slate-800 px-3.5 py-2.5 min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 hover:bg-slate-200 cursor-pointer transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#064e3b]"
+              >
+                {copiedOrders ? <><CheckCircle size={15} className="text-[#064e3b]" aria-hidden="true" /> Disalin</> : <><Copy size={15} aria-hidden="true" /> Salin No. Order</>}
+              </button>
+              <button
+                type="button"
+                onClick={handlePrint}
+                className="flex items-center gap-2 text-xs font-bold bg-white text-slate-800 px-3.5 py-2.5 min-h-[44px] sm:min-h-[38px] rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#064e3b]"
+              >
+                <Printer size={15} aria-hidden="true" /> Cetak Laporan
+              </button>
+            </div>
+          </div>
+
+          {/* Upload Section (Admin Area) */}
+          {isAdmin && (
+            <div className="bg-white p-6 rounded-3xl border border-emerald-200 shadow-xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-[#064e3b] flex items-center gap-2">
+                    <Layers size={16} aria-hidden="true" /> Update Data Laporan IW39 (Admin Area)
+                  </h3>
+                  <p className="text-xs text-slate-600 mt-1">
+                    Upload file <strong className="font-mono text-slate-800">IW39</strong>, <strong className="font-mono text-slate-800">ZVTAB</strong>, dan <strong className="font-mono text-slate-800">046EXP</strong> (.xlsx/.xls). Data tersimpan permanen di database bersama untuk seluruh user.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {[
+                  {
+                    id: 'wo-upload-iw39',
+                    label: 'IW39',
+                    unitLabel: 'WO',
+                    count: data.length,
+                    meta: datasetMeta.iw39,
+                    onChange: handleFileUpload,
+                  },
+                  {
+                    id: 'wo-upload-zvtab',
+                    label: 'ZVTAB',
+                    unitLabel: 'PO',
+                    count: Object.keys(zvtabData).length,
+                    meta: datasetMeta.zvtab,
+                    onChange: handleZvtabUpload,
+                  },
+                  {
+                    id: 'wo-upload-046exp',
+                    label: '046EXP',
+                    unitLabel: 'Doc',
+                    count: Object.keys(export046Data).length,
+                    meta: datasetMeta['046exp'],
+                    onChange: handleExport046Upload,
+                  },
+                ].map((slot) => {
+                  const hasData = slot.count > 0;
+                  const savedTime = slot.meta?.savedAt ? formatSavedAt(slot.meta.savedAt) : '';
+                  return (
+                    <div
+                      key={slot.id}
+                      className="flex flex-col justify-between gap-3 bg-slate-50/80 p-3.5 rounded-2xl border border-slate-200"
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-xs font-bold text-slate-900">{slot.label}</span>
+                          <span
+                            className={`px-2 py-0.5 rounded-md font-mono text-[11px] font-bold border ${
+                              hasData
+                                ? 'bg-emerald-50 text-[#064e3b] border-emerald-200'
+                                : 'bg-white text-slate-600 border-slate-200'
+                            }`}
+                          >
+                            {hasData ? `${slot.count.toLocaleString('id-ID')} ${slot.unitLabel}` : 'Kosong'}
+                          </span>
+                        </div>
+                        <p
+                          className="text-[11px] text-slate-600 truncate"
+                          title={slot.meta?.fileName || (hasData ? 'Data tersimpan di database' : 'Belum ada file diupload')}
+                        >
+                          {slot.meta?.fileName
+                            ? slot.meta.fileName
+                            : hasData
+                              ? 'Data aktif di database'
+                              : 'Belum ada file diupload'}
+                        </p>
+                        {(savedTime || slot.meta?.uploadedBy) && (
+                          <p className="text-[11px] text-slate-600 truncate" title={`${savedTime}${slot.meta?.uploadedBy ? ` oleh ${slot.meta.uploadedBy}` : ''}`}>
+                            {savedTime}
+                            {slot.meta?.uploadedBy ? ` oleh ${slot.meta.uploadedBy}` : ''}
+                          </p>
+                        )}
+                      </div>
+
+                      <label
+                        htmlFor={slot.id}
+                        className={`inline-flex items-center justify-center gap-2 w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl text-xs font-bold transition-colors duration-200 focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-[#064e3b] ${
+                          uploading
+                            ? 'bg-slate-200 text-slate-600 cursor-not-allowed'
+                            : 'bg-[#064e3b] hover:bg-[#065f46] text-white cursor-pointer'
+                        }`}
+                      >
+                        <Upload size={14} aria-hidden="true" />
+                        <span>{hasData ? `Ganti File ${slot.label}` : `Upload ${slot.label}`}</span>
+                        <input
+                          id={slot.id}
+                          type="file"
+                          accept=".xlsx,.xls"
+                          disabled={uploading}
+                          onChange={slot.onChange}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Summary totals */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 print:hidden">
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-4">
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4">
           <div className="p-3.5 bg-emerald-50 text-[#064e3b] rounded-2xl border border-emerald-100/80 shrink-0">
-            <Layers size={24} />
+            <Layers size={24} aria-hidden="true" />
           </div>
           <div>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Work Order</p>
-            <h3 className="text-2xl font-black text-slate-800 mt-0.5 tracking-tight">{totals.count} <span className="text-xs text-slate-500 font-bold">WO</span></h3>
+            <p className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Total Work Order</p>
+            <h3 className="text-2xl font-black text-slate-900 mt-0.5 tracking-tight font-mono">{totals.count} <span className="text-xs text-slate-600 font-bold font-sans">WO</span></h3>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-4">
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4">
           <div className="p-3.5 bg-sky-50 text-sky-700 rounded-2xl border border-sky-100 shrink-0">
-            <DollarSign size={24} />
+            <DollarSign size={24} aria-hidden="true" />
           </div>
           <div>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Planned Cost (Budget)</p>
-            <h3 className="text-2xl font-black text-slate-800 mt-0.5 tracking-tight">{formatCurrency(totals.planned)}</h3>
+            <p className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Total Planned Cost (Budget)</p>
+            <h3 className="text-2xl font-black text-slate-900 mt-0.5 tracking-tight font-mono">{formatCurrency(totals.planned)}</h3>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-4">
-          <div className="p-3.5 bg-amber-50 text-amber-700 rounded-2xl border border-amber-100 shrink-0">
-            <DollarSign size={24} />
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4">
+          <div className="p-3.5 bg-amber-50 text-amber-800 rounded-2xl border border-amber-100 shrink-0">
+            <DollarSign size={24} aria-hidden="true" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Actual Cost (Realisasi)</p>
+              <p className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Total Actual Cost (Realisasi)</p>
               {totals.planned > 0 && (
-                <span className="text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full font-mono">
+                <span className="text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full font-mono">
                   {((totals.actual / totals.planned) * 100).toFixed(1)}%
                 </span>
               )}
             </div>
-            <h3 className="text-2xl font-black text-[#064e3b] mt-0.5 tracking-tight">{formatCurrency(totals.actual)}</h3>
+            <h3 className="text-2xl font-black text-[#064e3b] mt-0.5 tracking-tight font-mono">{formatCurrency(totals.actual)}</h3>
           </div>
         </div>
       </div>
@@ -1319,11 +1463,13 @@ export default function WorkOrderMonitoringView({ currentUser }) {
                 <Info size={20} />
                 <h3 className="font-bold text-base font-mono">Detail Work Order #{selectedWoDetail['Order']}</h3>
               </div>
-              <button 
+              <button
+                type="button"
                 onClick={() => setSelectedWoDetail(null)}
-                className="text-white/80 hover:text-white hover:bg-white/10 focus:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white/50 p-1.5 rounded-lg transition-colors duration-200 ease-out"
+                aria-label="Tutup detail work order"
+                className="text-white/90 hover:text-white hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 p-1.5 rounded-lg cursor-pointer transition-colors duration-200 ease-out"
               >
-                <X size={18} />
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
 
