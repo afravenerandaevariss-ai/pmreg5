@@ -7,7 +7,7 @@ import {
   Filter, BarChart2, Layers, TrendingUp, Activity, Truck, Calendar,
   XCircle, Info, Eye, EyeOff, FileDown, Check, X, ArrowRight,
   Copy, Printer, Coins, ShieldAlert, Send, Lock, Clock, MessageSquare,
-  Fuel, Gauge, Droplet, ArrowUpRight, ArrowDownRight
+  Fuel, Gauge, Droplet, ArrowUpRight, ArrowDownRight, BookOpen
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { toPng } from 'html-to-image';
@@ -113,12 +113,9 @@ export function parseSapNumber(raw) {
   let s = String(raw).trim();
   if (!s || s === '-') return 0;
   let isNeg = false;
-  if (s.endsWith('-')) {
+  if (s.includes('-')) {
     isNeg = true;
-    s = s.slice(0, -1).trim();
-  } else if (s.startsWith('-')) {
-    isNeg = true;
-    s = s.substring(1).trim();
+    s = s.replace(/-/g, '').trim();
   }
   if (s.includes('.') && s.includes(',')) {
     s = s.replace(/\./g, '').replace(/,/g, '.');
@@ -375,7 +372,7 @@ function WAScheduleBadge({ onOpen }) {
 }
 
 // ─── Main Component ───────────────────────────────────────────────────────────
-export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
+export default function VehicleMonitoringView({ currentUser, screenshotMode, initialSubTab = '', onSubTabChange, onOpenNormaReference }) {
   // Dev-only check: strictly true in local dev / localhost only
   const isLocalDev = Boolean(
     import.meta.env.DEV || 
@@ -383,13 +380,13 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
   );
 
   // ─── Role Detection ────────────────────────────────────────────────────────
-  // Normalize role string — handles all DB variants: 'USER','Unit','unit','UNIT'
+  // Normalize role string: handles all DB variants: 'USER','Unit','unit','UNIT'
   const roleUpper = currentUser?.role?.toUpperCase() || '';
 
   // Strictly role DEV only (ADMIN and USER are both hidden)
   const isDevUser = roleUpper === 'DEV';
 
-  // Explicit USER/UNIT check — blocks regardless of plant value
+  // Explicit USER/UNIT check: blocks regardless of plant value
   const isUserRole = roleUpper === 'USER' || roleUpper === 'UNIT';
 
   // ADMIN if: role is Admin/ADMIN/REGIONAL/DEV OR plant is ALL/5R00
@@ -417,13 +414,18 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
   const [zcoUploadInfo, setZcoUploadInfo]       = useState(null);
   const [loading, setLoading]   = useState(false);
   const [error, setError]       = useState(null);
-  const [debugMapStr, setDebugMapStr] = useState('');
   const [uploadInfo, setUploadInfo] = useState(null);
   const [isSavingImage, setIsSavingImage] = useState(false);
   const [dataReady, setDataReady] = useState(false);
 
   // View control - Unit users default to unit-checklist
-  const [activeTab, setActiveTab]           = useState(() => isAdmin ? 'summary-regional' : 'unit-checklist');
+  const [activeTab, setActiveTab]           = useState(() => {
+    const allowedUserTabs = ['unit-checklist', 'summary-regional', 'log-raw', 'zco-reconciliation', 'fuel-evaluation'];
+    if (initialSubTab && (isAdmin || allowedUserTabs.includes(initialSubTab))) {
+      return initialSubTab;
+    }
+    return isAdmin ? 'summary-regional' : 'unit-checklist';
+  });
   const [selectedWilayah, setSelectedWilayah] = useState('ALL');
   const [searchPlant, setSearchPlant]       = useState('');
   const [searchVehicle, setSearchVehicle]   = useState('');
@@ -451,6 +453,11 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
   const [showCancelled, setShowCancelled]   = useState(false);
   const [zcoWilayah, setZcoWilayah]         = useState('ALL');
   const [zcoFilterStatus, setZcoFilterStatus] = useState('ALL');
+  const [zcoFilterPlant, setZcoFilterPlant]   = useState('ALL');
+  const [showZcoUploadModal, setShowZcoUploadModal] = useState(false);
+  const [pendingZcoUpload, setPendingZcoUpload]     = useState(null);
+  const [zcoUploadMonth, setZcoUploadMonth]         = useState('');
+  const [zcoUploadPlant, setZcoUploadPlant]         = useState('ALL');
   const [expandedPlant, setExpandedPlant]   = useState(null);
   const [expandedVehicleId, setExpandedVehicleId] = useState(null);
   const [showDangerZone, setShowDangerZone] = useState(false);
@@ -592,36 +599,42 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
 
   useEffect(() => { loadData(false); }, [loadData]);
 
-  // Automatically lazy-load monthly daily records when a date range is active
+  // Automatically lazy-load monthly daily records when a month or date range is active
   useEffect(() => {
-    if (!fuelStartDate && !fuelEndDate) return;
-    const sMonth = fuelStartDate ? fuelStartDate.substring(0, 7) : `${fuelYear}-09`;
-    const eMonth = fuelEndDate ? fuelEndDate.substring(0, 7) : sMonth;
-
     const monthsToLoad = new Set();
-    const sYr = parseInt(sMonth.substring(0, 4));
-    const sM = parseInt(sMonth.substring(5, 7));
-    const eYr = parseInt(eMonth.substring(0, 4));
-    const eM = parseInt(eMonth.substring(5, 7));
+    if (fuelStartDate || fuelEndDate) {
+      const sMonth = fuelStartDate ? fuelStartDate.substring(0, 7) : `${fuelYear}-09`;
+      const eMonth = fuelEndDate ? fuelEndDate.substring(0, 7) : sMonth;
+      const sYr = parseInt(sMonth.substring(0, 4));
+      const sM = parseInt(sMonth.substring(5, 7));
+      const eYr = parseInt(eMonth.substring(0, 4));
+      const eM = parseInt(eMonth.substring(5, 7));
 
-    for (let y = sYr; y <= eYr; y++) {
-      const startMo = y === sYr ? sM : 1;
-      const endMo = y === eYr ? eM : 12;
-      for (let m = startMo; m <= endMo; m++) {
-        monthsToLoad.add(`${y}-${String(m).padStart(2, '0')}`);
+      for (let y = sYr; y <= eYr; y++) {
+        const startMo = y === sYr ? sM : 1;
+        const endMo = y === eYr ? eM : 12;
+        for (let m = startMo; m <= endMo; m++) {
+          monthsToLoad.add(`${y}-${String(m).padStart(2, '0')}`);
+        }
       }
+    } else if (fuelMonths && fuelMonths.length > 0 && !fuelMonths.includes('ALL')) {
+      fuelMonths.forEach(m => {
+        monthsToLoad.add(m.length === 2 ? `${fuelYear}-${m}` : m);
+      });
     }
 
     monthsToLoad.forEach(async (ym) => {
-      if (!fuelLoadedMonthsRef.current.has(ym)) {
+      const hasDaily = (fuelData.daily || []).some(d => d.m === ym);
+      if (!hasDaily && !fuelLoadedMonthsRef.current.has(ym)) {
         fuelLoadedMonthsRef.current.add(ym);
         try {
           const { data: mDaily } = await fetchFuelDailyForMonth(ym);
           if (mDaily && mDaily.length > 0) {
             setFuelData(prev => {
-              const map = new Map((prev.daily || []).map(d => [`${d.doc}_${d.c}_${d.d}_${d.t}`, d]));
+              const map = new Map((prev.daily || []).map(d => [makeFuelTxKey(d), d]));
               for (const d of mDaily) {
-                map.set(`${d.doc}_${d.c}_${d.d}_${d.t}`, d);
+                const k = makeFuelTxKey(d);
+                if (!map.has(k)) map.set(k, d);
               }
               return { ...prev, daily: Array.from(map.values()) };
             });
@@ -631,7 +644,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
         }
       }
     });
-  }, [fuelStartDate, fuelEndDate, fuelYear]);
+  }, [fuelStartDate, fuelEndDate, fuelYear, fuelMonths]);
 
 
   // Strictly lock selectedPlant to user's plant for non-admins
@@ -649,7 +662,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
     }
   }, [isUserRole, loadData]);
 
-  // Lock activeTab to allowed tabs based on role
+  // Lock activeTab to allowed tabs based on role and keep sidebar submenu in sync
   // USER: can see unit-checklist, summary-regional, log-raw, zco-reconciliation (filtered by their plant)
   // ADMIN/DEV: can see all tabs
   useEffect(() => {
@@ -658,6 +671,21 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
       setActiveTab('unit-checklist');
     }
   }, [isAdmin, activeTab]);
+
+  useEffect(() => {
+    if (!initialSubTab) return;
+    const allowedUserTabs = ['unit-checklist', 'summary-regional', 'log-raw', 'zco-reconciliation', 'fuel-evaluation'];
+    if (isAdmin || allowedUserTabs.includes(initialSubTab)) {
+      setActiveTab(initialSubTab);
+      setError(null);
+    }
+  }, [initialSubTab, isAdmin]);
+
+  useEffect(() => {
+    if (onSubTabChange && activeTab) {
+      onSubTabChange(activeTab);
+    }
+  }, [activeTab, onSubTabChange]);
 
 
   // ── Excel Upload ─────────────────────────────────────────────────────────────
@@ -865,7 +893,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
         setVehicles(finalVehicles);
         setLogs(finalLogs);
 
-        // Save to DB in background — UI already shows data
+        // Save to DB in background: UI already shows data
         setUploadProgress(`Menyimpan ${finalLogs.length} transaksi ke server...`);
         const { data: saveRes, error: saveErr } = await saveVehicleData(finalVehicles, finalLogs);
         if (saveErr) {
@@ -995,26 +1023,95 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
 
         if (zcoList.length === 0) throw new Error('Tidak ada baris data valid yang ditemukan.');
 
-        const { error: saveErr } = await saveZCOData(zcoList);
-        if (saveErr) {
-          const errMsg = saveErr.message || (typeof saveErr === 'string' ? saveErr : JSON.stringify(saveErr));
-          throw new Error(errMsg);
-        }
+        // Tentukan default bulan penerapan ZCO: pakai targetMonth atau bulan saat ini
+        const defaultMonth = targetMonth || new Date().toISOString().substring(0, 7);
 
-        setZcoData(zcoList);
-        setZcoUploadInfo({
-          processed: zcoList.length,
+        const defaultPlant = (!isAdmin && currentUser?.plant && currentUser.plant !== 'ALL')
+          ? currentUser.plant
+          : (zcoFilterPlant !== 'ALL' ? zcoFilterPlant : 'ALL');
+
+        setPendingZcoUpload({
           file: file.name,
+          rows: zcoList,
+          totalCost: zcoList.reduce((sum, r) => sum + (r.totalCost || 0), 0),
+          totalAct: zcoList.reduce((sum, r) => sum + (r.activityQty || 0), 0),
         });
+        setZcoUploadMonth(defaultMonth);
+        setZcoUploadPlant(defaultPlant);
+        setShowZcoUploadModal(true);
       } catch (err) {
         console.error(err);
-        setError('Error memproses file ZCO: ' + (err.message || 'Gagal menyimpan ke server database'));
+        setError('Error memproses file ZCO: ' + (err.message || 'File tidak valid'));
       } finally {
         setLoading(false);
         e.target.value = '';
       }
     };
     reader.readAsArrayBuffer(file);
+  };
+
+  const handleConfirmZCOUpload = async () => {
+    if (!pendingZcoUpload || !zcoUploadMonth) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const rawRows = pendingZcoUpload.rows || [];
+      const rowsToApply = rawRows
+        .filter(r => {
+          if (zcoUploadPlant === 'ALL') return true;
+          const cc = String(r.costCenterCode || '').toUpperCase();
+          const raw = String(r.rawCostCenter || '').toUpperCase();
+          return cc.startsWith(zcoUploadPlant) || raw.includes(zcoUploadPlant);
+        })
+        .map(r => ({
+          ...r,
+          month: zcoUploadMonth,
+          plant: zcoUploadPlant === 'ALL' ? (r.costCenterCode.substring(0, 4)) : zcoUploadPlant
+        }));
+
+      if (rowsToApply.length === 0) {
+        throw new Error(`Tidak ada baris data yang cocok untuk unit ${zcoUploadPlant}.`);
+      }
+
+      // Merge with existing zcoData: update target month (and unit if filtered)
+      const existing = zcoData || [];
+      const filteredExisting = existing.filter(z => {
+        const zMonth = z.month || '2026-07';
+        if (zMonth !== zcoUploadMonth) return true;
+        if (zcoUploadPlant !== 'ALL') {
+          const zPlant = z.plant || z.costCenterCode?.substring(0, 4) || '';
+          return zPlant !== zcoUploadPlant;
+        }
+        return false;
+      });
+
+      const mergedList = [...filteredExisting, ...rowsToApply];
+
+      const { error: saveErr } = await saveZCOData(mergedList);
+      if (saveErr) {
+        const errMsg = saveErr.message || (typeof saveErr === 'string' ? saveErr : JSON.stringify(saveErr));
+        throw new Error(errMsg);
+      }
+
+      setZcoData(mergedList);
+      setZcoUploadInfo({
+        processed: rowsToApply.length,
+        file: pendingZcoUpload.file,
+        month: zcoUploadMonth,
+        plant: zcoUploadPlant
+      });
+      setTargetMonth(zcoUploadMonth);
+      if (zcoUploadPlant !== 'ALL') {
+        setZcoFilterPlant(zcoUploadPlant);
+      }
+      setShowZcoUploadModal(false);
+      setPendingZcoUpload(null);
+    } catch (err) {
+      console.error(err);
+      setError('Error menerapkan data ZCO: ' + (err.message || 'Gagal menyimpan ke server'));
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleClearZCOData = async () => {
@@ -1035,7 +1132,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
     setLoading(true);
     setError(null);
     setFuelUploadInfo(null);
-    const typeLabel = uploadType === 'salrd' ? 'SALRD (Debit BBM)' : uploadType === 'slarc' ? 'SLARC (Credit BBM)' : 'BBM (SALRD/SLARC)';
+    const typeLabel = uploadType === 'salrd' ? 'S_ALR_87013611 (DEBIT)' : uploadType === 'slarc' ? 'S_ALR_87013611 (Credit)' : 'BBM (S_ALR_87013611)';
     setUploadProgress(`Membaca file Excel ${typeLabel}...`);
 
     const reader = new FileReader();
@@ -1123,9 +1220,28 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
         const debitSheetName = workbook.SheetNames.find(s => s.toLowerCase().includes('debit') || s.toLowerCase().includes('salrd'));
         const creditSheetName = workbook.SheetNames.find(s => s.toLowerCase().includes('credit') || s.toLowerCase().includes('slarc'));
 
+        // Shared helper to get value from row by column names or column index
+        const getColVal = (row, patterns, fallbackIdx) => {
+          for (const p of patterns) {
+            if (row[p] !== undefined && row[p] !== '') return row[p];
+          }
+          const keys = Object.keys(row);
+          for (const p of patterns) {
+            const cleanP = p.toLowerCase().replace(/[^a-z0-9]/g, '');
+            const foundKey = keys.find(k => k.toLowerCase().replace(/[^a-z0-9]/g, '') === cleanP);
+            if (foundKey && row[foundKey] !== undefined && row[foundKey] !== '') return row[foundKey];
+          }
+          if (fallbackIdx !== undefined) {
+            if (Array.isArray(row) && row[fallbackIdx] !== undefined) return row[fallbackIdx];
+            const emptyKey = fallbackIdx === 0 ? '__EMPTY' : `__EMPTY_${fallbackIdx}`;
+            if (row[emptyKey] !== undefined && row[emptyKey] !== '') return row[emptyKey];
+          }
+          return '';
+        };
+
         // 1. Process SALRD / Debit transactions
         if (uploadType === 'salrd' || uploadType === 'all') {
-          setUploadProgress('Memproses transaksi SALRD (Debit Solar)...');
+          setUploadProgress('Memproses transaksi S_ALR_87013611 (DEBIT)...');
           const targetDebitSheet = debitSheetName
             || (uploadType === 'salrd' ? workbook.SheetNames.find(s => !s.toLowerCase().includes('ih08') && !s.toLowerCase().includes('equip')) : null)
             || (uploadType === 'salrd' ? workbook.SheetNames[0] : null);
@@ -1137,15 +1253,13 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
             let debitReversals = 0;
 
             for (const r of rows) {
-              const rawCe = String(r['Cost Element'] || r['CostElement'] || '').trim();
+              const rawCe = String(getColVal(r, ['Cost Element', 'CostElement', 'Kostenart'], 5) || '').trim();
               const ce = rawCe.replace(/^0+/, '');
-              const rawUom = String(r['Posted unit of meas.'] || r['Unit of Measure'] || r['UoM'] || '').trim().toUpperCase();
-              const name = String(r['Name'] || r['CO Object Name'] || r['Text'] || '').trim();
-              const matDesc = String(r['Material Description'] || '').trim();
-              const fullText = `${name} ${matDesc}`;
+              const rawUom = String(getColVal(r, ['Posted unit of meas.', 'Posted unit of meas', 'Unit of Measure', 'UoM', 'UOM', 'Unit', 'ME', 'Satuan'], 11) || '').trim().toUpperCase();
+              const name = String(getColVal(r, ['Name', 'CO Object Name', 'Text', 'Keterangan', 'Deskripsi'], 12) || '').trim();
 
-              const isStandardFuelUom = ['L', 'LTR', 'LITER'].includes(rawUom);
-              let parsedLitersFromText = 0;
+              const cleanUom = rawUom.replace(/\./g, '').trim();
+              const isStandardFuelUom = ['L', 'LTR', 'LITER'].includes(cleanUom) || cleanUom.startsWith('L');
               const isFuelCostElement = ce === '51100057';
 
               if (!isFuelCostElement) {
@@ -1155,26 +1269,19 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                 continue;
               }
 
-              let isAcceptedUom = isStandardFuelUom;
-              if (!isAcceptedUom) {
-                parsedLitersFromText = extractLitersFromText(fullText);
-                const isFuelText = /solar|dexlite|biodiesel|gasoline|bbm|bahan bakar/i.test(fullText);
-                if (parsedLitersFromText > 0 || isFuelText || !rawUom) {
-                  isAcceptedUom = true;
-                }
-              }
-
-              if (!isAcceptedUom) {
+              // Strict filter: CE 51100057 MUST have UoM L / LTR / LITER
+              if (!isStandardFuelUom) {
                 excludedNonFuel++;
                 continue;
               }
 
-              const cc = String(r['Cost Center'] || r['CostCenter'] || r['Pusat Biaya'] || '').trim().toUpperCase();
-              if (!cc) continue;
+              const rawCc = String(getColVal(r, ['Cost Center', 'CostCenter', 'Pusat Biaya'], 0) || '').trim().toUpperCase();
+              const cc = rawCc.split(/\s+/)[0];
+              if (!cc || cc.startsWith('TOTAL') || cc.startsWith('GRAND') || cc.startsWith('PLANT') || cc === 'COST CENTER') continue;
 
-              const rawDate = r['Posting Date'] || r['Document Date'] || r['Date'];
+              const rawDate = getColVal(r, ['Posting Date', 'Document Date', 'Date', 'Tanggal', 'Buch.Datum'], 8);
               const dateStr = parseDateVal(rawDate);
-              const period = String(r['Period'] || '').trim();
+              const period = String(getColVal(r, ['Period', 'Periode', 'Per.'], 7) || '').trim();
               const year = dateStr ? dateStr.substring(0, 4) : '2026';
               const periodNum = parseInt(period, 10);
               const hasValidPeriod = !isNaN(periodNum) && periodNum >= 1 && periodNum <= 12;
@@ -1182,15 +1289,11 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                 ? `${year}-${String(periodNum).padStart(2, '0')}`
                 : (dateStr ? dateStr.substring(0, 7) : (targetMonth || '2026-09'));
 
-              const drCr = String(r['Dr/Cr indicator'] || r['Dr/Cr'] || r['Dr/C'] || '').trim().toUpperCase();
+              const drCr = String(getColVal(r, ['Dr/Cr indicator', 'Dr/Cr', 'Dr/C', 'Soll/Haben'], 17) || '').trim().toUpperCase();
               const isReversal = drCr === 'C' || drCr === 'H';
 
-              let liters = parseSapNumber(r['Total quantity'] || r['Qty'] || 0);
-              let rupiah = parseSapNumber(r['Value in Obj. Crcy'] || r['Val.in rep.cur.'] || r['Cost'] || 0);
-
-              if (liters === 0 && parsedLitersFromText > 0) {
-                liters = parsedLitersFromText;
-              }
+              let liters = parseSapNumber(getColVal(r, ['Total quantity', 'Total Quantity', 'Quantity', 'Menge', 'Qty', 'Jumlah'], 10));
+              let rupiah = parseSapNumber(getColVal(r, ['Value in Obj. Crcy', 'Val.in rep.cur.', 'Value in Trans. Crcy', 'Cost', 'Nilai', 'Wert'], 9));
 
               if (isReversal) {
                 debitReversals++;
@@ -1201,8 +1304,8 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                 rupiah = Math.abs(rupiah);
               }
 
-              const doc = String(r['Document Number'] || r['Doc Number'] || '').trim();
-              const plant = String(r['Plant'] || cc.substring(0, 4) || '').trim().toUpperCase();
+              const doc = String(getColVal(r, ['Document Number', 'Doc Number', 'Document', 'No. Dokumen', 'No Dokumen', 'Belg.Nr.'], 3) || '').trim();
+              const plant = String(getColVal(r, ['Plant'], 4) || cc.substring(0, 4) || '').trim().toUpperCase();
 
               debitRowsCount++;
               newDaily.push({
@@ -1224,31 +1327,42 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
 
         // 2. Process SLARC / Credit transactions
         if (uploadType === 'slarc' || uploadType === 'all') {
-          setUploadProgress('Memproses transaksi SLARC (Credit KM/HM)...');
+          setUploadProgress('Memproses transaksi S_ALR_87013611 (Credit)...');
           const targetCreditSheet = creditSheetName
             || (uploadType === 'slarc' ? workbook.SheetNames.find(s => !s.toLowerCase().includes('ih08') && !s.toLowerCase().includes('equip')) : null)
             || (uploadType === 'slarc' ? workbook.SheetNames[0] : null);
 
           if (targetCreditSheet && workbook.Sheets[targetCreditSheet]) {
             const rows = XLSX.utils.sheet_to_json(workbook.Sheets[targetCreditSheet], { defval: '' });
-            console.log(`[SLARC Ingestion] Sheet "${targetCreditSheet}" total rows before deduplication: ${rows.length}`);
+            console.log(`[SLARC Ingestion] Sheet "${targetCreditSheet}" total rows: ${rows.length}`);
             const seenCreditUploadKeys = new Set();
             let creditDupsSkipped = 0;
 
             for (const r of rows) {
-              const rawCe = String(r['Cost Element'] || r['CostElement'] || '').trim();
+              // 1. Column A: Cost Center
+              const rawCc = String(getColVal(r, ['Cost Center', 'CostCenter', 'Pusat Biaya'], 0) || '').trim().toUpperCase();
+              const cc = rawCc.split(/\s+/)[0];
+              if (!cc || cc.startsWith('TOTAL') || cc.startsWith('GRAND') || cc.startsWith('PLANT') || cc === 'COST CENTER') continue;
+
+              // 2. Column L: Posted unit of meas. & Cost Element
+              const rawCe = String(getColVal(r, ['Cost Element', 'CostElement', 'Kostenart'], 5) || '').trim();
               const ce = rawCe.replace(/^0+/, '');
-              const uom = String(r['Posted unit of meas.'] || r['Unit of Measure'] || r['UoM'] || '').trim().toUpperCase();
-              const isKm = ce === '90043002' || uom === 'KM';
-              const isHm = ce === '90043003' || uom === 'HR' || uom === 'HM';
+              const uom = String(getColVal(r, ['Posted unit of meas.', 'Posted unit of meas', 'Unit of Measure', 'UoM', 'UOM', 'Unit', 'ME', 'Satuan'], 11) || '').trim().toUpperCase();
+              const coObjName = String(getColVal(r, ['CO Object Name'], 1) || '').trim();
+
+              const isKm = ce === '90043002' || uom === 'KM' || uom.includes('KM') || coObjName.toUpperCase().endsWith('/ E-KM');
+              const isHm = ce === '90043003' || uom === 'HR' || uom === 'HM' || uom.includes('HM') || coObjName.toUpperCase().endsWith('/ E-HM');
               if (!isKm && !isHm) continue;
 
-              const cc = String(r['Cost Center'] || r['CostCenter'] || r['Pusat Biaya'] || '').trim().toUpperCase();
-              if (!cc) continue;
+              // 3. Column D: Document Number
+              const doc = String(getColVal(r, ['Document Number', 'Doc Number', 'Document', 'No. Dokumen', 'No Dokumen', 'Belg.Nr.'], 3) || '').trim();
 
-              const rawDate = r['Posting Date'] || r['Document Date'] || r['Date'];
+              // 4. Column I: Posting Date
+              const rawDate = getColVal(r, ['Posting Date', 'Document Date', 'Date', 'Tanggal', 'Buch.Datum'], 8);
               const dateStr = parseDateVal(rawDate);
-              const period = String(r['Period'] || '').trim();
+
+              // 5. Column H: Period
+              const period = String(getColVal(r, ['Period', 'Periode', 'Per.'], 7) || '').trim();
               const year = dateStr ? dateStr.substring(0, 4) : '2026';
               const periodNum = parseInt(period, 10);
               const hasValidPeriod = !isNaN(periodNum) && periodNum >= 1 && periodNum <= 12;
@@ -1256,13 +1370,19 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                 ? `${year}-${String(periodNum).padStart(2, '0')}`
                 : (dateStr ? dateStr.substring(0, 7) : (targetMonth || '2026-09'));
 
-              const qty = Math.abs(parseSapNumber(r['Total quantity'] || r['Qty'] || 0) || 0);
-              const doc = String(r['Document Number'] || r['Doc Number'] || '').trim();
-              const name = String(r['Name'] || r['CO Object Name'] || r['Text'] || '').trim();
-              const cleanName = name.split('|')[0].trim().toLowerCase();
-              const plant = String(r['Plant'] || cc.substring(0, 4) || '').trim().toUpperCase();
-              // Deduplicate double-posted or paired SAP allocation documents (same cc, date, uom, qty, activity)
-              const dedupKey = `${cc}_${dateStr || monthStr}_${isKm ? 'KM' : 'HM'}_${qty}_${cleanName}`;
+              // 6. Column K: Total quantity -> ONLY COLOM K NILAI - JADI + DAN NILAI + JADI -
+              const rawQty = parseSapNumber(getColVal(r, ['Total quantity', 'Total Quantity', 'Quantity', 'Menge', 'Qty', 'Jumlah'], 10));
+              const qty = rawQty === 0 ? 0 : -rawQty;
+
+              // 7. Column M: Name / Narration
+              const name = String(getColVal(r, ['Name', 'CO Object Name', 'Text', 'Keterangan', 'Deskripsi'], 12) || coObjName || '').trim();
+              const plant = String(getColVal(r, ['Plant'], 4) || cc.substring(0, 4) || '').trim().toUpperCase();
+
+              // Deduplicate only truly duplicate rows (preserve every distinct Document Number)
+              const dedupKey = doc
+                ? `${cc}_${doc}_${dateStr || monthStr}_${qty}_${isKm ? 'KM' : 'HM'}`
+                : `${cc}_${dateStr || monthStr}_${isKm ? 'KM' : 'HM'}_${qty}_${name.split('|')[0].trim().toLowerCase()}_${creditRowsCount}`;
+
               if (seenCreditUploadKeys.has(dedupKey)) {
                 creditDupsSkipped++;
                 continue;
@@ -1283,7 +1403,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                 p: plant
               });
             }
-            console.log(`[SLARC Ingestion] Accepted unique SLARC rows: ${creditRowsCount}, Deduplicated paired allocations: ${creditDupsSkipped}`);
+            console.log(`[SLARC Ingestion] Accepted unique SLARC rows: ${creditRowsCount}, Skipped duplicates: ${creditDupsSkipped}`);
           }
         }
 
@@ -1315,22 +1435,12 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
               let rupiah = parseSapNumber(r['Value in Obj. Crcy'] || r['Val.in rep.cur.'] || r['Cost'] || 0);
               const doc = String(r['Document Number'] || r['Doc Number'] || '').trim();
               const name = String(r['Name'] || r['CO Object Name'] || r['Text'] || '').trim();
-              const matDesc = String(r['Material Description'] || '').trim();
-              const fullText = `${name} ${matDesc}`;
               const plant = String(r['Plant'] || rawCc.substring(0, 4) || '').trim().toUpperCase();
 
               const isStandardFuelUom = ['L', 'LTR', 'LITER'].includes(rawUom);
-              let parsedLiters = 0;
               if (ce === '51100057') {
-                let isAcc = isStandardFuelUom;
-                if (!isAcc) {
-                  parsedLiters = extractLitersFromText(fullText);
-                  if (parsedLiters > 0 || /solar|dexlite|biodiesel|gasoline|bbm|bahan bakar/i.test(fullText) || !rawUom) {
-                    isAcc = true;
-                  }
-                }
-                if (isAcc) {
-                  if (qty === 0 && parsedLiters > 0) qty = parsedLiters;
+                // Task 1: Strict filter: only L/LTR/LITER UoM accepted for CE 51100057. No text fallback.
+                if (isStandardFuelUom) {
                   if (isReversal) {
                     qty = -Math.abs(qty);
                     rupiah = -Math.abs(rupiah);
@@ -1343,9 +1453,10 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                 }
               } else if (ce === '90043002' || rawUom === 'KM' || ce === '90043003' || rawUom === 'HR' || rawUom === 'HM') {
                 const isKm = ce === '90043002' || rawUom === 'KM';
-                const cleanQty = Math.abs(qty);
-                const cleanName = name.split('|')[0].trim().toLowerCase();
-                const dedupKey = `${rawCc}_${dateStr || monthStr}_${isKm ? 'KM' : 'HM'}_${cleanQty}_${cleanName}`;
+                const cleanQty = qty === 0 ? 0 : -qty;
+                const dedupKey = doc
+                  ? `${rawCc}_${doc}_${dateStr || monthStr}_${cleanQty}_${isKm ? 'KM' : 'HM'}`
+                  : `${rawCc}_${dateStr || monthStr}_${isKm ? 'KM' : 'HM'}_${cleanQty}_${name.split('|')[0].trim().toLowerCase()}_${creditRowsCount}`;
                 if (!seenCreditFallbackKeys.has(dedupKey)) {
                   seenCreditFallbackKeys.add(dedupKey);
                   creditRowsCount++;
@@ -1360,10 +1471,10 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
         if (totalProcessedRows === 0) {
           throw new Error(
             uploadType === 'salrd'
-              ? 'Tidak ditemukan baris transaksi SALRD (Debit) dengan Cost Element 51100057 atau Unit "L".'
+              ? 'Tidak ditemukan baris transaksi S_ALR_87013611 (DEBIT) dengan Cost Element 51100057 atau Unit "L".'
               : uploadType === 'slarc'
-              ? 'Tidak ditemukan baris transaksi SLARC (Credit) dengan Cost Element 90043002/90043003 atau Unit "KM"/"HM".'
-              : 'Tidak ditemukan transaksi SALRD maupun SLARC yang valid dalam file Excel ini.'
+              ? 'Tidak ditemukan baris transaksi S_ALR_87013611 (Credit) dengan Cost Element 90043002/90043003 atau Unit "KM"/"HM".'
+              : 'Tidak ditemukan transaksi S_ALR_87013611 (DEBIT/Credit) yang valid dalam file Excel ini.'
           );
         }
 
@@ -1506,11 +1617,12 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
             }
             // Auto update credit if there are credit daily transactions
             if (txsC.length > 0) {
-              // Deduplicate double-posted or paired SAP allocation documents (same date, uom, qty, activity)
               const seenCreditKeys = new Set();
               const dedupedTxsC = [];
               for (const d of txsC) {
-                const k = `${d.d || ''}_${d.u || ''}_${Math.abs(parseFloat(d.q) || 0)}_${String(d.n || '').split('|')[0].trim().toLowerCase()}`;
+                const k = d.doc
+                  ? `${d.doc}_${d.d || ''}_${d.u || ''}_${parseFloat(d.q) || 0}`
+                  : `${d.d || ''}_${d.u || ''}_${parseFloat(d.q) || 0}_${String(d.n || '').split('|')[0].trim().toLowerCase()}`;
                 if (!seenCreditKeys.has(k)) {
                   seenCreditKeys.add(k);
                   dedupedTxsC.push(d);
@@ -1778,13 +1890,17 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
       });
     });
 
-    // 5. Rank calculation: sort by utdCount desc, then totalTx desc, then plantCode asc
+    // 5. Rank calculation:
+    //    Primary : lastLogDate desc — yang paling baru input logbook rank tertinggi
+    //    Final   : plantCode asc (tiebreaker jika tanggal sama)
     const rankableList = list
-      .filter(item => item.totalTx > 0 && item.utdCount > 0)
-      .map(item => ({ plant: item.plant, utdCount: item.utdCount, totalTx: item.totalTx }))
+      .filter(item => item.totalTx > 0 && item.lastLogDate)
+      .map(item => ({
+        plant: item.plant,
+        lastLogDate: item.lastLogDate || '',
+      }))
       .sort((a, b) => {
-        if (b.utdCount !== a.utdCount) return b.utdCount - a.utdCount;
-        if (b.totalTx !== a.totalTx) return b.totalTx - a.totalTx;
+        if (b.lastLogDate !== a.lastLogDate) return b.lastLogDate.localeCompare(a.lastLogDate);
         return a.plant.localeCompare(b.plant);
       });
 
@@ -1794,7 +1910,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
     });
 
     list.forEach(item => {
-      if (item.totalTx === 0 || item.utdCount === 0) {
+      if (item.totalTx === 0 || !item.lastLogDate) {
         item.rank = 28;
       } else {
         item.rank = rankMap[item.plant] || 28;
@@ -2368,7 +2484,8 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
   const zcoMapByCC = useMemo(() => {
     const map = new Map();
     (zcoData || []).forEach(z => {
-      const cc = String(z.costCenter || z['Cost Center'] || z.cc || '').trim().toUpperCase();
+      const raw = z.costCenterCode || z.costCenter || z['Cost Center'] || z.cc || '';
+      const cc = String(raw).trim().split(/\s+/)[0].toUpperCase();
       if (cc) map.set(cc, z);
     });
     return map;
@@ -3000,7 +3117,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
       'Indikator & Tindak Lanjut': r.statusText,
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'ZCO Reconciliation');
-    XLSX.writeFile(wb, `ZCO_Reconciliation_${targetMonth}.xlsx`);
+    XLSX.writeFile(wb, `ZCO_Reconciliation_${targetMonth}${zcoFilterPlant !== 'ALL' ? `_${zcoFilterPlant}` : ''}.xlsx`);
   };
 
   const handleExportDetail = () => {
@@ -3057,8 +3174,18 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
   }, [filteredLogs, logPage]);
   const totalPages = Math.ceil(filteredLogs.length / LOG_PAGE_SIZE);
 
+  const currentMonthZcoData = useMemo(() => {
+    if (!zcoData || zcoData.length === 0) return [];
+    const hasMonthRecords = zcoData.some(z => Boolean(z.month));
+    if (hasMonthRecords) {
+      const filtered = zcoData.filter(z => (z.month || '2026-07') === targetMonth);
+      return filtered;
+    }
+    return zcoData;
+  }, [zcoData, targetMonth]);
+
   const zcoReconciliationData = useMemo(() => {
-    return zcoData.map(row => {
+    return currentMonthZcoData.map(row => {
       const ccCode = row.costCenterCode;
       
       // Find all vehicles in masterEquipments that belong to this cost center code
@@ -3139,8 +3266,12 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
           statusText = 'Oke';
         } else {
           cekStatus = 'Cek';
-          // Apabila ada activity tapi tidak ada cost (cost <= 0)
-          if (activity > 0 && zcoCost <= 0) {
+          // Apabila biaya negatif → perlu diperiksa
+          if (zcoCost < 0) {
+            statusColor = 'red';
+            statusText = 'Periksa';
+          // Apabila ada activity tapi tidak ada cost (cost = 0)
+          } else if (activity > 0 && zcoCost === 0) {
             statusColor = 'orange';
             statusText = 'Belum Ada Pembebanan Biaya';
           } else if (zcoCost > 0 && (activity === 0 || logActivityVal === 0)) {
@@ -3148,7 +3279,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
             statusText = 'Logbook Belum Dibuat';
           } else {
             statusColor = 'red';
-            statusText = 'Perbaiki';
+            statusText = 'Periksa';
           }
         }
       }
@@ -3172,13 +3303,17 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
         _searchStr
       };
     });
-  }, [zcoData, masterEquipments, activeMonthLogs]);
+  }, [currentMonthZcoData, masterEquipments, activeMonthLogs]);
 
   const filteredZCOData = useMemo(() => {
     let result = zcoReconciliationData;
 
     if (currentUser && !isAdmin && currentUser.plant) {
       result = result.filter(r => r.plantCode === currentUser.plant || r.plantCode === '-');
+    }
+
+    if (zcoFilterPlant !== 'ALL') {
+      result = result.filter(r => r.plantCode === zcoFilterPlant);
     }
 
     if (zcoWilayah !== 'ALL') {
@@ -3202,7 +3337,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
     }
 
     return result;
-  }, [zcoReconciliationData, zcoWilayah, searchZco, zcoFilterStatus, currentUser, isAdmin]);
+  }, [zcoReconciliationData, zcoFilterPlant, zcoWilayah, searchZco, zcoFilterStatus, currentUser, isAdmin]);
 
   const totalCekRows = useMemo(() => {
     let list = zcoReconciliationData;
@@ -3347,7 +3482,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
         </>
       )}
 
-      <div className="p-4 md:p-6 space-y-4">
+      <div className="p-3 md:p-4 lg:p-5 space-y-4">
         {/* Global style block for print layout and Excel cell borders */}
         <style>{`
           @media print {
@@ -3379,15 +3514,15 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
         `}</style>
 
         {/* ── Header ─────────────────────────────────────────────── */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm no-print">
-          <div>
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3.5 sm:gap-4 bg-slate-900 border border-slate-800 p-3.5 sm:p-5 rounded-2xl shadow-sm no-print">
+          <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1">
-              <Truck size={20} className="text-emerald-400" />
-              <span className="text-emerald-400 text-xs font-semibold uppercase tracking-widest text-[10px]">ZESTHLP16PA SAP</span>
+              <Truck size={18} className="text-emerald-400 shrink-0" aria-hidden="true" />
+              <span className="text-emerald-400 font-semibold uppercase tracking-widest text-[10px]">ZESTHLP16PA SAP</span>
             </div>
-            <h2 className="text-xl font-bold text-white">Monitoring Logbook Kendaraan</h2>
+            <h2 className="text-[clamp(1.0625rem,2vw,1.35rem)] font-bold text-white leading-snug">Monitoring Logbook Kendaraan</h2>
             <p className="text-slate-400 text-xs mt-0.5">
-              Dashboard monitoring operasional kendaraan Regional 5 — Bulan {targetMonth}
+              Dashboard monitoring operasional kendaraan Regional 5: Bulan {targetMonth}
             </p>
           </div>
 
@@ -3414,22 +3549,24 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
 
                 <input type="file" id="raw-salrd-file" className="hidden" accept=".xlsx,.xls" onChange={handleSalrdFileUpload} />
                 <button
+                  type="button"
                   onClick={() => document.getElementById('raw-salrd-file').click()}
                   disabled={loading}
-                  className="bg-white text-slate-800 hover:bg-slate-100 px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm disabled:opacity-50 transition border border-slate-200 cursor-pointer"
-                  title="Upload File Excel SALRD (Debit BBM / Pemakaian Solar)"
+                  className="bg-white text-slate-800 hover:bg-slate-100 px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition border border-slate-200 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+                  title="Upload File Excel S_ALR_87013611 (DEBIT) / Pemakaian Solar"
                 >
-                  <Upload size={14} className="text-amber-600" /> Upload SALRD (Debit)
+                  <Upload size={14} className="text-amber-600 shrink-0" aria-hidden="true" /> Upload S_ALR_87013611 (DEBIT)
                 </button>
 
                 <input type="file" id="raw-slarc-file" className="hidden" accept=".xlsx,.xls" onChange={handleSlarcFileUpload} />
                 <button
+                  type="button"
                   onClick={() => document.getElementById('raw-slarc-file').click()}
                   disabled={loading}
-                  className="bg-white text-slate-800 hover:bg-slate-100 px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm disabled:opacity-50 transition border border-slate-200 cursor-pointer"
-                  title="Upload File Excel SLARC (Credit BBM / Realisasi KM/HM)"
+                  className="bg-white text-slate-800 hover:bg-slate-100 px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition border border-slate-200 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+                  title="Upload File Excel S_ALR_87013611 (Credit) / Realisasi KM/HM"
                 >
-                  <Upload size={14} className="text-blue-600" /> Upload SLARC (Credit)
+                  <Upload size={14} className="text-blue-600 shrink-0" aria-hidden="true" /> Upload S_ALR_87013611 (Credit)
                 </button>
               </>
             )}
@@ -3481,7 +3618,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
             <div className="text-sm">
               <p className="font-bold text-xs">Upload ZCO Berhasil: {zcoUploadInfo.file}</p>
               <p className="text-emerald-700 mt-0.5 text-[11px]">
-                Berhasil mengimpor {zcoUploadInfo.processed} baris data Cost Center untuk pemantauan verifikasi biaya.
+                Berhasil menerapkan {zcoUploadInfo.processed} baris data Cost Center untuk periode <span className="font-bold underline">{zcoUploadInfo.month || targetMonth}</span> {zcoUploadInfo.plant && zcoUploadInfo.plant !== 'ALL' ? `(Unit: ${zcoUploadInfo.plant})` : '(Seluruh Regional)'}.
               </p>
             </div>
             <button onClick={() => setZcoUploadInfo(null)} className="ml-auto text-emerald-400 hover:text-emerald-600"><XCircle size={16} /></button>
@@ -3492,7 +3629,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
             <CheckCircle size={18} className="shrink-0 mt-0.5 text-amber-600" />
             <div className="text-sm">
               <p className="font-bold text-xs">
-                {fuelUploadInfo.type === 'salrd' ? 'Upload SALRD (Debit) Berhasil' : fuelUploadInfo.type === 'slarc' ? 'Upload SLARC (Credit) Berhasil' : 'Upload BBM Berhasil'}: {fuelUploadInfo.file}
+                {fuelUploadInfo.type === 'salrd' ? 'Upload S_ALR_87013611 (DEBIT) Berhasil' : fuelUploadInfo.type === 'slarc' ? 'Upload S_ALR_87013611 (Credit) Berhasil' : 'Upload BBM Berhasil'}: {fuelUploadInfo.file}
               </p>
               <p className="text-amber-800 mt-0.5 text-[11px]">
                 {fuelUploadInfo.newAdded !== undefined
@@ -3504,47 +3641,28 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
           </div>
         )}
 
-        {/* ── Tab Navigation ──────────────────────────────────────── */}
-        {!screenshotMode && (
-          <div className="flex gap-1 bg-slate-200/60 p-1.5 rounded-xl w-fit flex-wrap">
-            {[
-              { key: 'unit-checklist',    label: '📋 Checklist Kebun (Unit)', icon: Calendar,        show: true },
-              { key: 'summary-regional',  label: '📊 Rekap Regional 5',      icon: BarChart2,       show: true },
-              { key: 'detail-veh',        label: '🚚 Daftar Kendaraan',      icon: Truck,           show: isAdmin },
-              { key: 'log-raw',           label: '📄 Log Transaksi Asli',    icon: FileSpreadsheet, show: true },
-              { key: 'zco-reconciliation',label: '🔗 Verifikasi Biaya (ZCO)', icon: Coins,          show: true },
-              { key: 'fuel-evaluation',   label: '⛽ Evaluasi BBM (Solar)',    icon: Fuel,           show: true },
-            ].filter(t => t.show).map(({ key, label, icon: Icon }) => (
-              <button key={key} onClick={() => { setActiveTab(key); setError(null); }}
-                className={`flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold transition-colors duration-300 ${activeTab === key ? 'bg-gradient-to-tr from-[#064e3b] to-[#2dd4bf] text-white shadow-md shadow-emerald-900/20' : 'text-slate-500 hover:text-[#064e3b] hover:bg-emerald-50'}`}>
-                <Icon size={14} /> {label}
-              </button>
-            ))}
-          </div>
-        )}
-
         {/* ── Controls (Adapts based on active tab) ────────────────── */}
         {!screenshotMode && activeTab !== 'fuel-evaluation' && (
           <div className={`${
             isLocalDev 
-              ? 'bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs' 
-              : 'bg-[#fafafa] p-5 rounded-2xl border border-emerald-100 shadow-lg shadow-emerald-900/5'
-          } grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 items-end sticky top-0 z-40 transition-all`}>
+              ? 'bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-2xs' 
+              : 'bg-[#fafafa] p-3.5 sm:p-5 rounded-2xl border border-emerald-100 shadow-lg shadow-emerald-900/5'
+          } grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 items-end md:sticky md:top-0 z-40 transition-all`}>
             {/* Dev Mode Banner Badge */}
             {isLocalDev && (
-              <div className="col-span-2 sm:col-span-3 lg:col-span-5 flex items-center justify-between pb-2 border-b border-slate-100 text-[10px]">
+              <div className="col-span-1 sm:col-span-2 md:col-span-3 lg:col-span-5 flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 text-[10px]">
                 <span className="font-black uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse inline-block"></span>
                   MDS DATA-DENSE MODE (MORNINGSTAR X PTPN IV HYBRID)
                 </span>
-                <span className="font-mono text-slate-400 font-semibold">LOCAL DEV ONLY • COMPACT NUMERALS</span>
+                <span className="font-mono text-slate-500 font-semibold hidden sm:inline">LOCAL DEV ONLY • COMPACT NUMERALS</span>
               </div>
             )}
 
             <div className="flex flex-col">
               <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Pilih Bulan</label>
               <input type="month" value={targetMonth} onChange={e => setTargetMonth(e.target.value)}
-                className={`px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 font-medium ${
+                className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 font-medium ${
                   isLocalDev ? 'bg-slate-50/70' : 'rounded-2xl'
                 }`} />
             </div>
@@ -3552,14 +3670,14 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
             <div className="flex flex-col">
               <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Tanggal Cek Status</label>
               <input type="date" value={targetInputDate} onChange={e => setTargetInputDate(e.target.value)}
-                className={`px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 font-medium ${
+                className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 font-medium ${
                   isLocalDev ? 'bg-slate-50/70' : 'rounded-2xl'
                 }`} />
             </div>
           {activeTab === 'unit-checklist' ? (
             // Unit view controls: plant selection
             // ADMIN/DEV → full dropdown; USER → locked read-only badge
-            <div className="flex flex-col col-span-2">
+            <div className="flex flex-col col-span-1 sm:col-span-2">
               <label className="text-[10px] font-bold text-slate-400 uppercase mb-1">
                 {isAdmin ? 'Pilih Kebun / Unit' : 'Unit / Kebun Anda'}
               </label>
@@ -3593,6 +3711,30 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                   {autoWorkingDays} Hari
                 </div>
               </div>
+              {activeTab === 'zco-reconciliation' && (
+                <div className="flex flex-col">
+                  <label className="text-[10px] font-bold text-slate-400 uppercase mb-1">
+                    {isAdmin ? 'Filter Kebun / Unit' : 'Unit / Kebun Anda'}
+                  </label>
+                  {isAdmin ? (
+                    <select
+                      value={zcoFilterPlant}
+                      onChange={e => { setZcoFilterPlant(e.target.value); setZcoPage(1); }}
+                      className="px-3 py-2 border border-slate-300 rounded-2xl text-xs focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 focus:border-[#064e3b] bg-white font-semibold text-slate-700 h-[34px]"
+                    >
+                      <option value="ALL">Semua Kebun / Unit</option>
+                      {allPlantsList.map(p => (
+                        <option key={p.code} value={p.code}>{p.code} - {p.desc} ({p.wilayah})</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <div className="flex items-center gap-2 px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-2xl h-[34px]">
+                      <span className="font-mono text-[11px] font-bold text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded">{currentUser?.plant || selectedPlant}</span>
+                      <span className="text-xs font-semibold text-slate-700 truncate">{PLANT_INFO[currentUser?.plant || selectedPlant]?.desc || (currentUser?.plant || selectedPlant)}</span>
+                    </div>
+                  )}
+                </div>
+              )}
               {activeTab !== 'zco-reconciliation' && (
                 <div className="flex flex-col">
                   <label className="text-[10px] font-bold text-slate-400 uppercase mb-1">Filter Wilayah</label>
@@ -3625,7 +3767,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
         )}
 
         {/* ─────────────────────────────────────────────────────────── */}
-        {/* TAB 1: Checklist Kebun (Unit) — VERY SIMPLE & DIRECT       */}
+        {/* TAB 1: Checklist Kebun (Unit): VERY SIMPLE & DIRECT */}
         {/* ─────────────────────────────────────────────────────────── */}
         {activeTab === 'unit-checklist' && (
           <div className="space-y-4">
@@ -3828,7 +3970,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                               <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-inner max-w-4xl">
                                 <h5 className="font-bold text-slate-700 text-xs mb-3 flex items-center gap-1.5">
                                   <Truck size={14} className="text-[#064e3b]" /> 
-                                  Detail Transaksi Logbook Kendaraan {v.vehicle_code} — Bulan {targetMonth}
+                                  Detail Transaksi Logbook Kendaraan {v.vehicle_code}: Bulan {targetMonth}
                                 </h5>
                                 
                                 <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
@@ -4145,7 +4287,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
         )}
 
         {/* ─────────────────────────────────────────────────────────── */}
-        {/* TAB 3: Daftar Kendaraan — ADMIN & DEV only                 */}
+        {/* TAB 3: Daftar Kendaraan: ADMIN & DEV only */}
         {/* ─────────────────────────────────────────────────────────── */}
         {activeTab === 'detail-veh' && isAdmin && (
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -4407,7 +4549,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
             </div>
             <select
               value={zcoWilayah}
-              onChange={e => setZcoWilayah(e.target.value)}
+              onChange={e => { setZcoWilayah(e.target.value); setZcoPage(1); }}
               className="px-3 py-2 border border-slate-200 rounded-2xl text-xs focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 focus:border-[#064e3b] bg-white"
             >
               <option value="ALL">Semua Wilayah</option>
@@ -4415,9 +4557,23 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
               <option value="Kaltim">Kaltim</option>
               <option value="Kalselteng">Kalselteng</option>
             </select>
+            {isAdmin ? (
+              <select
+                value={zcoFilterPlant}
+                onChange={e => { setZcoFilterPlant(e.target.value); setZcoPage(1); }}
+                className="px-3 py-2 border border-slate-200 rounded-2xl text-xs focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 focus:border-[#064e3b] bg-white font-medium text-slate-700 max-w-[210px]"
+              >
+                <option value="ALL">Semua Kebun / Unit</option>
+                {allPlantsList
+                  .filter(p => zcoWilayah === 'ALL' || String(p.wilayah).toLowerCase().replace(/[^a-z0-9]/g, '').includes(String(zcoWilayah).toLowerCase().replace(/[^a-z0-9]/g, '')))
+                  .map(p => (
+                    <option key={p.code} value={p.code}>{p.code} - {p.desc}</option>
+                  ))}
+              </select>
+            ) : null}
             <select
               value={zcoFilterStatus}
-              onChange={e => setZcoFilterStatus(e.target.value)}
+              onChange={e => { setZcoFilterStatus(e.target.value); setZcoPage(1); }}
               className="px-3 py-2 border border-slate-200 rounded-2xl text-xs focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 focus:border-[#064e3b] bg-white font-semibold text-slate-700"
             >
               <option value="ALL">Semua Status</option>
@@ -4510,11 +4666,11 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                 </tr>
               ) : (
                 filteredZCOData.slice((zcoPage - 1) * LOG_PAGE_SIZE, zcoPage * LOG_PAGE_SIZE).map((row, idx) => {
-                  const formattedCost = row.zcoCost > 0 
-                    ? row.zcoCost.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) 
+                  const formattedCost = row.zcoCost !== 0
+                    ? row.zcoCost.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
                     : '0';
-                  const formattedActy = (row.activity || row.logActivity) > 0 
-                    ? (row.activity || row.logActivity).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) 
+                  const formattedActy = row.activity > 0 
+                    ? row.activity.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) 
                     : '-';
                   const formattedRate = row.zcoRate > 0 
                     ? row.zcoRate.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) 
@@ -4539,7 +4695,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                       <td className="px-3 py-2 font-semibold text-slate-800 font-mono text-[11px] leading-tight">
                         {row.rawCostCenter}
                       </td>
-                      <td className="px-3 py-2 text-right font-bold text-slate-800 font-mono">
+                      <td className={`px-3 py-2 text-right font-bold font-mono ${row.zcoCost < 0 ? 'text-red-600' : 'text-slate-800'}`}>
                         {formattedCost}
                       </td>
                       <td className="px-3 py-2 text-right font-extrabold text-[#064e3b] bg-emerald-50/30 font-mono">
@@ -4635,7 +4791,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
             <div className="border border-red-200 bg-red-50/50 rounded-2xl p-5 space-y-4 mt-2">
               <div className="flex items-center gap-2 mb-1">
                 <ShieldAlert size={16} className="text-red-600 shrink-0" />
-                <p className="text-xs font-bold text-red-700 uppercase tracking-wide">⚠️ Danger Zone — Tindakan Ini Tidak Dapat Dibatalkan</p>
+                <p className="text-xs font-bold text-red-700 uppercase tracking-wide">Danger Zone: Tindakan Ini Tidak Dapat Dibatalkan</p>
               </div>
               <p className="text-[11px] text-red-600">Hapus data hanya jika Anda yakin. Ketikkan kata konfirmasi pada kolom di bawah untuk mengaktifkan tombol hapus.</p>
 
@@ -4699,15 +4855,15 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
     {activeTab === 'fuel-evaluation' && (
       <div className="relative z-10 bg-white/95 backdrop-blur-xs rounded-2xl border border-slate-300 shadow-sm overflow-hidden w-full font-sans">
         {/* ── Single Unified Filter Bar (Compact Row with Month Checkbox Dropdown) ── */}
-        <div className="p-4 border-b border-slate-200 bg-slate-50/80 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:16px_16px] flex flex-col md:flex-row md:items-center justify-between gap-3 flex-wrap no-print">
-          <div className="flex items-center gap-2.5 flex-wrap flex-1">
+        <div className="p-3 sm:p-4 border-b border-slate-200 bg-slate-50/80 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:16px_16px] flex flex-col lg:flex-row lg:items-center justify-between gap-3 flex-wrap no-print">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 lg:flex-wrap flex-1 w-full">
             {/* 1. Pilih Tahun */}
             <div className="flex flex-col">
               <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mb-0.5">Tahun</label>
               <select
                 value={fuelYear}
                 onChange={e => { setFuelYear(e.target.value); setFuelPage(1); }}
-                className="px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 cursor-pointer"
               >
                 {fuelAvailableYears.map(yr => (
                   <option key={yr} value={yr}>{yr}</option>
@@ -4728,7 +4884,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
               <button
                 type="button"
                 onClick={() => setShowMonthDropdown(prev => !prev)}
-                className="px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 flex items-center justify-between gap-2 min-w-[170px] cursor-pointer text-left shadow-2xs"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 flex items-center justify-between gap-2 sm:min-w-[170px] cursor-pointer text-left shadow-2xs"
                 title="Klik untuk memilih bulan (dapat memilih bulan 1-9, bulan 1-8, atau centang bebas)"
               >
                 <span className="truncate">{monthDropdownLabel}</span>
@@ -4739,7 +4895,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
               {showMonthDropdown && (() => {
                 const isAllSelected = fuelMonths.includes('ALL') || fuelMonths.length === 12;
                 return (
-                  <div className="absolute top-full left-0 mt-1.5 z-50 bg-white border border-slate-200/90 rounded-2xl shadow-2xl p-3.5 w-84 animate-in fade-in duration-150 ring-1 ring-black/5">
+                  <div className="absolute top-full left-0 mt-1.5 z-50 bg-white border border-slate-200/90 rounded-2xl shadow-2xl p-3.5 w-[min(21rem,calc(100vw-2rem))] animate-in fade-in duration-150 ring-1 ring-black/5">
                     {/* Header: Toggle Semua Bulan (Sekali klik tercentang semua, klik lagi batal semua) */}
                     <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 mb-2.5">
                       <label className="flex items-center gap-2 cursor-pointer select-none group">
@@ -4844,36 +5000,36 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
             </div>
 
             {/* 3. Rentang Tanggal (Optional / Drill-down) */}
-            <div className="flex flex-col">
+            <div className="flex flex-col sm:col-span-2 lg:col-span-1">
               <div className="flex items-center justify-between mb-0.5">
                 <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Tanggal (Opsional)</label>
                 {(fuelStartDate || fuelEndDate) && (
                   <button
                     type="button"
                     onClick={() => { setFuelStartDate(''); setFuelEndDate(''); setFuelPage(1); }}
-                    className="text-[9px] font-bold text-red-600 hover:text-red-700 ml-1.5 cursor-pointer"
+                    className="text-[10px] font-bold text-red-600 hover:text-red-700 ml-1.5 cursor-pointer"
                     title="Reset rentang tanggal"
                   >
                     ✕ Reset
                   </button>
                 )}
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
                 <input
                   type="date"
                   value={fuelStartDate}
                   onChange={e => { setFuelStartDate(e.target.value); setFuelPage(1); }}
                   placeholder="Mulai"
-                  className="px-2.5 py-1.5 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30"
+                  className="flex-1 min-w-0 min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30"
                   title="Tanggal Mulai"
                 />
-                <span className="text-slate-400 text-xs font-bold">s/d</span>
+                <span className="text-slate-400 text-xs font-bold shrink-0">s/d</span>
                 <input
                   type="date"
                   value={fuelEndDate}
                   onChange={e => { setFuelEndDate(e.target.value); setFuelPage(1); }}
                   placeholder="Akhir"
-                  className="px-2.5 py-1.5 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30"
+                  className="flex-1 min-w-0 min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30"
                   title="Tanggal Akhir"
                 />
               </div>
@@ -4886,7 +5042,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                 <select
                   value={fuelPlant}
                   onChange={e => { setFuelPlant(e.target.value); setFuelPage(1); }}
-                  className="px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 max-w-[190px] cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 lg:max-w-[190px] cursor-pointer"
                 >
                   <option value="ALL">Semua Kebun / Unit</option>
                   {allPlantsList.map(p => (
@@ -4894,7 +5050,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                   ))}
                 </select>
               ) : (
-                <div className="px-3 py-1.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-800">
+                <div className="min-h-[44px] sm:min-h-[36px] flex items-center px-3 py-1.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-800">
                   {currentUser?.plant || selectedPlant}
                 </div>
               )}
@@ -4906,7 +5062,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
               <select
                 value={fuelStatusFilter}
                 onChange={e => { setFuelStatusFilter(e.target.value); setFuelPage(1); }}
-                className="px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30 cursor-pointer"
               >
                 <option value="ALL">Semua Status ({fuelStatusCounts.total})</option>
                 <option value="OPTIMAL">Efisien ({fuelStatusCounts.optimal})</option>
@@ -4921,42 +5077,55 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
             </div>
 
             {/* 6. Pencarian (Plat / Equipment / Cost Center / Reference) */}
-            <div className="flex flex-col flex-1 min-w-[210px]">
+            <div className="flex flex-col sm:col-span-2 lg:flex-1 lg:min-w-[210px]">
               <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mb-0.5">Cari Kendaraan / Rute</label>
               <div className="relative">
-                <Search className="absolute left-3 top-2 text-slate-400" size={14} />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={14} />
                 <input
                   type="text"
                   placeholder="Plat / Equipment / CC / Reference..."
                   value={searchFuel}
                   onChange={e => { setSearchFuel(e.target.value); setFuelPage(1); }}
-                  className="w-full pl-9 pr-3 py-1.5 border border-slate-300 rounded-xl text-xs font-medium text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30"
+                  className="w-full min-h-[44px] sm:min-h-[36px] pl-9 pr-3 py-1.5 border border-slate-300 rounded-xl text-xs font-medium text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#064e3b]/30"
                 />
               </div>
             </div>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-2 shrink-0 self-end">
+          <div className="flex items-center gap-2 shrink-0 w-full lg:w-auto lg:self-end flex-wrap">
+            {onOpenNormaReference && (
+              <button
+                type="button"
+                onClick={() => onOpenNormaReference({ subTab: 'bbm', search: '' })}
+                className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 bg-white hover:bg-emerald-50 text-[#064e3b] border border-emerald-800/30 px-3 py-2 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer"
+                title="Buka Referensi Norma BBM Solar & Rumusan SAP PM"
+              >
+                <BookOpen size={13} aria-hidden="true" />
+                <span>Norma BBM</span>
+              </button>
+            )}
             <button
+              type="button"
               onClick={handlePrint}
-              className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white px-3 py-2 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white px-3 py-2 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer"
             >
-              <Printer size={13} /> Cetak
+              <Printer size={13} aria-hidden="true" /> Cetak
             </button>
             <button
+              type="button"
               onClick={handleExportFuel}
-              className="flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer"
             >
-              <FileDown size={13} /> Ekspor Excel
+              <FileDown size={13} aria-hidden="true" /> Ekspor Excel
             </button>
           </div>
         </div>
 
         {/* ── 3 Essential Summary Cards (Executive Redesign with Generous Padding & Polish) ── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-5 bg-white no-print">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 p-3.5 sm:p-5 bg-white no-print">
           {/* Card 1: TOTAL PEMAKAIAN SOLAR */}
-          <div className="bg-gradient-to-br from-amber-50/90 via-amber-50/40 to-white border border-amber-200 rounded-2xl p-5 flex flex-col justify-between shadow-xs hover:shadow-sm transition">
+          <div className="bg-gradient-to-br from-amber-50/90 via-amber-50/40 to-white border border-amber-200 rounded-2xl p-4 sm:p-5 flex flex-col justify-between shadow-xs hover:shadow-sm transition">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-amber-950 uppercase tracking-wider flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-2xs"></span>
@@ -4966,8 +5135,8 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                 <Droplet size={18} />
               </div>
             </div>
-            <div className="mt-3.5">
-              <div className="text-2xl lg:text-3xl font-black text-amber-950 font-mono tracking-tight">
+            <div className="mt-3">
+              <div className="text-[clamp(1.25rem,2.6vw,1.875rem)] font-black text-amber-950 font-mono tracking-tight">
                 {fuelKPIs.totalLiters.toLocaleString('id-ID')} <span className="text-sm font-bold text-amber-800">Liter</span>
               </div>
               <div className="text-xs font-semibold text-amber-900 mt-1.5 flex items-center gap-1.5 flex-wrap">
@@ -4980,7 +5149,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
           </div>
 
           {/* Card 2: TOTAL REALISASI KERJA */}
-          <div className="bg-gradient-to-br from-blue-50/90 via-blue-50/40 to-white border border-blue-200 rounded-2xl p-5 flex flex-col justify-between shadow-xs hover:shadow-sm transition">
+          <div className="bg-gradient-to-br from-blue-50/90 via-blue-50/40 to-white border border-blue-200 rounded-2xl p-4 sm:p-5 flex flex-col justify-between shadow-xs hover:shadow-sm transition">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-blue-950 uppercase tracking-wider flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-2xs"></span>
@@ -4990,11 +5159,11 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                 <Activity size={18} />
               </div>
             </div>
-            <div className="mt-3.5">
-              <div className="text-2xl lg:text-3xl font-black text-blue-950 font-mono tracking-tight flex items-baseline gap-2 flex-wrap">
+            <div className="mt-3">
+              <div className="text-[clamp(1.25rem,2.6vw,1.875rem)] font-black text-blue-950 font-mono tracking-tight flex items-baseline gap-2 flex-wrap">
                 <span>{fuelKPIs.totalKm.toLocaleString('id-ID')} <span className="text-sm font-bold text-blue-800">KM</span></span>
                 {fuelKPIs.totalHm > 0 && (
-                  <span className="text-slate-600 font-bold text-xl"> · {fuelKPIs.totalHm.toLocaleString('id-ID')} <span className="text-xs font-bold text-blue-800">HM</span></span>
+                  <span className="text-slate-600 font-bold text-[clamp(1rem,2vw,1.25rem)]"> · {fuelKPIs.totalHm.toLocaleString('id-ID')} <span className="text-xs font-bold text-blue-800">HM</span></span>
                 )}
               </div>
               <div className="text-xs font-semibold text-blue-800 mt-1.5">
@@ -5004,7 +5173,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
           </div>
 
           {/* Card 3: RATA-RATA EFISIENSI BBM */}
-          <div className="bg-gradient-to-br from-emerald-50/90 via-emerald-50/40 to-white border border-emerald-200 rounded-2xl p-5 flex flex-col justify-between shadow-xs hover:shadow-sm transition">
+          <div className="sm:col-span-2 lg:col-span-1 bg-gradient-to-br from-emerald-50/90 via-emerald-50/40 to-white border border-emerald-200 rounded-2xl p-4 sm:p-5 flex flex-col justify-between shadow-xs hover:shadow-sm transition">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-emerald-950 uppercase tracking-wider flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-2xs"></span>
@@ -5014,20 +5183,20 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                 <Gauge size={18} />
               </div>
             </div>
-            <div className="mt-3.5">
+            <div className="mt-3">
               <div className="flex items-baseline gap-3 flex-wrap">
                 {fuelKPIs.avgKmL > 0 && (
-                  <span className="text-2xl lg:text-3xl font-black text-emerald-950 font-mono tracking-tight">
+                  <span className="text-[clamp(1.25rem,2.6vw,1.875rem)] font-black text-emerald-950 font-mono tracking-tight">
                     {fuelKPIs.avgKmL} <span className="text-sm font-bold text-emerald-800">KM / L</span>
                   </span>
                 )}
                 {fuelKPIs.avgLHm > 0 && (
-                  <span className="text-2xl lg:text-3xl font-black text-purple-950 font-mono tracking-tight">
+                  <span className="text-[clamp(1.25rem,2.6vw,1.875rem)] font-black text-purple-950 font-mono tracking-tight">
                     {fuelKPIs.avgLHm} <span className="text-sm font-bold text-purple-800">L / HM</span>
                   </span>
                 )}
                 {fuelKPIs.avgKmL === 0 && fuelKPIs.avgLHm === 0 && (
-                  <span className="text-2xl font-bold text-slate-400">-</span>
+                  <span className="text-xl sm:text-2xl font-bold text-slate-400">-</span>
                 )}
               </div>
               <div className="text-xs font-semibold text-emerald-800 mt-1.5">
@@ -5038,7 +5207,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
         </div>
 
         {/* ── Active Filter Status & Segmented Filter Pills Bar ── */}
-        <div className="sticky top-0 z-20 px-5 py-3 bg-white/95 backdrop-blur-md border-y border-slate-200/90 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-2xs">
+        <div className="md:sticky md:top-0 z-20 px-3.5 sm:px-5 py-2.5 sm:py-3 bg-white/95 backdrop-blur-md border-y border-slate-200/90 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3 shadow-2xs">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-bold text-slate-500">Filter Aktif:</span>
             <span className="bg-slate-100 border border-slate-200 px-3 py-1 rounded-lg text-xs font-bold text-slate-800 flex items-center gap-1.5 shadow-2xs">
@@ -5074,7 +5243,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
           </div>
 
           {/* Quick Status Filter Pills */}
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex overflow-x-auto no-scrollbar md:flex-wrap items-center gap-1.5 pb-0.5 md:pb-0">
             <span className="text-xs font-bold text-slate-500 mr-1 hidden 2xl:inline">Status:</span>
             {[
               { key: 'ALL', label: 'Semua', count: fuelStatusCounts.total, activeClass: 'bg-slate-900 text-white border-slate-900' },
@@ -5090,7 +5259,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                   key={tab.key}
                   type="button"
                   onClick={() => { setFuelStatusFilter(tab.key); setFuelPage(1); }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 border shadow-2xs ${
+                  className={`min-h-[44px] sm:min-h-[32px] shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 border shadow-2xs whitespace-nowrap ${
                     isActive
                       ? `${tab.activeClass} shadow-xs`
                       : 'bg-white text-slate-600 hover:bg-slate-50 border-slate-300'
@@ -5113,33 +5282,47 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
         </div>
 
         {/* ── Clean Table with Sticky/Freeze Header ── */}
-        <div className="p-4 bg-white">
+        <div className="p-3 sm:p-4 bg-white">
           <div className="overflow-x-auto max-h-[calc(100vh-250px)] min-h-[420px] excel-cell-border border border-slate-200 rounded-xl relative shadow-2xs">
-            <table className="w-full text-xs border-separate border-spacing-0">
+            <table className="w-full min-w-[1240px] text-xs border-separate border-spacing-0">
+              <colgroup>
+                <col style={{ width: '2.5%' }} />
+                <col style={{ width: '7.5%' }} />
+                <col style={{ width: '8.5%' }} />
+                <col style={{ width: '8.5%' }} />
+                <col style={{ width: '18.5%' }} />
+                <col style={{ width: '11%' }} />
+                <col style={{ width: '7%' }} />
+                <col style={{ width: '7%' }} />
+                <col style={{ width: '7.5%' }} />
+                <col style={{ width: '9%' }} />
+                <col style={{ width: '8.5%' }} />
+                <col style={{ width: '5%' }} />
+              </colgroup>
               <thead className="sticky top-0 z-30 shadow-xs">
-                <tr className="bg-slate-100/95 text-slate-800 text-xs font-black uppercase tracking-wider text-center whitespace-nowrap">
-                  <th className="sticky top-0 z-30 bg-slate-100 px-3.5 py-3.5 text-center w-14 border-b border-slate-300">No</th>
-                  <th className="sticky top-0 z-30 bg-slate-100 px-3.5 py-3.5 text-center min-w-[140px] border-b border-slate-300">Kebun / Unit</th>
-                  <th className="sticky top-0 z-30 bg-[#ecfdf5] text-emerald-950 font-black border-x border-emerald-200 border-b border-slate-300 px-3.5 py-3.5 text-center min-w-[150px]">
+                <tr className="bg-slate-100/95 text-slate-800 text-[11px] font-black uppercase tracking-tight text-center whitespace-nowrap">
+                  <th className="sticky top-0 z-30 bg-slate-100 px-1.5 py-2.5 text-center border-b border-slate-300">No</th>
+                  <th className="sticky top-0 z-30 bg-slate-100 px-1.5 py-2.5 text-center border-b border-slate-300">Kebun / Unit</th>
+                  <th className="sticky top-0 z-30 bg-[#ecfdf5] text-emerald-950 font-black border-x border-emerald-200 border-b border-slate-300 px-1.5 py-2.5 text-center whitespace-nowrap">
                     No. Equipment
                   </th>
-                  <th className="sticky top-0 z-30 bg-slate-100 px-3.5 py-3.5 text-center min-w-[140px] font-mono border-b border-slate-300">Cost Center</th>
-                  <th className="sticky top-0 z-30 bg-slate-100 px-4 py-3.5 text-center min-w-[260px] border-b border-slate-300">Deskripsi Kendaraan</th>
-                  <th className="sticky top-0 z-30 bg-slate-100 text-slate-800 px-3.5 py-3.5 text-center min-w-[240px] border-b border-slate-300">Reference / Rute</th>
-                  <th className="sticky top-0 z-30 bg-[#fffbeb] text-amber-950 font-black border-x border-amber-200 border-b border-slate-300 px-3.5 py-3.5 text-center min-w-[130px]">
+                  <th className="sticky top-0 z-30 bg-slate-100 px-1.5 py-2.5 text-center font-mono border-b border-slate-300 whitespace-nowrap">Cost Center</th>
+                  <th className="sticky top-0 z-30 bg-slate-100 px-3 py-2.5 text-left border-b border-slate-300">Deskripsi Kendaraan</th>
+                  <th className="sticky top-0 z-30 bg-slate-100 text-slate-800 px-3 py-2.5 text-left border-b border-slate-300">Reference / Rute</th>
+                  <th className="sticky top-0 z-30 bg-[#fffbeb] text-amber-950 font-black border-x border-amber-200 border-b border-slate-300 px-1.5 py-2.5 text-center whitespace-nowrap">
                     Solar (Liter)
                   </th>
-                  <th className="sticky top-0 z-30 bg-[#eff6ff] text-blue-950 font-black border-r border-blue-200 border-b border-slate-300 px-3.5 py-3.5 text-center min-w-[150px]">
+                  <th className="sticky top-0 z-30 bg-[#eff6ff] text-blue-950 font-black border-r border-blue-200 border-b border-slate-300 px-1.5 py-2.5 text-center whitespace-nowrap">
                     ACTIVITY
                   </th>
-                  <th className="sticky top-0 z-30 bg-[#ecfdf5] text-emerald-950 font-black border-r border-emerald-200 border-b border-slate-300 px-3.5 py-3.5 text-center min-w-[140px]">
+                  <th className="sticky top-0 z-30 bg-[#ecfdf5] text-emerald-950 font-black border-r border-emerald-200 border-b border-slate-300 px-1.5 py-2.5 text-center whitespace-nowrap">
                     Rasio / Efisiensi
                   </th>
-                  <th className="sticky top-0 z-30 bg-[#f0fdf4] text-emerald-950 font-black border-r border-emerald-200 border-b border-slate-300 px-3.5 py-3.5 text-center min-w-[160px]">
+                  <th className="sticky top-0 z-30 bg-[#f0fdf4] text-emerald-950 font-black border-r border-emerald-200 border-b border-slate-300 px-1.5 py-2.5 text-center whitespace-nowrap">
                     Keterangan Efisiensi
                   </th>
-                  <th className="sticky top-0 z-30 bg-slate-100 text-slate-800 px-3.5 py-3.5 text-center border-b border-slate-300 min-w-[150px]">Biaya Solar</th>
-                  <th className="sticky top-0 z-30 bg-slate-100 px-3.5 py-3.5 text-center min-w-[100px] no-print border-b border-slate-300">Aksi</th>
+                  <th className="sticky top-0 z-30 bg-slate-100 text-slate-800 px-1.5 py-2.5 text-center border-b border-slate-300 whitespace-nowrap">Biaya Solar</th>
+                  <th className="sticky top-0 z-30 bg-slate-100 px-1.5 py-2.5 text-center no-print border-b border-slate-300 whitespace-nowrap">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 text-xs">
@@ -5149,7 +5332,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                       <Fuel size={36} className="mx-auto mb-2 text-slate-300 stroke-[1.5]" />
                       <p className="font-semibold text-slate-600 text-xs">Tidak ada data kendaraan untuk filter ini.</p>
                       <p className="text-[11px] text-slate-400 mt-1">
-                        Silakan sesuaikan Tahun/Bulan/Tanggal atau gunakan tombol <span className="font-bold text-amber-700">Upload SALRD / SLARC</span> untuk memperbarui data.
+                        Silakan sesuaikan Tahun/Bulan/Tanggal atau gunakan tombol <span className="font-bold text-amber-700">Upload S_ALR_87013611 (DEBIT / Credit)</span> untuk memperbarui data.
                       </p>
                     </td>
                   </tr>
@@ -5167,18 +5350,18 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                           className="hover:bg-emerald-50/40 even:bg-slate-50/50 transition-colors"
                         >
                           {/* 1. No */}
-                          <td className="px-3.5 py-3 text-center text-slate-500 font-mono font-bold text-xs">{rowNum}</td>
+                          <td className="px-1 py-2 text-center text-slate-500 font-mono font-bold text-xs">{rowNum}</td>
 
                           {/* 2. Kebun / Unit */}
-                          <td className="px-3.5 py-3 text-center whitespace-nowrap">
+                          <td className="px-1.5 py-2 text-center">
                             <div className="font-extrabold text-slate-900 text-xs">{row.plant}</div>
-                            <div className="text-xs text-slate-500 font-medium leading-tight mt-0.5">{row.plantDesc || row.plant}</div>
+                            <div className="text-[10px] text-slate-500 font-medium leading-tight mt-0.5 truncate max-w-[80px] mx-auto">{row.plantDesc || row.plant}</div>
                           </td>
 
                           {/* 3. No. Equipment */}
-                          <td className="px-3.5 py-3 text-center bg-emerald-50/20 border-x border-emerald-100 whitespace-nowrap">
+                          <td className="px-1.5 py-2 text-center bg-emerald-50/30 border-x border-emerald-100 whitespace-nowrap">
                             {row.equipment && row.equipment !== '-' ? (
-                              <span className="font-mono font-black text-xs text-emerald-950 bg-emerald-100/90 px-3 py-1 rounded-lg border border-emerald-300 inline-block shadow-2xs tracking-wide">
+                              <span className="font-mono font-black text-xs text-emerald-950 bg-emerald-100/90 px-1.5 py-0.5 rounded-md border border-emerald-300 inline-block shadow-2xs tracking-wide">
                                 {row.equipment}
                               </span>
                             ) : (
@@ -5187,34 +5370,40 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                           </td>
 
                           {/* 4. Cost Center */}
-                          <td className="px-3.5 py-3 text-center font-mono font-bold text-slate-800 text-xs whitespace-nowrap">
+                          <td className="px-1.5 py-2 text-center font-mono font-bold text-slate-800 text-xs whitespace-nowrap">
                             {row.costCenter}
                           </td>
 
                           {/* 5. Deskripsi Kendaraan */}
-                          <td className="px-4 py-3 text-center">
-                            <div className="font-bold text-slate-900 text-xs leading-snug whitespace-nowrap">{row.description || '-'}</div>
-                            <span className="inline-block mt-1 bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-0.5 rounded-md text-xs font-mono font-bold shadow-2xs">
-                              {row.objectType || 'VEH'}
-                            </span>
+                          <td className="px-3 py-2 text-left">
+                            <div className="font-bold text-slate-900 text-xs leading-tight truncate" title={row.description || '-'}>{row.description || '-'}</div>
+                            <span className="inline-block mt-0.5 bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded text-[10px] font-mono font-semibold">{row.objectType || 'VEH'}</span>
                           </td>
 
                           {/* 6. REFERENCE */}
-                          <td className="px-4 py-3 text-center bg-slate-50/30">
+                          <td className="px-3 py-2 text-left bg-slate-50/30">
                             <div
-                              className="text-xs font-semibold text-slate-800 leading-snug max-w-xs truncate mx-auto"
+                              className="text-xs font-semibold text-slate-800 leading-tight truncate"
                               title={row.referenceAll || row.referencePrimary || '-'}
                             >
                               {row.referencePrimary || '-'}
                             </div>
+                            {row.referenceAll && row.referenceAll !== row.referencePrimary && (
+                              <div
+                                className="text-[10px] text-slate-500 font-medium leading-tight mt-0.5 truncate max-w-full"
+                                title={row.referenceAll}
+                              >
+                                {row.referenceAll.replace(row.referencePrimary || '', '').replace(/^[,;\s]+/, '')}
+                              </div>
+                            )}
                           </td>
 
                           {/* 7. Solar (Liter) */}
-                          <td className="px-3.5 py-3 text-center font-mono font-black text-amber-950 bg-amber-50/30 border-x border-amber-100 text-xs whitespace-nowrap">
+                          <td className="px-1.5 py-2 text-center font-mono font-black text-amber-950 bg-amber-50/40 border-x border-amber-100 text-xs whitespace-nowrap">
                             {row.debitLiters > 0 ? (
-                              <span className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap font-mono font-black text-xs">
-                                <span className="text-xs">{row.debitLiters.toLocaleString('id-ID')}</span>
-                                <span className="text-xs font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-md border border-amber-200">L</span>
+                              <span className="inline-flex items-center justify-center gap-1 font-mono font-black text-xs">
+                                <span>{row.debitLiters.toLocaleString('id-ID')}</span>
+                                <span className="text-[10px] font-bold text-amber-800 bg-amber-100/80 px-1 py-0.2 rounded border border-amber-200">L</span>
                               </span>
                             ) : (
                               <span className="text-slate-300 font-mono text-xs">-</span>
@@ -5222,29 +5411,17 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                           </td>
 
                           {/* 8. ACTIVITY */}
-                          <td className="px-3.5 py-3 text-center font-mono font-black text-blue-950 bg-blue-50/30 border-r border-blue-100 text-xs whitespace-nowrap">
+                          <td className="px-1.5 py-2 text-center font-mono font-black text-blue-950 bg-blue-50/40 border-r border-blue-100 text-xs whitespace-nowrap">
                             {row.creditKm > 0 && (
-                              <div className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
-                                <span className="text-xs">{row.creditKm.toLocaleString('id-ID')}</span>
-                                <span className="text-xs font-bold text-blue-900 bg-blue-100 border border-blue-200 px-2 py-0.5 rounded-md">KM</span>
-                                {row.reconcileStatus === 'MATCH' && (
-                                  <span className="text-emerald-600 text-xs font-bold" title="Sesuai 100% dengan logbook ZESTHLP16PA">✓</span>
-                                )}
-                                {row.reconcileStatus === 'DIFF' && (
-                                  <span className="text-amber-600 text-xs font-bold" title={`Selisih dengan ZEST: ${row.varianceKmHm > 0 ? '+' : ''}${row.varianceKmHm} KM`}>⚠️</span>
-                                )}
+                              <div className="inline-flex items-center justify-center gap-1">
+                                <span>{row.creditKm.toLocaleString('id-ID')}</span>
+                                <span className="text-[10px] font-bold text-blue-800 bg-blue-100 border border-blue-200 px-1 py-0.2 rounded">KM</span>
                               </div>
                             )}
                             {row.creditHm > 0 && (
-                              <div className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
-                                <span className="text-xs">{row.creditHm.toLocaleString('id-ID')}</span>
-                                <span className="text-xs font-bold text-purple-900 bg-purple-100 border border-purple-200 px-2 py-0.5 rounded-md">HM</span>
-                                {row.reconcileStatus === 'MATCH' && (
-                                  <span className="text-emerald-600 text-xs font-bold" title="Sesuai 100% dengan logbook ZESTHLP16PA">✓</span>
-                                )}
-                                {row.reconcileStatus === 'DIFF' && (
-                                  <span className="text-amber-600 text-xs font-bold" title={`Selisih dengan ZEST: ${row.varianceKmHm > 0 ? '+' : ''}${row.varianceKmHm} HM`}>⚠️</span>
-                                )}
+                              <div className="inline-flex items-center justify-center gap-1">
+                                <span>{row.creditHm.toLocaleString('id-ID')}</span>
+                                <span className="text-[10px] font-bold text-purple-800 bg-purple-100 border border-purple-200 px-1 py-0.2 rounded">HM</span>
                               </div>
                             )}
                             {row.creditKm === 0 && row.creditHm === 0 && (
@@ -5252,73 +5429,107 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                             )}
                           </td>
 
-                          {/* 9. Rasio / Efisiensi (Nilai Rasio Saja) */}
-                          <td className="px-3.5 py-3 text-center bg-emerald-50/20 border-r border-emerald-100 whitespace-nowrap">
+                          {/* 9. Rasio / Efisiensi */}
+                          <td className="px-1.5 py-1.5 text-center bg-emerald-50/30 border-r border-emerald-100 whitespace-nowrap">
                             {row.efficiency && row.efficiency.ratioVal > 0 ? (
-                              <span
-                                className={`font-mono font-black text-xs px-3 py-1 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap shadow-2xs ${
-                                  row.efficiency.color === 'emerald'
-                                    ? 'bg-emerald-100 text-emerald-950 border border-emerald-300'
-                                    : row.efficiency.color === 'amber'
-                                    ? 'bg-amber-100 text-amber-950 border border-amber-300'
-                                    : 'bg-rose-100 text-rose-950 border border-rose-300'
-                                }`}
-                                title={`Standar ${row.efficiency.code}: ${row.efficiency.targetText}`}
-                              >
-                                <span>{row.efficiency.ratioVal}</span>
-                                <span className="text-xs font-bold text-slate-700 opacity-90">{row.efficiency.uom}</span>
-                              </span>
+                              <div className="inline-flex flex-col items-center justify-center">
+                                <span
+                                  className={`font-mono font-black text-xs px-2 py-0.5 rounded-md inline-flex items-center gap-1 shadow-2xs ${
+                                    row.efficiency.color === 'emerald'
+                                      ? 'bg-emerald-100 text-emerald-950 border border-emerald-300'
+                                      : row.efficiency.color === 'amber'
+                                      ? 'bg-amber-100 text-amber-950 border border-amber-300'
+                                      : 'bg-rose-100 text-rose-950 border border-rose-300'
+                                  }`}
+                                  title={`Standar ${row.efficiency.code}: ${row.efficiency.targetText}`}
+                                >
+                                  <span>{row.efficiency.ratioVal}</span>
+                                  <span className="text-[9.5px] font-extrabold opacity-80">{row.efficiency.uom}</span>
+                                </span>
+                                {row.efficiency.rule?.target && (
+                                  <span className="text-[9px] font-semibold text-slate-500 mt-0.5 tracking-tight">
+                                    Std: {row.efficiency.rule.type === 'KM/L' ? '≥' : '≤'}{row.efficiency.rule.target}
+                                  </span>
+                                )}
+                              </div>
                             ) : (
                               <span className="text-slate-300 font-mono text-xs">-</span>
                             )}
                           </td>
 
-                          {/* 10. Keterangan Efisiensi (Badge Status Terpisah) */}
-                          <td className="px-3.5 py-3 text-center bg-slate-50/30 border-r border-slate-200 whitespace-nowrap">
-                            {row.efficiency?.isStandby ? (
-                              <span
-                                className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300 shadow-2xs tracking-wide"
-                                title="Kendaraan Standby / Rusak / Libur (Dummy 1 KM/HM SAP, tidak dihitung efisiensi)"
-                              >
-                                Standby / Rusak
-                              </span>
-                            ) : row.efficiency?.isNoFuel ? (
-                              <span
-                                className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs"
-                                title="Aktivitas operasional tercatat tanpa pemakaian BBM pada Cost Center ini (Unit Sewa / Pool BBM Luar)"
-                              >
-                                Tanpa Solar
-                              </span>
-                            ) : row.efficiency?.status === 'NO_ACTIVITY' ? (
-                              <span
-                                className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs"
-                                title="Ada pengisian solar tanpa aktivitas KM/HM pada Cost Center ini"
-                              >
-                                {row.efficiency.badgeLabel || 'Tanpa Aktivitas'}
-                              </span>
-                            ) : row.efficiency && row.efficiency.ratioVal > 0 ? (
-                              <span
-                                className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-black uppercase tracking-tight shadow-2xs ${
-                                  row.efficiency.color === 'emerald'
-                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                    : row.efficiency.color === 'amber'
-                                    ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                                    : 'bg-rose-100 text-rose-800 border border-rose-300'
-                                }`}
-                                title={`Standar ${row.efficiency.code}: ${row.efficiency.targetText}`}
-                              >
-                                {row.efficiency.badgeLabel}
-                              </span>
-                            ) : (
-                              <span className="text-slate-300 text-xs">-</span>
-                            )}
+                          {/* 10. Keterangan Efisiensi (AntiSlop: 9% snug column with variance delta) */}
+                          <td className="px-1.5 py-1.5 text-center bg-slate-50/40 border-r border-slate-200 whitespace-nowrap">
+                            <div className="inline-flex flex-col items-center justify-center">
+                              {row.efficiency?.isStandby ? (
+                                <>
+                                  <span
+                                    className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-300 shadow-2xs tracking-wide"
+                                    title="Kendaraan Standby / Rusak / Libur (Dummy 1 KM/HM SAP, tidak dihitung efisiensi)"
+                                  >
+                                    Standby / Rusak
+                                  </span>
+                                  <span className="text-[9px] font-medium text-slate-400 mt-0.5">Dummy 1 SAP</span>
+                                </>
+                              ) : row.efficiency?.isNoFuel ? (
+                                <>
+                                  <span
+                                    className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs"
+                                    title="Aktivitas operasional tercatat tanpa pemakaian BBM pada Cost Center ini (Unit Sewa / Pool BBM Luar)"
+                                  >
+                                    Tanpa Solar
+                                  </span>
+                                  <span className="text-[9px] font-medium text-amber-700 mt-0.5">Sewa / Pool Luar</span>
+                                </>
+                              ) : row.efficiency?.status === 'NO_ACTIVITY' ? (
+                                <>
+                                  <span
+                                    className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs"
+                                    title="Ada pengisian solar tanpa aktivitas KM/HM pada Cost Center ini"
+                                  >
+                                    {row.efficiency.badgeLabel || 'Tanpa Aktivitas'}
+                                  </span>
+                                  <span className="text-[9px] font-medium text-amber-700 mt-0.5">Hanya BBM</span>
+                                </>
+                              ) : row.efficiency && row.efficiency.ratioVal > 0 ? (
+                                <>
+                                  <span
+                                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-tight shadow-2xs ${
+                                      row.efficiency.color === 'emerald'
+                                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                        : row.efficiency.color === 'amber'
+                                        ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                                        : 'bg-rose-100 text-rose-800 border border-rose-300'
+                                    }`}
+                                    title={`Standar ${row.efficiency.code}: ${row.efficiency.targetText}`}
+                                  >
+                                    {row.efficiency.badgeLabel}
+                                  </span>
+                                  {row.efficiency.rule?.target && (
+                                    <span className={`text-[9px] font-bold mt-0.5 ${
+                                      row.efficiency.color === 'emerald' ? 'text-emerald-700' :
+                                      row.efficiency.color === 'amber' ? 'text-amber-700' : 'text-rose-600'
+                                    }`}>
+                                      {(() => {
+                                        const diff = Number((row.efficiency.ratioVal - row.efficiency.rule.target).toFixed(2));
+                                        const sign = diff > 0 ? '+' : '';
+                                        return `${sign}${diff} ${row.efficiency.uom}`;
+                                      })()}
+                                    </span>
+                                  )}
+                                </>
+                              ) : (
+                                <span className="text-slate-300 text-xs">-</span>
+                              )}
+                            </div>
                           </td>
 
                           {/* 11. Biaya Solar (Rp) */}
-                          <td className="px-3.5 py-3 text-center font-mono font-bold text-xs text-slate-800 whitespace-nowrap">
+                          <td className="px-1.5 py-2 text-center font-mono font-bold text-xs text-slate-800 whitespace-nowrap">
                             {row.debitRp > 0 ? `Rp ${row.debitRp.toLocaleString('id-ID')}` : '-'}
                           </td>
-                          <td className="px-3.5 py-3 text-center no-print whitespace-nowrap">
+
+                          {/* 12. Aksi (Detail) */}
+                          <td className="px-1.5 py-2 text-center no-print whitespace-nowrap">
                             <button
                               type="button"
                               onClick={async () => {
@@ -5336,13 +5547,28 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                                   if (targetMonthsToFetch.length === 0) {
                                     targetMonthsToFetch = ['2026-01', '2026-02', '2026-09', '2026-10'];
                                   }
+                                } else if (fuelStartDate || fuelEndDate) {
+                                  // Date-range mode: derive months from fuelStartDate..fuelEndDate
+                                  const sM = (fuelStartDate || fuelEndDate).substring(0, 7);
+                                  const eM = (fuelEndDate || fuelStartDate).substring(0, 7);
+                                  const rangeMonths = new Set();
+                                  let cur = sM;
+                                  while (cur <= eM) {
+                                    rangeMonths.add(cur);
+                                    const [ry, rm] = cur.split('-').map(Number);
+                                    const next = rm === 12 ? `${ry + 1}-01` : `${ry}-${String(rm + 1).padStart(2, '0')}`;
+                                    cur = next;
+                                  }
+                                  // Also include any months this vehicle has summaries for
+                                  activeMonthsForVeh.forEach(m => rangeMonths.add(m));
+                                  targetMonthsToFetch = [...rangeMonths];
                                 } else if (fuelMonths.length > 0 && !fuelMonths.includes('ALL')) {
                                   targetMonthsToFetch = fuelMonths.map(m => m.length === 2 ? `${fuelYear}-${m}` : m);
                                 } else if (row.month && row.month.length === 7) {
                                   targetMonthsToFetch = [row.month];
                                 }
 
-                                const missingMonths = targetMonthsToFetch.filter(m => !fuelLoadedMonthsRef.current.has(m));
+                                const missingMonths = targetMonthsToFetch.filter(m => !(fuelData.daily || []).some(d => d.m === m));
                                 if (missingMonths.length > 0) {
                                   for (const m of missingMonths) {
                                     fuelLoadedMonthsRef.current.add(m);
@@ -5365,7 +5591,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                                   }
                                 }
                               }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#064e3b] hover:bg-[#065f46] text-white shadow-xs transition hover:scale-[1.02] cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#064e3b] hover:bg-[#065f46] text-white shadow-xs transition hover:scale-[1.02] cursor-pointer"
                             >
                               <Eye size={13} /> Detail
                             </button>
@@ -5413,6 +5639,16 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
       const isDateInSelectedPeriod = (dStr, dMonth) => {
         if (!selectedFuelVeh.month) return true;
         const mStr = String(selectedFuelVeh.month).trim();
+        // Case: Date range mode "YYYY-MM-DD s/d YYYY-MM-DD" (from fuelStartDate/fuelEndDate)
+        if (mStr.includes(' s/d ') || mStr.includes('s/d')) {
+          const parts = mStr.split(/s\/d/).map(x => x.trim());
+          const startD = parts[0] || fuelStartDate || '';
+          const endD = parts[1] || fuelEndDate || '';
+          if (!dStr) return Boolean(dMonth && ((!startD || dMonth >= startD.substring(0,7)) && (!endD || dMonth <= endD.substring(0,7))));
+          if (startD && dStr < startD) return false;
+          if (endD && dStr > endD) return false;
+          return true;
+        }
         // Case: "2026 (Semua Bulan)" or "ALL" or year-only "2026"
         if (mStr.includes('Semua Bulan') || mStr === 'ALL' || mStr === fuelYear) {
           return Boolean((dStr && dStr.startsWith(fuelYear)) || (dMonth && dMonth.startsWith(fuelYear)));
@@ -5460,7 +5696,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
       const cleanRefVal = (val) => {
         const s = String(val || '').trim();
         if (!s || s === '-' || s === '1') return '';
-        return s;
+        return s.replace(/\|/g, ' · ');
       };
 
       // Raw ZEST logs lookup
@@ -5478,42 +5714,85 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
         : (selectedFuelVeh.objectType && ['TRACTOR', 'EXCAVATOR', 'GRADER', 'WLOADER', 'HEAVY'].some(h => (selectedFuelVeh.objectType || '').toUpperCase().includes(h)))
         ? 'HM'
         : 'KM';
-      // Build daily reconciliation list (SLARC + ZEST aligned by date)
+
+      // Build daily reconciliation list (SLARC + ZEST): Show EVERY transaction individually with Document Number
       const slarcDailyList = dailyCreditForVeh.length > 0 ? dailyCreditForVeh : (selectedFuelVeh.matchedSlarcDaily || []);
+      const reconciliationRows = [];
+      const matchedZestIndices = new Set();
 
-      // Map combined dates
-      const combinedDateMap = new Map();
-      slarcDailyList.forEach(d => {
-        const dateKey = d.d;
-        if (!dateKey) return;
-        const slarcRef = cleanRefVal(d.n);
-        if (!combinedDateMap.has(dateKey)) {
-          combinedDateMap.set(dateKey, { date: dateKey, slarcQty: 0, zestQty: 0, doc: d.doc, ref: slarcRef, u: d.u });
-        }
-        combinedDateMap.get(dateKey).slarcQty += (d.q || 0);
-      });
-      zestDailyList.forEach(l => {
-        const dateKey = l.date;
-        if (!dateKey) return;
-        const zestRef = cleanRefVal(l.reference) || cleanRefVal(l.remarks) || cleanRefVal(JOB_CODE_DESC[l.job_code]);
-        if (!combinedDateMap.has(dateKey)) {
-          combinedDateMap.set(dateKey, { date: dateKey, slarcQty: 0, zestQty: 0, doc: l.document_number, ref: zestRef, u: l.uom });
-        }
-        const item = combinedDateMap.get(dateKey);
-        item.zestQty += (parseFloat(l.hm_km) || 0);
-        if (zestRef) item.ref = zestRef;
-        if (!item.doc || item.doc === '-') item.doc = l.document_number;
-      });
+      if (slarcDailyList.length > 0) {
+        slarcDailyList.forEach(d => {
+          let zestVal = 0;
+          // Try to match a ZEST log on the same date with matching quantity
+          for (let zi = 0; zi < zestDailyList.length; zi++) {
+            if (matchedZestIndices.has(zi)) continue;
+            const zl = zestDailyList[zi];
+            if (zl.date === d.d) {
+              const zKm = parseFloat(zl.hm_km) || 0;
+              if (Math.abs(zKm - (d.q || 0)) < 0.01) {
+                zestVal = zKm;
+                matchedZestIndices.add(zi);
+                break;
+              }
+            }
+          }
+          // If no exact qty match, match by date
+          if (zestVal === 0) {
+            for (let zi = 0; zi < zestDailyList.length; zi++) {
+              if (matchedZestIndices.has(zi)) continue;
+              const zl = zestDailyList[zi];
+              if (zl.date === d.d) {
+                zestVal = parseFloat(zl.hm_km) || 0;
+                matchedZestIndices.add(zi);
+                break;
+              }
+            }
+          }
 
-      // Final pass on reconciliation items to resolve clean description
-      combinedDateMap.forEach(item => {
-        if (!item.ref || item.ref === '-' || item.ref === '1') {
-          item.ref = cleanRefVal(selectedFuelVeh.referencePrimary) || cleanRefVal(selectedFuelVeh.slarcRefPrimary) || 'Realisasi Operasional';
-        }
-      });
+          const slarcRef = cleanRefVal(d.n) || cleanRefVal(selectedFuelVeh.referencePrimary) || cleanRefVal(selectedFuelVeh.slarcRefPrimary) || 'Realisasi Operasional';
 
-      const reconciliationRows = Array.from(combinedDateMap.values()).sort((a, b) => b.date.localeCompare(a.date));
-      const effectiveModalTab = (!isDevUser && (fuelModalTab === 'reconcile' || fuelModalTab === 'zest')) ? 'debit' : fuelModalTab;
+          reconciliationRows.push({
+            date: d.d || d.m || selectedFuelVeh.month || '-',
+            doc: d.doc || '-',
+            ref: slarcRef,
+            slarcQty: Math.round((d.q || 0) * 100) / 100,
+            zestQty: Math.round(zestVal * 100) / 100,
+            u: d.u || uomLabel
+          });
+        });
+
+        // Append any unmatched ZEST logs
+        zestDailyList.forEach((zl, zi) => {
+          if (matchedZestIndices.has(zi)) return;
+          const zKm = parseFloat(zl.hm_km) || 0;
+          if (zKm <= 0) return;
+          reconciliationRows.push({
+            date: zl.date || selectedFuelVeh.month || '-',
+            doc: zl.document_number || '-',
+            ref: cleanRefVal(zl.reference) || cleanRefVal(zl.remarks) || cleanRefVal(JOB_CODE_DESC[zl.job_code]) || '-',
+            slarcQty: 0,
+            zestQty: Math.round(zKm * 100) / 100,
+            u: zl.uom || uomLabel
+          });
+        });
+      } else if (zestDailyList.length > 0) {
+        zestDailyList.forEach(zl => {
+          const zKm = parseFloat(zl.hm_km) || 0;
+          reconciliationRows.push({
+            date: zl.date || selectedFuelVeh.month || '-',
+            doc: zl.document_number || '-',
+            ref: cleanRefVal(zl.reference) || cleanRefVal(zl.remarks) || cleanRefVal(JOB_CODE_DESC[zl.job_code]) || '-',
+            slarcQty: 0,
+            zestQty: Math.round(zKm * 100) / 100,
+            u: zl.uom || uomLabel
+          });
+        });
+      }
+
+      // Sort rows by date descending, then document number
+      reconciliationRows.sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.doc || '').localeCompare(String(a.doc || '')));
+
+      // Fallback only if no line items exist at all
       if (reconciliationRows.length === 0 && (slarcTotal > 0 || zestTotal > 0)) {
         reconciliationRows.push({
           date: selectedFuelVeh.month || 'Periode Ini',
@@ -5525,15 +5804,19 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
         });
       }
 
+      const rawModalTab = fuelModalTab || (isDevUser ? 'reconcile' : 'debit');
+      const effectiveModalTab = (!isDevUser && rawModalTab === 'zest') ? 'debit' : rawModalTab;
+      const displayActivityRows = reconciliationRows;
+
       return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 no-print animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl border border-slate-300 shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
             {/* Modal Header */}
-            <div className="bg-slate-900 text-white p-5 flex items-start justify-between">
+            <div className="bg-[#064e3b] text-white p-5 flex items-start justify-between border-b border-emerald-900">
               <div>
                 <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                   <Fuel size={18} className="text-amber-400" />
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-950/60 px-2.5 py-0.5 rounded-full border border-amber-800">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 bg-emerald-950/80 px-2.5 py-0.5 rounded-md border border-amber-500/40">
                     Audit Kendaraan: BBM Solar & Logbook Operasional
                   </span>
                 </div>
@@ -5571,13 +5854,13 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
               </div>
               <button
                 onClick={() => setSelectedFuelVeh(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-xl hover:bg-slate-800 transition cursor-pointer"
+                className="text-emerald-200 hover:text-white p-1 rounded-lg hover:bg-emerald-900/60 transition cursor-pointer"
               >
                 <X size={20} />
               </button>
             </div>
 
-            {/* Source of Reference Info Banner (Role DEV only) */}
+            {/* Source of Reference Info Banner (strictly role DEV) */}
             {isDevUser && (
               <div className="px-5 pt-3 pb-0 bg-slate-50">
               <div className={`p-2.5 rounded-xl border flex items-center justify-between gap-3 text-xs flex-wrap ${
@@ -5617,7 +5900,8 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
 
             {/* Reconciliation Comparison Top Banner */}
             <div className="bg-slate-50 border-b border-slate-200 p-4">
-              <div className={`grid grid-cols-1 ${isDevUser ? 'sm:grid-cols-4' : 'sm:grid-cols-2'} gap-3 items-center`}>
+              {/* USER: hanya tampilkan card Bahan Bakar (jumlah solar) + Activity */}
+              <div className={`grid gap-3 items-center ${isDevUser ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2'}`}>
                 {/* 1. Bahan Bakar (L) */}
                 <div 
                   onClick={() => setFuelModalTab('debit')}
@@ -5640,13 +5924,16 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                   </span>
                 </div>
 
-                {/* 2. KM/HM (SLARC Summary Only) */}
+                {/* 2. KM/HM (Activity Detail) */}
                 <div 
-                  className="bg-white p-3 rounded-xl border transition shadow-2xs text-center border-slate-200"
+                  onClick={() => setFuelModalTab('reconcile')}
+                  className={`bg-white p-3 rounded-xl border transition shadow-2xs text-center cursor-pointer hover:scale-[1.01] ${
+                    effectiveModalTab === 'reconcile' ? 'border-blue-400 ring-2 ring-blue-100 bg-blue-50/20' : 'border-slate-200 hover:border-blue-200'
+                  }`}
                 >
                   <div className="flex items-center justify-center gap-1 text-[10px] font-bold text-blue-900 uppercase">
                     <Activity size={11} className="text-blue-600" />
-                    <span>{isDevUser ? '2. ACTIVITY (SLARC Ringkasan)' : '2. ACTIVITY'}</span>
+                    <span>2. ACTIVITY</span>
                   </div>
                   <div className="text-lg font-black text-blue-900 font-mono mt-0.5">
                     {slarcTotal.toLocaleString('id-ID')} <span className="text-xs font-bold text-slate-500">{uomLabel}</span>
@@ -5654,89 +5941,65 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                   <span className="text-[9.5px] text-slate-400">Ringkasan Output Aktivitas</span>
                 </div>
 
+                {/* 3. ZESTHLP16PA (Logbook): hanya untuk role DEV */}
                 {isDevUser && (
-                  <>
-                    {/* 3. ZESTHLP16PA (Logbook) - DEV ONLY */}
-                    <div 
-                      onClick={() => setFuelModalTab('zest')}
-                      className={`bg-white p-3 rounded-xl border transition shadow-2xs text-center cursor-pointer hover:scale-[1.01] ${
-                        effectiveModalTab === 'zest' ? 'border-emerald-400 ring-2 ring-emerald-100 bg-emerald-50/20' : 'border-slate-200 hover:border-emerald-200'
-                      }`}
-                    >
-                      <span className="text-[10px] font-bold text-slate-500 uppercase">3. ZESTHLP16PA (Logbook)</span>
-                      <div className="text-lg font-black text-emerald-900 font-mono mt-0.5">
-                        {zestTotal.toLocaleString('id-ID')} <span className="text-xs font-bold text-slate-500">{uomLabel}</span>
-                      </div>
-                      <span className="text-[9.5px] text-slate-400">Total HM/KM dari Logbook</span>
-                    </div>
+                <div 
+                  onClick={() => setFuelModalTab('zest')}
+                  className={`bg-white p-3 rounded-xl border transition shadow-2xs text-center cursor-pointer hover:scale-[1.01] ${
+                    effectiveModalTab === 'zest' ? 'border-emerald-400 ring-2 ring-emerald-100 bg-emerald-50/20' : 'border-slate-200 hover:border-emerald-200'
+                  }`}
+                >
+                  <span className="text-[10px] font-bold text-slate-500 uppercase">3. ZESTHLP16PA (Logbook)</span>
+                  <div className="text-lg font-black text-emerald-900 font-mono mt-0.5">
+                    {zestTotal.toLocaleString('id-ID')} <span className="text-xs font-bold text-slate-500">{uomLabel}</span>
+                  </div>
+                  <span className="text-[9.5px] text-slate-400">Total HM/KM dari Logbook</span>
+                </div>
+                )}
 
-                    {/* 4. Status Rekonsiliasi - DEV ONLY */}
-                    <div 
-                      onClick={() => setFuelModalTab('reconcile')}
-                      className={`p-3 rounded-xl border text-center transition cursor-pointer hover:scale-[1.01] ${
-                        effectiveModalTab === 'reconcile' ? 'ring-2 ring-emerald-200 ' : ''
-                      }${
-                        variance === 0 && (slarcTotal > 0 || zestTotal > 0)
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                          : slarcTotal > 0 && zestTotal > 0
-                          ? 'bg-amber-50 border-amber-200 text-amber-900'
-                          : 'bg-slate-100 border-slate-200 text-slate-700'
-                      }`}
-                    >
-                      <span className="text-[10px] font-bold uppercase">Status Rekonsiliasi</span>
-                      <div className="text-sm font-black mt-0.5 flex items-center justify-center gap-1.5">
-                        {variance === 0 && (slarcTotal > 0 || zestTotal > 0) ? (
-                          <>
-                            <CheckCircle size={15} className="text-emerald-600" />
-                            <span>100% SESUAI (Klop)</span>
-                          </>
-                        ) : slarcTotal > 0 && zestTotal > 0 ? (
-                          <>
-                            <AlertTriangle size={15} className="text-amber-600" />
-                            <span>Selisih: {variance > 0 ? `+${variance}` : variance} {uomLabel}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Info size={15} className="text-slate-500" />
-                            <span>{slarcTotal > 0 ? 'Tercatat di SLARC' : 'Tercatat di ZEST'}</span>
-                          </>
-                        )}
-                      </div>
-                      <span className="text-[9.5px] font-medium block mt-0.5">
-                        {variance === 0 ? 'Tidak ada perbedaan nilai output' : 'Perlu sinkronisasi logbook'}
-                      </span>
-                    </div>
-                  </>
+                {/* 4. Status Rekonsiliasi: hanya untuk role DEV */}
+                {isDevUser && (
+                <div 
+                  onClick={() => setFuelModalTab('reconcile')}
+                  className={`p-3 rounded-xl border text-center transition cursor-pointer hover:scale-[1.01] ${
+                    effectiveModalTab === 'reconcile' ? 'ring-2 ring-emerald-200 ' : ''
+                  }${
+                    variance === 0 && (slarcTotal > 0 || zestTotal > 0)
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                      : slarcTotal > 0 && zestTotal > 0
+                      ? 'bg-amber-50 border-amber-200 text-amber-900'
+                      : 'bg-slate-100 border-slate-200 text-slate-700'
+                  }`}
+                >
+                  <span className="text-[10px] font-bold uppercase">Status Rekonsiliasi</span>
+                  <div className="text-sm font-black mt-0.5 flex items-center justify-center gap-1.5">
+                    {variance === 0 && (slarcTotal > 0 || zestTotal > 0) ? (
+                      <>
+                        <CheckCircle size={15} className="text-emerald-600" />
+                        <span>100% SESUAI (Klop)</span>
+                      </>
+                    ) : slarcTotal > 0 && zestTotal > 0 ? (
+                      <>
+                        <AlertTriangle size={15} className="text-amber-600" />
+                        <span>Selisih: {variance > 0 ? `+${variance}` : variance} {uomLabel}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Info size={15} className="text-slate-500" />
+                        <span>{slarcTotal > 0 ? 'Tercatat di SLARC' : 'Tercatat di ZEST'}</span>
+                      </>
+                    )}
+                  </div>
+                  <span className="text-[9.5px] font-medium block mt-0.5">
+                    {variance === 0 ? 'Tidak ada perbedaan nilai output' : 'Perlu sinkronisasi logbook'}
+                  </span>
+                </div>
                 )}
               </div>
             </div>
 
             {/* Modal Tabs */}
             <div className="flex border-b border-slate-200 px-4 pt-3 gap-2 bg-white flex-wrap">
-              {isDevUser && (
-                <>
-              <button
-                onClick={() => setFuelModalTab('reconcile')}
-                className={`px-3 py-1.5 text-xs font-bold border-b-2 transition flex items-center gap-1.5 cursor-pointer ${
-                  effectiveModalTab === 'reconcile'
-                    ? 'border-indigo-600 text-indigo-900 bg-indigo-50/50 rounded-t-lg'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <Activity size={13} className="text-indigo-600" /> Verifikasi Activity ({reconciliationRows.length})
-              </button>
-              <button
-                onClick={() => setFuelModalTab('zest')}
-                className={`px-3 py-1.5 text-xs font-bold border-b-2 transition flex items-center gap-1.5 cursor-pointer ${
-                  effectiveModalTab === 'zest'
-                    ? 'border-emerald-600 text-emerald-900 bg-emerald-50/50 rounded-t-lg'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <Calendar size={13} className="text-emerald-600" /> Log ZESTHLP16PA ({selectedFuelVeh.matchedZestLogs?.length || 0})
-              </button>
-                              </>
-              )}
               <button
                 onClick={() => setFuelModalTab('debit')}
                 className={`px-3 py-1.5 text-xs font-bold border-b-2 transition flex items-center gap-1.5 cursor-pointer ${
@@ -5747,15 +6010,37 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
               >
                 <Droplet size={13} className="text-amber-600" /> Pengisian Solar ({dailyDebitForVeh.length})
               </button>
-              {/* Transaksi SLARC tab button removed per Task 2 (KM/HM summary only) */}
+              <button
+                onClick={() => setFuelModalTab('reconcile')}
+                className={`px-3 py-1.5 text-xs font-bold border-b-2 transition flex items-center gap-1.5 cursor-pointer ${
+                  effectiveModalTab === 'reconcile'
+                    ? 'border-blue-600 text-blue-900 bg-blue-50/50 rounded-t-lg'
+                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <Activity size={13} className="text-blue-600" /> Detail Activity ({displayActivityRows.length})
+              </button>
+              {/* Tab Log ZESTHLP16PA: hanya untuk role DEV */}
+              {isDevUser && (
+              <button
+                onClick={() => setFuelModalTab('zest')}
+                className={`px-3 py-1.5 text-xs font-bold border-b-2 transition flex items-center gap-1.5 cursor-pointer ${
+                  effectiveModalTab === 'zest'
+                    ? 'border-emerald-600 text-emerald-900 bg-emerald-50/50 rounded-t-lg'
+                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <Calendar size={13} className="text-emerald-600" /> Log ZESTHLP16PA ({selectedFuelVeh.matchedZestLogs?.length || (selectedFuelVeh.allZestLogs?.length || 0)})
+              </button>
+              )}
             </div>
 
             {/* Modal Body Table Content */}
             <div className="p-4 overflow-y-auto flex-1">
               {/* TAB 1: RECONCILIATION SIDE BY SIDE */}
-              {isDevUser && effectiveModalTab === 'reconcile' && (
+              {effectiveModalTab === 'reconcile' && (
                 <div>
-                  {reconciliationRows.length === 0 ? (
+                  {displayActivityRows.length === 0 ? (
                     <div className="text-center py-10 text-slate-400">
                       <Activity size={36} className="mx-auto mb-2 text-slate-300 stroke-[1.5]" />
                       <p className="font-semibold text-slate-600 text-xs">Belum ada data transaksi aktivitas harian untuk kendaraan ini.</p>
@@ -5768,14 +6053,18 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                           <th className="px-3 py-1.5 text-center w-24">Tanggal</th>
                           <th className="px-3 py-1.5 text-center w-28">No. Dokumen</th>
                           <th className="px-3 py-1.5 text-center w-48">Reference / Keterangan</th>
-                          <th className="px-3 py-1.5 text-center w-24 bg-blue-50 text-blue-950 font-bold">SLARC</th>
-                          <th className="px-3 py-1.5 text-center w-24 bg-emerald-50 text-emerald-950 font-bold">ZESTHLP16PA</th>
-                          <th className="px-3 py-1.5 text-center w-20">Selisih</th>
-                          <th className="px-3 py-1.5 text-center w-24">Status</th>
+                          <th className="px-3 py-1.5 text-center w-24 bg-blue-50 text-blue-950 font-bold">{isDevUser ? 'SLARC' : 'ACTIVITY'}</th>
+                          {isDevUser && (
+                            <>
+                              <th className="px-3 py-1.5 text-center w-24 bg-emerald-50 text-emerald-950 font-bold">ZESTHLP16PA</th>
+                              <th className="px-3 py-1.5 text-center w-20">Selisih</th>
+                              <th className="px-3 py-1.5 text-center w-24">Status</th>
+                            </>
+                          )}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200">
-                        {reconciliationRows.map((r, i) => {
+                        {displayActivityRows.map((r, i) => {
                           const diff = Math.round((r.slarcQty - r.zestQty) * 100) / 100;
                           const isMatch = Math.abs(diff) < 0.01 && r.slarcQty > 0 && r.zestQty > 0;
 
@@ -5786,33 +6075,37 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                               <td className="px-3 py-1.5 text-center font-mono text-[10px] text-slate-600">{r.doc || '-'}</td>
                               <td className="px-3 py-1.5 text-center text-slate-800 font-semibold truncate max-w-xs">{r.ref || '-'}</td>
                               <td className="px-3 py-1.5 text-center font-mono font-bold text-blue-900 bg-blue-50/30">
-                                {r.slarcQty > 0 ? r.slarcQty : '-'}
+                                {r.slarcQty !== 0 ? `${r.slarcQty} ${r.u || uomLabel}` : '-'}
                               </td>
-                              <td className="px-3 py-2 text-center font-mono font-bold text-emerald-900 bg-emerald-50/30">
-                                {r.zestQty > 0 ? r.zestQty : '-'}
-                              </td>
-                              <td className="px-3 py-1.5 text-center font-mono text-[10px]">
-                                {diff !== 0 ? (
-                                  <span className="text-amber-700 font-bold">{diff > 0 ? `+${diff}` : diff}</span>
-                                ) : (
-                                  <span className="text-emerald-700 font-bold">0</span>
-                                )}
-                              </td>
-                              <td className="px-3 py-1.5 text-center">
-                                {isMatch ? (
-                                  <span className="inline-block px-2 py-0.5 text-[9px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
-                                    Sesuai
-                                  </span>
-                                ) : r.slarcQty > 0 && r.zestQty > 0 ? (
-                                  <span className="inline-block px-2 py-0.5 text-[9px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-300">
-                                    Selisih
-                                  </span>
-                                ) : (
-                                  <span className="inline-block px-2 py-0.5 text-[9px] font-medium rounded-full bg-slate-100 text-slate-600">
-                                    {r.slarcQty > 0 ? 'Hanya SLARC' : 'Hanya ZEST'}
-                                  </span>
-                                )}
-                              </td>
+                              {isDevUser && (
+                                <>
+                                  <td className="px-3 py-2 text-center font-mono font-bold text-emerald-900 bg-emerald-50/30">
+                                    {r.zestQty > 0 ? r.zestQty : '-'}
+                                  </td>
+                                  <td className="px-3 py-1.5 text-center font-mono text-[10px]">
+                                    {diff !== 0 ? (
+                                      <span className="text-amber-700 font-bold">{diff > 0 ? `+${diff}` : diff}</span>
+                                    ) : (
+                                      <span className="text-emerald-700 font-bold">0</span>
+                                    )}
+                                  </td>
+                                  <td className="px-3 py-1.5 text-center">
+                                    {isMatch ? (
+                                      <span className="inline-block px-2 py-0.5 text-[9px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                        Sesuai
+                                      </span>
+                                    ) : r.slarcQty > 0 && r.zestQty > 0 ? (
+                                      <span className="inline-block px-2 py-0.5 text-[9px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+                                        Selisih
+                                      </span>
+                                    ) : (
+                                      <span className="inline-block px-2 py-0.5 text-[9px] font-medium rounded-full bg-slate-100 text-slate-600">
+                                        {r.slarcQty > 0 ? 'Hanya SLARC' : 'Hanya ZEST'}
+                                      </span>
+                                    )}
+                                  </td>
+                                </>
+                              )}
                             </tr>
                           );
                         })}
@@ -5820,25 +6113,29 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
                       <tfoot>
                         <tr className="bg-slate-100 font-extrabold text-[11px] text-slate-800 border-t-2 border-slate-300">
                           <td colSpan={4} className="px-3 py-2 text-center uppercase tracking-wide">
-                            Total ({reconciliationRows.length} Transaksi)
+                            Total ({displayActivityRows.length} Transaksi)
                           </td>
                           <td className="px-3 py-2 text-center font-mono font-black text-blue-950 bg-blue-100/50">
-                            {Math.round(reconciliationRows.reduce((acc, r) => acc + (r.slarcQty || 0), 0) * 100) / 100} <span className="text-[10px] text-slate-500 font-normal">{uomLabel}</span>
+                            {Math.round(displayActivityRows.reduce((acc, r) => acc + (r.slarcQty || 0), 0) * 100) / 100} <span className="text-[10px] text-slate-500 font-normal">{uomLabel}</span>
                           </td>
-                          <td className="px-3 py-2 text-center font-mono font-black text-emerald-950 bg-emerald-100/50">
-                            {Math.round(reconciliationRows.reduce((acc, r) => acc + (r.zestQty || 0), 0) * 100) / 100} <span className="text-[10px] text-slate-500 font-normal">{uomLabel}</span>
-                          </td>
-                          <td className="px-3 py-2 text-center font-mono text-[10px]">
-                            {(() => {
-                              const totalSlarc = reconciliationRows.reduce((acc, r) => acc + (r.slarcQty || 0), 0);
-                              const totalZest = reconciliationRows.reduce((acc, r) => acc + (r.zestQty || 0), 0);
-                              const diff = Math.round((totalSlarc - totalZest) * 100) / 100;
-                              return diff !== 0 ? <span className="text-amber-700 font-bold">{diff > 0 ? `+${diff}` : diff}</span> : <span className="text-emerald-700 font-bold">0</span>;
-                            })()}
-                          </td>
-                          <td className="px-3 py-2 text-center">
-                            <span className="text-[10px] font-bold text-slate-600">Ringkasan</span>
-                          </td>
+                          {isDevUser && (
+                            <>
+                              <td className="px-3 py-2 text-center font-mono font-black text-emerald-950 bg-emerald-100/50">
+                                {Math.round(reconciliationRows.reduce((acc, r) => acc + (r.zestQty || 0), 0) * 100) / 100} <span className="text-[10px] text-slate-500 font-normal">{uomLabel}</span>
+                              </td>
+                              <td className="px-3 py-2 text-center font-mono text-[10px]">
+                                {(() => {
+                                  const totalSlarc = displayActivityRows.reduce((acc, r) => acc + (r.slarcQty || 0), 0);
+                                  const totalZest = displayActivityRows.reduce((acc, r) => acc + (r.zestQty || 0), 0);
+                                  const diff = Math.round((totalSlarc - totalZest) * 100) / 100;
+                                  return diff !== 0 ? <span className="text-amber-700 font-bold">{diff > 0 ? `+${diff}` : diff}</span> : <span className="text-emerald-700 font-bold">0</span>;
+                                })()}
+                              </td>
+                              <td className="px-3 py-2 text-center">
+                                <span className="text-[10px] font-bold text-slate-600">Ringkasan</span>
+                              </td>
+                            </>
+                          )}
                         </tr>
                       </tfoot>
                     </table>
@@ -5847,7 +6144,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
               )}
 
               {/* TAB 2: ZESTHLP16PA LOGS & REFERENCES */}
-              {isDevUser && effectiveModalTab === 'zest' && (() => {
+              {effectiveModalTab === 'zest' && (() => {
                 const zestList = (selectedFuelVeh.matchedZestLogs && selectedFuelVeh.matchedZestLogs.length > 0)
                   ? selectedFuelVeh.matchedZestLogs
                   : (selectedFuelVeh.allZestLogs || []);
@@ -5992,7 +6289,7 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
             <div className="bg-slate-100 px-4 py-3 border-t border-slate-200 flex justify-end">
               <button
                 onClick={() => setSelectedFuelVeh(null)}
-                className="bg-slate-800 hover:bg-slate-900 text-white px-4 py-1.5 rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
+                className="bg-[#064e3b] hover:bg-emerald-800 text-white px-5 py-2 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer"
               >
                 Tutup
               </button>
@@ -6002,6 +6299,134 @@ export default function VehicleMonitoringView({ currentUser, screenshotMode }) {
       );
     })()}
 
+        {/* ── Modal Konfirmasi & Penerapan File ZCO_CCTR_01 ── */}
+        {showZcoUploadModal && pendingZcoUpload && (() => {
+          const rawRows = pendingZcoUpload.rows || [];
+          const matchedUploadRows = rawRows.filter(r => {
+            if (zcoUploadPlant === 'ALL') return true;
+            const cc = String(r.costCenterCode || '').toUpperCase();
+            const raw = String(r.rawCostCenter || '').toUpperCase();
+            return cc.startsWith(zcoUploadPlant) || raw.includes(zcoUploadPlant);
+          });
+          const totalCostUpload = matchedUploadRows.reduce((sum, r) => sum + (r.totalCost || 0), 0);
+          const totalActUpload = matchedUploadRows.reduce((sum, r) => sum + (r.activityQty || 0), 0);
+
+          return (
+            <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 no-print">
+              <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
+                {/* Header */}
+                <div className="p-5 bg-gradient-to-r from-emerald-800 to-teal-800 text-white flex justify-between items-center">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-xl bg-emerald-700/60 border border-emerald-500/30">
+                      <FileSpreadsheet size={20} className="text-emerald-200" />
+                    </div>
+                    <div>
+                      <h3 className="font-extrabold text-sm tracking-wide">Penerapan File SAP ZCO_CCTR_01</h3>
+                      <p className="text-[11px] text-emerald-200/90 mt-0.5">Konfigurasi bulan penerapan &amp; filter unit kebun</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => { setShowZcoUploadModal(false); setPendingZcoUpload(null); }}
+                    className="text-emerald-200 hover:text-white p-1 rounded-lg hover:bg-emerald-900/40 transition cursor-pointer"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+
+                {/* Form Controls */}
+                <div className="p-5 space-y-4 text-xs">
+                  {/* File Info Card */}
+                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block">File Terbaca</span>
+                      <span className="font-bold text-slate-800 text-xs truncate max-w-[280px] block">{pendingZcoUpload.file}</span>
+                    </div>
+                    <span className="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-mono text-[11px] font-extrabold">
+                      {rawRows.length} Baris
+                    </span>
+                  </div>
+
+                  {/* 1. Pilih Bulan Penerapan */}
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider block">
+                      1. Pilih Bulan Penerapan (Target Periode) <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="month"
+                      value={zcoUploadMonth}
+                      onChange={e => setZcoUploadMonth(e.target.value)}
+                      className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 shadow-2xs"
+                    />
+                    <p className="text-[10.5px] text-slate-500 leading-relaxed">
+                      Nilai activity &amp; biaya dari file ZCO ini akan diterapkan pada bulan yang dipilih untuk verifikasi biaya dan evaluasi rasio BBM armada.
+                    </p>
+                  </div>
+
+                  {/* 2. Filter Kebun / Unit */}
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider block">
+                      2. Filter Cakupan Unit / Kebun <span className="text-red-500">*</span>
+                    </label>
+                    {isAdmin ? (
+                      <select
+                        value={zcoUploadPlant}
+                        onChange={e => setZcoUploadPlant(e.target.value)}
+                        className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 shadow-2xs"
+                      >
+                        <option value="ALL">Semua Kebun / Unit (Regional - Seluruh Cost Center)</option>
+                        {allPlantsList.map(p => (
+                          <option key={p.code} value={p.code}>{p.code} - {p.desc} ({p.wilayah})</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-800">
+                        {currentUser?.plant || selectedPlant} (Unit Anda)
+                      </div>
+                    )}
+                    <p className="text-[10.5px] text-slate-500 leading-relaxed">
+                      {zcoUploadPlant === 'ALL'
+                        ? 'Seluruh Cost Center dari file akan diimpor ke periode ini.'
+                        : `Hanya Cost Center milik unit ${zcoUploadPlant} yang akan diimpor; data unit lain tetap dipertahankan.`}
+                    </p>
+                  </div>
+
+                  {/* Summary Metric Preview */}
+                  <div className="p-3.5 bg-emerald-50/60 border border-emerald-200/80 rounded-2xl grid grid-cols-2 gap-3 text-center">
+                    <div>
+                      <span className="text-[10px] font-extrabold text-emerald-800 uppercase block">Total Cost Center Cocok</span>
+                      <span className="text-base font-black text-emerald-950 font-mono mt-0.5 block">{matchedUploadRows.length} Unit</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-extrabold text-emerald-800 uppercase block">Total Activity SAP</span>
+                      <span className="text-base font-black text-[#064e3b] font-mono mt-0.5 block">
+                        {totalActUpload.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer Buttons */}
+                <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => { setShowZcoUploadModal(false); setPendingZcoUpload(null); }}
+                    className="px-4 py-2 border border-slate-300 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmZCOUpload}
+                    disabled={matchedUploadRows.length === 0 || !zcoUploadMonth || loading}
+                    className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Check size={14} /> Terapkan ke Periode {zcoUploadMonth}
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         <WhatsAppSenderModal 
           isOpen={showWAModal} 

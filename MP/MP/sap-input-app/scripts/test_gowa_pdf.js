@@ -34,7 +34,7 @@ startxref
     try {
       console.log(`Testing GoWA endpoint ${ep}...`);
       const formData = new FormData();
-      formData.append('phone', '120363430505509462@g.us');
+      formData.append('phone', '120363041780234935@g.us');
       formData.append('caption', 'Monitoring Transaksi Logbook Regional 5 PDF Report');
       const blob = new Blob([fs.readFileSync('test_document.pdf')], { type: 'application/pdf' });
       formData.append('file', blob, 'Logbook_Rekap_Regional_5.pdf');

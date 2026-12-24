@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import JSZip from 'jszip';
 import { format } from 'date-fns';
 
 export const DEFAULT_SAP_HEADERS = [
@@ -50,8 +51,114 @@ function forceColumnsAsText(ws, colIndices) {
 }
 
 /**
+ * Normalize time input strictly to HH:MM:SS containing only digits and ':'.
+ * Prevents SAP error: "Only numbers and ':' are permitted in the time".
+ */
+export function formatSapTime(rawTime) {
+  const cleaned = String(rawTime ?? '').trim().replace(/[.-]/g, ':').replace(/[^0-9:]/g, '');
+  const parts = cleaned.split(':').filter(p => p !== '');
+  if (parts.length >= 2) {
+    const hh = Math.min(23, Math.max(0, parseInt(parts[0], 10) || 0));
+    const mm = Math.min(59, Math.max(0, parseInt(parts[1], 10) || 0));
+    const ss = parts[2] !== undefined ? Math.min(59, Math.max(0, parseInt(parts[2], 10) || 0)) : 0;
+    return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+  }
+  return '08:00:00';
+}
+
+function forceSapTextColumns(ws, headers) {
+  const safeHeaders = Array.isArray(headers) ? headers : [];
+  const eqIdx = safeHeaders.findIndex(h => typeof h === 'string' && h.includes('Equipment Number'));
+  const mpIdx = safeHeaders.findIndex(h => typeof h === 'string' && (h.includes('Measuring point') || h.toLowerCase().includes('meas. point') || h.toLowerCase().includes('measuring pt')));
+  const dateIdx = safeHeaders.findIndex(h => typeof h === 'string' && (h.includes('Measurement Date') || h.toLowerCase().includes('date')));
+  // Leave Measurement Time (Col F) as General per SAP ZPMIK22 compatibility (only B, D, E forced to '@')
+  forceColumnsAsText(ws, [eqIdx, mpIdx, dateIdx]);
+}
+
+export const SAP_XLSX_WRITE_OPTIONS = Object.freeze({
+  bookType: 'xlsx',
+  bookSST: true,
+  compression: true,
+});
+
+/**
+ * Generate a clean OOXML .xlsx buffer matching Microsoft Excel's structure for SAP ZPMIK22:
+ * - bookSST: true (sharedStrings.xml with t="s" instead of formula string t="str")
+ * - DEFLATE ZIP compression with valid entry timestamps
+ * - Removes SheetJS xl/metadata.xml (XLDAPR) and non-standard numFmtId="56"
+ */
+export async function buildCleanSapXlsxUint8(wb) {
+  const rawBase64 = XLSX.write(wb, { ...SAP_XLSX_WRITE_OPTIONS, type: 'base64' });
+  if (typeof rawBase64 !== 'string' || rawBase64.length === 0) {
+    throw new Error(`Unexpected XLSX.write output: ${typeof rawBase64}`);
+  }
+  const zip = await new JSZip().loadAsync(rawBase64, { base64: true });
+
+  if (zip.file('xl/metadata.xml')) {
+    zip.remove('xl/metadata.xml');
+  }
+  const relsFile = zip.file('xl/_rels/workbook.xml.rels');
+  if (relsFile) {
+    const relsXml = await relsFile.async('string');
+    zip.file(
+      'xl/_rels/workbook.xml.rels',
+      relsXml.replace(/<Relationship\b[^>]*Target="metadata\.xml"[^>]*\/?>/gi, '')
+    );
+  }
+  const ctFile = zip.file('[Content_Types].xml');
+  if (ctFile) {
+    const ctXml = await ctFile.async('string');
+    zip.file(
+      '[Content_Types].xml',
+      ctXml.replace(/<Override\b[^>]*PartName="\/xl\/metadata\.xml"[^>]*\/?>/gi, '')
+    );
+  }
+  const stylesFile = zip.file('xl/styles.xml');
+  if (stylesFile) {
+    const stylesXml = await stylesFile.async('string');
+    zip.file('xl/styles.xml', stylesXml.replace(/<numFmts\b[^>]*>[\s\S]*?<\/numFmts>/gi, ''));
+  }
+
+  const now = new Date();
+  Object.values(zip.files).forEach(entry => {
+    if (!entry.dir) entry.date = now;
+  });
+
+  return zip.generateAsync({
+    type: 'uint8array',
+    compression: 'DEFLATE',
+    compressionOptions: { level: 6 },
+  });
+}
+
+function writeSapWorkbook(wb, fileName) {
+  if (typeof document === 'undefined') {
+    XLSX.writeFile(wb, fileName, { ...SAP_XLSX_WRITE_OPTIONS });
+    return;
+  }
+  buildCleanSapXlsxUint8(wb)
+    .then(bytes => {
+      const blob = new Blob([bytes], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    })
+    .catch(err => {
+      console.warn('[excel] OOXML cleanup fallback:', err);
+      XLSX.writeFile(wb, fileName, { ...SAP_XLSX_WRITE_OPTIONS });
+    });
+}
+
+/**
  * Accurately resolve plant code (e.g. 5F01, 5F08, etc.) from equipment object, functional location, or masterMap
- * FIX: Jangan hardcode fallback ke '5F01' — gunakan defaultPlant yang dikirim caller.
+ * FIX: Jangan hardcode fallback ke '5F01': gunakan defaultPlant yang dikirim caller.
  */
 export function getEquipmentPlant(eq, masterMap, defaultPlant) {
   // Normalise defaultPlant sekali di awal
@@ -59,7 +166,8 @@ export function getEquipmentPlant(eq, masterMap, defaultPlant) {
     ? String(defaultPlant).trim().toUpperCase()
     : null;
 
-  if (!eq) return safeDefault || '5F01';
+  // FIX #4: Jangan hardcode '5F01': kembalikan safeDefault atau null agar caller bisa handle [2026-11-06]
+  if (!eq) return safeDefault || null;
 
   let p = String(eq.plant || '').trim().toUpperCase();
   if (p && p !== 'UNCATEGORIZED' && p !== '-' && p !== 'UNKNOWN' && p.startsWith('5F')) {
@@ -82,8 +190,9 @@ export function getEquipmentPlant(eq, masterMap, defaultPlant) {
     }
   }
 
-  // Gunakan defaultPlant yang dikirim (misal '5F04'), bukan hardcode '5F01'
-  return safeDefault || '5F01';
+  // FIX #4: Gunakan defaultPlant dari caller: jangan hardcode '5F01' [2026-11-06]
+  // Caller (exportDailyToSAP, dll) harus mengirim defaultPlant yang benar (plant user)
+  return safeDefault || null;
 }
 
 /**
@@ -262,10 +371,12 @@ export async function parseRegionalMP(file, masterMap) {
  * @param {string} startDate     - 'yyyy-MM-dd' (inclusive)
  * @param {string} endDate       - 'yyyy-MM-dd' (inclusive)
  * @param {string[]} [selectedEqs] - optional filter by indukEqNum
+ * @param {string[]} [selectedPlants] - optional filter by plant code
+ * @param {Map}     [masterMap]  - master equipment map untuk resolusi plant (FIX: sebelumnya undefined di scope ini)
  *
  * @returns {{ valid: boolean, violations: Array<{ date: string, indukEqNum: string, indukDesc: string, totalMinutes: number }> }}
  */
-export function validateDailyHours(dailyLogsMap, startDate, endDate, selectedEqs, selectedPlants) {
+export function validateDailyHours(dailyLogsMap, startDate, endDate, selectedEqs, selectedPlants, masterMap) {
   const MAX_MINUTES_PER_DAY = 24 * 60; // 1440 minutes
   const violations = [];
 
@@ -281,9 +392,9 @@ export function validateDailyHours(dailyLogsMap, startDate, endDate, selectedEqs
     logs.forEach(log => {
       if (selectedEqs && selectedEqs.length > 0 && !selectedEqs.includes(log.indukEqNum)) return;
       if (selectedPlants && selectedPlants.length > 0) {
-        const logPlant = String(log.plant || '').trim().toUpperCase();
+        const logPlant = String(log.plant || getEquipmentPlant(log, masterMap, '') || '').trim().toUpperCase();
         const selPlants = selectedPlants.map(p => String(p).trim().toUpperCase());
-        if (logPlant && !selPlants.includes(logPlant)) return;
+        if (!logPlant || !selPlants.includes(logPlant)) return; // STRICT plant isolation
       }
       const key = log.indukEqNum || log.indukDesc || 'UNKNOWN';
       if (!minutesPerInduk[key]) {
@@ -327,7 +438,7 @@ export function exportToSAP(headers, originalData, updatedEquipments, docDetails
   // Format dates for SAP (DD.MM.YYYY)
   const dateParts = docDetails.date.split('-');
   const sapDate = dateParts.length === 3 ? `${dateParts[2]}.${dateParts[1]}.${dateParts[0]}` : docDetails.date;
-  const sapTime = docDetails.time.length === 5 ? `${docDetails.time}:00` : docDetails.time;
+  const sapTime = formatSapTime(docDetails.time);
   
   const dateIdx = cleanHeaders.findIndex(h => typeof h === 'string' && h.includes('Measurement Date'));
   const timeIdx = cleanHeaders.findIndex(h => typeof h === 'string' && h.includes('Measurement Time'));
@@ -364,14 +475,12 @@ export function exportToSAP(headers, originalData, updatedEquipments, docDetails
   }
 
   const ws = XLSX.utils.aoa_to_sheet(wsData);
-  // Force Equipment Number and Measuring Point columns as text to prevent 1E+11 scientific notation
-  const _eqNumIdx = cleanHeaders.findIndex(h => typeof h === 'string' && h.includes('Equipment Number'));
-  const _mpIdx = cleanHeaders.findIndex(h => typeof h === 'string' && h.includes('Measuring point'));
-  forceColumnsAsText(ws, [_eqNumIdx, _mpIdx]);
+  // Force Equipment Number, Measuring Point, Measurement Date, and Measurement Time as text
+  forceSapTextColumns(ws, cleanHeaders);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
   
-  XLSX.writeFile(wb, `SAP_Export_${format(new Date(), 'yyyyMMdd_HHmmss')}.xlsx`);
+  writeSapWorkbook(wb, `SAP_Export_${format(new Date(), 'yyyyMMdd_HHmmss')}.xlsx`);
 }
 
 /**
@@ -406,8 +515,9 @@ function buildParentChildMaps(equipments) {
       const normDesc = normalizeDesc(desc);
       if (plant) parentDescToEqNum[`${plant}_${normDesc}`] = eqKey;
       if (plant) parentDescToEqNum[`${plant}_${desc}`] = eqKey;
-      parentDescToEqNum[normDesc] = eqKey;
-      parentDescToEqNum[desc] = eqKey;
+      // FIX #3: Gunakan .has check agar tidak overwrite dari plant lain [2026-11-06]
+      if (!parentDescToEqNum[normDesc]) parentDescToEqNum[normDesc] = eqKey;
+      if (!parentDescToEqNum[desc]) parentDescToEqNum[desc] = eqKey;
       parentEqNumsSet.add(eqKey);
     }
   });
@@ -477,16 +587,16 @@ export function exportDailyToSAP(headers, originalData, equipments, dailyLogsMap
     if (!logEqNum) return;
     if (docDetails.selectedEqs && docDetails.selectedEqs.length > 0 && !docDetails.selectedEqs.includes(logEqNum)) return;
     if (docDetails.selectedPlants && docDetails.selectedPlants.length > 0) {
-      const logPlant = String(log.plant || '').trim().toUpperCase();
+      const logPlant = String(log.plant || getEquipmentPlant(log, masterMap, '') || '').trim().toUpperCase();
       const selPlants = docDetails.selectedPlants.map(p => String(p).trim().toUpperCase());
-      if (logPlant && !selPlants.includes(logPlant)) return;
+      if (!logPlant || !selPlants.includes(logPlant)) return; // STRICT plant isolation
     }
     const pEqNum = eqToParentEqNum[logEqNum] || logEqNum;
     const durationHours = (log.durationMinutes || 0) / 60;
     parentHmMap[pEqNum] = (parentHmMap[pEqNum] || 0) + durationHours;
   });
 
-  // STEP 2: Resolve HM per template row — parent and all sub-equipments get parentHmMap[pEqNum]
+  // STEP 2: Resolve HM per template row: parent and all sub-equipments get parentHmMap[pEqNum]
   const dailyDurations = {};
   (equipments || []).forEach(eq => {
     const eqKey = String(eq.eqNum || eq.eq_num || '').trim();
@@ -497,7 +607,7 @@ export function exportDailyToSAP(headers, originalData, equipments, dailyLogsMap
 
   const dateParts = docDetails.date.split('-');
   const sapDate = dateParts.length === 3 ? `${dateParts[2]}.${dateParts[1]}.${dateParts[0]}` : docDetails.date;
-  const sapTime = docDetails.time.length === 5 ? `${docDetails.time}:00` : docDetails.time;
+  const sapTime = formatSapTime(docDetails.time);
   
   const dateIdx = cleanHeaders.findIndex(h => typeof h === 'string' && (h.includes('Measurement Date') || h.toLowerCase().includes('date')));
   const timeIdx = cleanHeaders.findIndex(h => typeof h === 'string' && (h.includes('Measurement Time') || h.toLowerCase().includes('time')));
@@ -546,6 +656,13 @@ export function exportDailyToSAP(headers, originalData, equipments, dailyLogsMap
     if (!eqKey) return;
     const eqKeyNorm = eqKey.replace(/^0+/, '');
     if (EXCLUDED_SAP_EQS.has(eqKey) || EXCLUDED_SAP_EQS.has(eqKeyNorm)) return;
+
+    // DEFENSE-IN-DEPTH: Ensure equipment strictly belongs to selected export plants
+    if (docDetails.selectedPlants && docDetails.selectedPlants.length > 0) {
+      const selPlants = docDetails.selectedPlants.map(p => String(p).trim().toUpperCase());
+      const eqPlant = getEquipmentPlant(eq, masterMap, '');
+      if (!eqPlant || !selPlants.includes(eqPlant)) return;
+    }
 
     const rowIdx = eq.rowIndex;
     if (rowIdx !== undefined && safeOriginalData[rowIdx] && processedRowIndices.has(rowIdx)) return;
@@ -594,8 +711,8 @@ export function exportDailyToSAP(headers, originalData, equipments, dailyLogsMap
       rowData[measuringPtIdx] = finalMp;
     }
 
-    const plantCodeStr = getEquipmentPlant(eq, masterMap, docDetails.selectedPlants?.[0] || docDetails.plant || '5F01');
-    const note = `HM Mesin ${plantCodeStr} tgl ${sapDate}`;
+    const plantCodeStr = getEquipmentPlant(eq, masterMap, docDetails.selectedPlants?.[0] || docDetails.plant || null); // FIX #4: Jangan hardcode '5F01' [2026-11-06]
+    const note = `HM Mesin ${plantCodeStr || 'R5'} tgl ${sapDate}`; // FIX #4: null-safe plant code
     if (shortTextIdx !== -1) rowData[shortTextIdx] = note;
     for (let c = 0; c < rowData.length; c++) {
       if (typeof rowData[c] === 'string' && (rowData[c].toLowerCase().includes('import') || rowData[c].toLowerCase().includes('ik17') || rowData[c].toLowerCase().includes('ib sd'))) {
@@ -614,9 +731,9 @@ export function exportDailyToSAP(headers, originalData, equipments, dailyLogsMap
     if (EXCLUDED_SAP_EQS.has(logEqNum) || EXCLUDED_SAP_EQS.has(logEqNumNorm)) return;
 
     if (docDetails.selectedPlants && docDetails.selectedPlants.length > 0) {
-      const logPlant = String(log.plant || '').trim().toUpperCase();
+      const logPlant = String(log.plant || getEquipmentPlant(log, masterMap, '') || '').trim().toUpperCase();
       const selPlants = docDetails.selectedPlants.map(p => String(p).trim().toUpperCase());
-      if (logPlant && !selPlants.includes(logPlant)) return;
+      if (!logPlant || !selPlants.includes(logPlant)) return; // STRICT plant isolation
     }
 
     exportedEqKeys.add(logEqNum);
@@ -648,8 +765,8 @@ export function exportDailyToSAP(headers, originalData, equipments, dailyLogsMap
       newRow[measuringPtIdx] = finalMp;
     }
 
-    const plantCodeStr = getEquipmentPlant(log, masterMap, docDetails.selectedPlants?.[0] || docDetails.plant || '5F01');
-    const note = `HM Mesin ${plantCodeStr} tgl ${sapDate}`;
+    const plantCodeStr = getEquipmentPlant(log, masterMap, docDetails.selectedPlants?.[0] || docDetails.plant || null); // FIX #4: Jangan hardcode '5F01' [2026-11-06]
+    const note = `HM Mesin ${plantCodeStr || 'R5'} tgl ${sapDate}`; // FIX #4: null-safe plant code
     if (shortTextIdx !== -1) newRow[shortTextIdx] = note;
 
     wsData.push(newRow);
@@ -665,10 +782,8 @@ export function exportDailyToSAP(headers, originalData, equipments, dailyLogsMap
   }
   // Re-apply sheet with renumbered data
   const ws2 = XLSX.utils.aoa_to_sheet(wsData);
-  // Force Equipment Number and Measuring Point columns as text to prevent 1E+11 scientific notation
-  const _eqIdx = headers.findIndex(h => typeof h === 'string' && h.includes('Equipment Number'));
-  const _mpIdx = headers.findIndex(h => typeof h === 'string' && h.includes('Measuring point'));
-  forceColumnsAsText(ws2, [_eqIdx, _mpIdx]);
+  // Force Equipment Number, Measuring Point, Measurement Date, and Measurement Time as text
+  forceSapTextColumns(ws2, cleanHeaders);
   const wb2 = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb2, ws2, "Sheet1");
   
@@ -678,7 +793,7 @@ export function exportDailyToSAP(headers, originalData, equipments, dailyLogsMap
   const dateStr = parts.length === 3 ? `${parts[2]}${parts[1]}${parts[0].slice(-2)}` : format(new Date(), 'ddMMyy');
   const fileName = `hm${plantCode}-${dateStr}.xlsx`;
   
-  XLSX.writeFile(wb2, fileName);
+  writeSapWorkbook(wb2, fileName);
   return wb2;
 }
 
@@ -709,9 +824,9 @@ export function exportAccumulatedToSAP(headers, originalData, equipments, dailyL
       if (!logEqNum) return;
       if (docDetails.selectedEqs && docDetails.selectedEqs.length > 0 && !docDetails.selectedEqs.includes(logEqNum)) return;
       if (docDetails.selectedPlants && docDetails.selectedPlants.length > 0) {
-        const logPlant = String(log.plant || '').trim().toUpperCase();
+        const logPlant = String(log.plant || getEquipmentPlant(log, masterMap, '') || '').trim().toUpperCase();
         const selPlants = docDetails.selectedPlants.map(p => String(p).trim().toUpperCase());
-        if (logPlant && !selPlants.includes(logPlant)) return;
+        if (!logPlant || !selPlants.includes(logPlant)) return; // STRICT plant isolation
       }
       const pEqNum = eqToParentEqNum[logEqNum] || logEqNum;
       const durationHours = (log.durationMinutes || 0) / 60;
@@ -720,7 +835,7 @@ export function exportAccumulatedToSAP(headers, originalData, equipments, dailyL
     });
   });
 
-  // STEP 2: Resolve HM per template row — parent and all sub-equipments get parentHmMap[pEqNum]
+  // STEP 2: Resolve HM per template row: parent and all sub-equipments get parentHmMap[pEqNum]
   (equipments || []).forEach(eq => {
     const eqKey = String(eq.eqNum || eq.eq_num || '').trim();
     if (!eqKey) return;
@@ -730,7 +845,7 @@ export function exportAccumulatedToSAP(headers, originalData, equipments, dailyL
 
   const dateParts = endDate.split('-');
   const sapDate = dateParts.length === 3 ? `${dateParts[2]}.${dateParts[1]}.${dateParts[0]}` : endDate;
-  const sapTime = docDetails.time.length === 5 ? `${docDetails.time}:00` : docDetails.time;
+  const sapTime = formatSapTime(docDetails.time);
 
   const dateIdx = cleanHeaders.findIndex(h => typeof h === 'string' && (h.includes('Measurement Date') || h.toLowerCase().includes('date')));
   const timeIdx = cleanHeaders.findIndex(h => typeof h === 'string' && (h.includes('Measurement Time') || h.toLowerCase().includes('time')));
@@ -779,6 +894,13 @@ export function exportAccumulatedToSAP(headers, originalData, equipments, dailyL
     const eqKeyNorm = eqKey.replace(/^0+/, '');
     if (EXCLUDED_SAP_EQS.has(eqKey) || EXCLUDED_SAP_EQS.has(eqKeyNorm)) return;
 
+    // DEFENSE-IN-DEPTH: Ensure equipment strictly belongs to selected export plants
+    if (docDetails.selectedPlants && docDetails.selectedPlants.length > 0) {
+      const selPlants = docDetails.selectedPlants.map(p => String(p).trim().toUpperCase());
+      const eqPlant = getEquipmentPlant(eq, masterMap, '');
+      if (!eqPlant || !selPlants.includes(eqPlant)) return;
+    }
+
     const rowIdx = eq.rowIndex;
     if (rowIdx !== undefined && safeOriginalData[rowIdx] && processedRowIndices.has(rowIdx)) return;
     if (rowIdx !== undefined && safeOriginalData[rowIdx]) processedRowIndices.add(rowIdx);
@@ -821,8 +943,8 @@ export function exportAccumulatedToSAP(headers, originalData, equipments, dailyL
       rowData[measuringPtIdx] = finalMp;
     }
 
-    const plantCodeStr = getEquipmentPlant(eq, masterMap, docDetails.selectedPlants?.[0] || docDetails.plant || '5F01');
-    let note = `HM Mesin ${plantCodeStr} tgl ${sapDate}`;
+    const plantCodeStr = getEquipmentPlant(eq, masterMap, docDetails.selectedPlants?.[0] || docDetails.plant || null); // FIX #4: Jangan hardcode '5F01' [2026-11-06]
+    let note = `HM Mesin ${plantCodeStr || 'R5'} tgl ${sapDate}`; // FIX #4: null-safe
     if (note.length > 30) note = note.substring(0, 30);
     if (shortTextIdx !== -1) rowData[shortTextIdx] = note;
     for (let c = 0; c < rowData.length; c++) {
@@ -842,9 +964,9 @@ export function exportAccumulatedToSAP(headers, originalData, equipments, dailyL
 
     const log = loggedEquipmentsMap[eqKey];
     if (docDetails.selectedPlants && docDetails.selectedPlants.length > 0) {
-      const logPlant = String(log?.plant || '').trim().toUpperCase();
+      const logPlant = String(log?.plant || getEquipmentPlant(log, masterMap, '') || '').trim().toUpperCase();
       const selPlants = docDetails.selectedPlants.map(p => String(p).trim().toUpperCase());
-      if (logPlant && !selPlants.includes(logPlant)) return;
+      if (!logPlant || !selPlants.includes(logPlant)) return; // STRICT plant isolation
     }
 
     exportedEqKeys.add(eqKey);
@@ -879,9 +1001,9 @@ export function exportAccumulatedToSAP(headers, originalData, equipments, dailyL
       newRow[measuringPtIdx] = finalMp;
     }
 
-    const plantCodeStr = getEquipmentPlant(log, masterMap, docDetails.selectedPlants?.[0] || docDetails.plant || '5F01');
+    const plantCodeStr = getEquipmentPlant(log, masterMap, docDetails.selectedPlants?.[0] || docDetails.plant || null); // FIX #4: Jangan hardcode '5F01' [2026-11-06]
     const userNotes = (log?.notes || log?.catatan || '').trim();
-    let note = userNotes ? userNotes : `HM Mesin ${plantCodeStr} tgl ${sapDate}`;
+    let note = userNotes ? userNotes : `HM Mesin ${plantCodeStr || 'R5'} tgl ${sapDate}`; // FIX #4: null-safe
     if (note.length > 30) note = note.substring(0, 30);
     if (shortTextIdx !== -1) newRow[shortTextIdx] = note;
 
@@ -893,9 +1015,7 @@ export function exportAccumulatedToSAP(headers, originalData, equipments, dailyL
     if (wsData[i] && wsData[i].length > 0) wsData[i][0] = i;
   }
   const ws = XLSX.utils.aoa_to_sheet(wsData);
-  const _eqIdx1 = cleanHeaders.findIndex(h => typeof h === 'string' && h.includes('Equipment Number'));
-  const _mpIdx1 = cleanHeaders.findIndex(h => typeof h === 'string' && h.includes('Measuring point'));
-  forceColumnsAsText(ws, [_eqIdx1, _mpIdx1]);
+  forceSapTextColumns(ws, cleanHeaders);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
 
@@ -905,7 +1025,7 @@ export function exportAccumulatedToSAP(headers, originalData, equipments, dailyL
   const dateStrStart = cleanStart.length === 3 ? `${cleanStart[2]}${cleanStart[1]}${cleanStart[0].slice(-2)}` : format(new Date(startDate), 'ddMMyy');
   const dateStrEnd = cleanEnd.length === 3 ? `${cleanEnd[2]}${cleanEnd[1]}${cleanEnd[0].slice(-2)}` : format(new Date(endDate), 'ddMMyy');
   const fileName = `hm${plantCode}-akum_${dateStrStart}-${dateStrEnd}.xlsx`;
-  XLSX.writeFile(wb, fileName);
+  writeSapWorkbook(wb, fileName);
   return wb;
 }
 
@@ -922,7 +1042,7 @@ export function exportCumulativeToSAP(headers, originalData, equipments, dailyLo
 
   const startDate = docDetails.startDate || docDetails.date;
   const endDate = docDetails.endDate || docDetails.date; // format 'yyyy-MM-dd'
-  const sapTime = docDetails.time.length === 5 ? `${docDetails.time}:00` : docDetails.time;
+  const sapTime = formatSapTime(docDetails.time);
 
   const dateIdx = cleanHeaders.findIndex(h => typeof h === 'string' && (h.includes('Measurement Date') || h.toLowerCase().includes('date')));
   const timeIdx = cleanHeaders.findIndex(h => typeof h === 'string' && (h.includes('Measurement Time') || h.toLowerCase().includes('time')));
@@ -956,9 +1076,9 @@ export function exportCumulativeToSAP(headers, originalData, equipments, dailyLo
       if (!logEqNum) return;
       if (docDetails.selectedEqs && docDetails.selectedEqs.length > 0 && !docDetails.selectedEqs.includes(logEqNum)) return;
       if (docDetails.selectedPlants && docDetails.selectedPlants.length > 0) {
-        const logPlant = String(log.plant || '').trim().toUpperCase();
+        const logPlant = String(log.plant || getEquipmentPlant(log, masterMap, '') || '').trim().toUpperCase();
         const selPlants = docDetails.selectedPlants.map(p => String(p).trim().toUpperCase());
-        if (logPlant && !selPlants.includes(logPlant)) return;
+        if (!logPlant || !selPlants.includes(logPlant)) return; // STRICT plant isolation
       }
       const pEqNum = eqToParentEqNum[logEqNum] || logEqNum;
       const durationHours = (log.durationMinutes || 0) / 60;
@@ -1013,6 +1133,13 @@ export function exportCumulativeToSAP(headers, originalData, equipments, dailyLo
       const eqKeyNorm = eqKey.replace(/^0+/, '');
       if (EXCLUDED_SAP_EQS.has(eqKey) || EXCLUDED_SAP_EQS.has(eqKeyNorm)) return;
 
+    // DEFENSE-IN-DEPTH: Ensure equipment strictly belongs to selected export plants
+    if (docDetails.selectedPlants && docDetails.selectedPlants.length > 0) {
+      const selPlants = docDetails.selectedPlants.map(p => String(p).trim().toUpperCase());
+      const eqPlant = getEquipmentPlant(eq, masterMap, '');
+      if (!eqPlant || !selPlants.includes(eqPlant)) return;
+    }
+
       const rowIdx = eq.rowIndex;
       if (rowIdx !== undefined && safeOriginalData[rowIdx] && processedRowIndices.has(rowIdx)) return;
       if (rowIdx !== undefined && safeOriginalData[rowIdx]) processedRowIndices.add(rowIdx);
@@ -1055,8 +1182,8 @@ export function exportCumulativeToSAP(headers, originalData, equipments, dailyLo
         rowData[measuringPtIdx] = finalMp;
       }
 
-      const plantCodeStr = getEquipmentPlant(eq, masterMap, docDetails.selectedPlants?.[0] || docDetails.plant || '5F01');
-      const note = `HM Mesin ${plantCodeStr} tgl ${sapDate}`;
+      const plantCodeStr = getEquipmentPlant(eq, masterMap, docDetails.selectedPlants?.[0] || docDetails.plant || null); // FIX #4: Jangan hardcode '5F01' [2026-11-06]
+      const note = `HM Mesin ${plantCodeStr || 'R5'} tgl ${sapDate}`; // FIX #4: null-safe plant code
       if (shortTextIdx !== -1) rowData[shortTextIdx] = note;
       for (let c = 0; c < rowData.length; c++) {
         if (typeof rowData[c] === 'string' && (rowData[c].toLowerCase().includes('import') || rowData[c].toLowerCase().includes('ik17') || rowData[c].toLowerCase().includes('ib sd'))) {
@@ -1075,9 +1202,9 @@ export function exportCumulativeToSAP(headers, originalData, equipments, dailyLo
 
       const log = loggedEquipmentsMap[eqKey];
       if (docDetails.selectedPlants && docDetails.selectedPlants.length > 0) {
-        const logPlant = String(log?.plant || '').trim().toUpperCase();
+        const logPlant = String(log?.plant || getEquipmentPlant(log, masterMap, '') || '').trim().toUpperCase();
         const selPlants = docDetails.selectedPlants.map(p => String(p).trim().toUpperCase());
-        if (logPlant && !selPlants.includes(logPlant)) return;
+        if (!logPlant || !selPlants.includes(logPlant)) return; // STRICT plant isolation
       }
 
       exportedEqKeys.add(eqKey);
@@ -1111,8 +1238,8 @@ export function exportCumulativeToSAP(headers, originalData, equipments, dailyLo
         newRow[measuringPtIdx] = finalMp;
       }
 
-      const plantCodeStr = getEquipmentPlant(log, masterMap, docDetails.selectedPlants?.[0] || docDetails.plant || '5F01');
-      let note = `HM Mesin ${plantCodeStr} tgl ${sapDate}`;
+      const plantCodeStr = getEquipmentPlant(log, masterMap, docDetails.selectedPlants?.[0] || docDetails.plant || null); // FIX #4: Jangan hardcode '5F01' [2026-11-06]
+      let note = `HM Mesin ${plantCodeStr || 'R5'} tgl ${sapDate}`; // FIX #4: null-safe
       if (note.length > 30) note = note.substring(0, 30);
       if (shortTextIdx !== -1) newRow[shortTextIdx] = note;
 
@@ -1125,9 +1252,7 @@ export function exportCumulativeToSAP(headers, originalData, equipments, dailyLo
     if (wsData[i] && wsData[i].length > 0) wsData[i][0] = i;
   }
   const ws = XLSX.utils.aoa_to_sheet(wsData);
-  const _eqIdx2 = cleanHeaders.findIndex(h => typeof h === 'string' && h.includes('Equipment Number'));
-  const _mpIdx2 = cleanHeaders.findIndex(h => typeof h === 'string' && h.includes('Measuring point'));
-  forceColumnsAsText(ws, [_eqIdx2, _mpIdx2]);
+  forceSapTextColumns(ws, cleanHeaders);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
 
@@ -1137,7 +1262,7 @@ export function exportCumulativeToSAP(headers, originalData, equipments, dailyLo
   const dateStrStart = cleanStart.length === 3 ? `${cleanStart[2]}${cleanStart[1]}${cleanStart[0].slice(-2)}` : format(new Date(startDate), 'ddMMyy');
   const dateStrEnd = cleanEnd.length === 3 ? `${cleanEnd[2]}${cleanEnd[1]}${cleanEnd[0].slice(-2)}` : format(new Date(endDate), 'ddMMyy');
   const fileName = `hm${plantCode}-kumulatif_${dateStrStart}-${dateStrEnd}.xlsx`;
-  XLSX.writeFile(wb, fileName);
+  writeSapWorkbook(wb, fileName);
   return wb;
 }
 
@@ -1178,7 +1303,7 @@ export function exportMonthlyToSAP(headers, originalData, equipments, logsMap, d
 
     const dateParts = dateStr.split('-');
     const sapDate = dateParts.length === 3 ? `${dateParts[2]}.${dateParts[1]}.${dateParts[0]}` : dateStr;
-    const sapTime = docDetails.time.length === 5 ? `${docDetails.time}:00` : docDetails.time;
+    const sapTime = formatSapTime(docDetails.time);
 
     equipments.forEach(eq => {
       const rowIdx = eq.rowIndex;
@@ -1195,11 +1320,12 @@ export function exportMonthlyToSAP(headers, originalData, equipments, logsMap, d
         if (dateIdx !== -1) rowData[dateIdx] = sapDate;
         if (timeIdx !== -1) rowData[timeIdx] = sapTime;
         if (readingIdx !== -1) rowData[readingIdx] = String(duration).replace('.', ',');
-        if (readByIdx !== -1) rowData[readByIdx] = docDetails.readBy;
+        const readByVal = (docDetails.readBy && docDetails.readBy.trim() ? docDetails.readBy.trim() : 'ADMIN').substring(0, 12);
+        if (readByIdx !== -1) rowData[readByIdx] = readByVal;
         
         if (shortTextIdx !== -1) {
           const plantStr = eq.plant ? ` ${eq.plant}` : '';
-          let note = `HM Mesin${plantStr} tgl ${sapDate.replace(/\./g, '-')}`;
+          let note = `HM Mesin${plantStr} tgl ${sapDate}`;
           if (note.length > 30) note = note.substring(0, 30);
           rowData[shortTextIdx] = note;
         }
@@ -1215,19 +1341,17 @@ export function exportMonthlyToSAP(headers, originalData, equipments, logsMap, d
   }
 
   const ws = XLSX.utils.aoa_to_sheet(wsData);
-  const _eqIdx3 = headers.findIndex(h => typeof h === 'string' && h.includes('Equipment Number'));
-  const _mpIdx3 = headers.findIndex(h => typeof h === 'string' && h.includes('Measuring point'));
-  forceColumnsAsText(ws, [_eqIdx3, _mpIdx3]);
+  forceSapTextColumns(ws, cleanHeaders);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
   
   const plantCode = (docDetails.plant || 'ALL').toLowerCase();
-  const timeStr = docDetails.time.replace(/:/g, '');
+  const timeStr = formatSapTime(docDetails.time).replace(/:/g, '');
   const dateStrStart = docDetails.startDate ? format(new Date(docDetails.startDate), 'ddMMyy') : 'start';
   const dateStrEnd = docDetails.endDate ? format(new Date(docDetails.endDate), 'ddMMyy') : 'end';
   const fileName = `hm${plantCode}-perhari_${dateStrStart}-${dateStrEnd}_${timeStr}.xlsx`;
   
-  XLSX.writeFile(wb, fileName);
+  writeSapWorkbook(wb, fileName);
   return wb;
 }
 

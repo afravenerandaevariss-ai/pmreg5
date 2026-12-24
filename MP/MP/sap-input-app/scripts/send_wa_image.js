@@ -6,7 +6,7 @@ const isDev = process.env.VITE_APP_ENV === 'dev' ||
               process.env.NODE_ENV === 'development' || 
               (APP_URL && APP_URL.includes('dev'));
 
-const PROD_TARGETS = ['081251334618', '6281251334618', '120363430505509462@g.us'];
+const PROD_TARGETS = ['081251334618', '6281251334618', '120363041780234935@g.us'];
 let TARGET_PHONE = process.env.DEV_TARGET_WA || process.env.TARGET_PHONE;
 
 if (isDev) {

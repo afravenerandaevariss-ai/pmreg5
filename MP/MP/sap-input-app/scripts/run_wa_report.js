@@ -23,13 +23,29 @@ for (const envFile of envPaths) {
 }
 
 const GOWA_URL = process.env.GOWA_URL || 'https://gowa.afratarigan.my.id';
-const GOWA_USER = process.env.GOWA_USER || 'Admin';
+const GOWA_USER = process.env.GOWA_USER || 'admin';
 const GOWA_PASS = process.env.GOWA_PASS;
 
 // ─────────────────────────────────────────────────────────────
 // SAFETY GUARD: STRICT DEV / PROD ISOLATION
 // ─────────────────────────────────────────────────────────────
-const PROD_GROUP_JIDS = ['120363430505509462@g.us'];
+const PROD_GROUP_JIDS = ['120363041780234935@g.us'];
+// Grup yang diblokir permanen (dilarang menerima kiriman otomatis maupun manual)
+const BLOCKED_JIDS = ['120363430505509462'];
+
+function stripBlockedJids(list, label = 'targets') {
+  const clean = [];
+  for (const raw of list) {
+    const id = String(raw || '').trim();
+    if (!id) continue;
+    if (BLOCKED_JIDS.some(b => id.includes(b))) {
+      console.warn(`🚫 [BLOCKLIST] Blocked sending to forbidden group ${id} (${label})`);
+      continue;
+    }
+    clean.push(id);
+  }
+  return Array.from(new Set(clean));
+}
 
 // Detect whether running in DEV or PROD
 const APP_URL = process.env.APP_URL || process.env.VITE_APP_BASE_URL || process.env.VITE_SUPABASE_URL || 'https://devpmreg5.afratarigan.my.id';
@@ -39,6 +55,26 @@ const isDev = process.env.VITE_APP_ENV === 'dev' ||
               (!process.env.CI && (!process.env.APP_URL || process.env.APP_URL.includes('dev')));
 
 let TARGET_GROUP_JIDS = [];
+let CMMS_TARGET_JIDS = null;
+
+function filterDevTargets(candidateList, label = 'TARGET_GROUP_JIDS') {
+  if (!isDev) return candidateList;
+  // STRICTLY strip any production group IDs — KECUALI jika admin sudah
+  // mendeklarasikannya secara eksplisit di DEV_TARGET_WA (opt-in sadar).
+  // Tanpa pengecualian ini, DEV tidak akan pernah bisa mengirim apa pun
+  // ketika DEV_TARGET_WA diset ke grup yang sama dengan grup PROD.
+  const explicitlyOptedIn = (process.env.DEV_TARGET_WA || '')
+    .split(',').map(s => s.trim()).filter(Boolean);
+  const filtered = candidateList.filter(id =>
+    explicitlyOptedIn.includes(id) || !PROD_GROUP_JIDS.some(prodId => id.includes(prodId))
+  );
+  const blocked = candidateList.length - filtered.length;
+  if (blocked > 0) {
+    console.warn(`⚠️ [SAFETY GUARD] Blocked ${blocked} PROD group(s) from ${label} in DEV mode!`);
+  }
+  return filtered;
+}
+
 if (isDev) {
   console.log('='.repeat(65));
   console.log('🛡️ [SAFETY GUARD] ENVIRONMENT: DEV / TESTING DETECTED');
@@ -48,20 +84,10 @@ if (isDev) {
   const devTarget = process.env.DEV_TARGET_WA || process.env.TARGET_GROUP_JIDS;
   if (devTarget) {
     const candidateList = devTarget.split(',').map(s => s.trim()).filter(Boolean);
-    // STRICTLY strip any production group IDs — KECUALI jika admin sudah
-    // mendeklarasikannya secara eksplisit di DEV_TARGET_WA (opt-in sadar).
-    // Tanpa pengecualian ini, DEV tidak akan pernah bisa mengirim apa pun
-    // ketika DEV_TARGET_WA diset ke grup yang sama dengan grup PROD.
     const explicitlyOptedIn = (process.env.DEV_TARGET_WA || '')
       .split(',').map(s => s.trim()).filter(Boolean);
 
-    TARGET_GROUP_JIDS = candidateList.filter(id =>
-      explicitlyOptedIn.includes(id) || !PROD_GROUP_JIDS.some(prodId => id.includes(prodId))
-    );
-    const blocked = candidateList.length - TARGET_GROUP_JIDS.length;
-    if (blocked > 0) {
-      console.warn(`⚠️ [SAFETY GUARD] Blocked ${blocked} PROD group(s) in DEV mode!`);
-    }
+    TARGET_GROUP_JIDS = filterDevTargets(candidateList, 'TARGET_GROUP_JIDS');
     if (explicitlyOptedIn.length > 0) {
       console.log(`✅ [SAFETY GUARD] DEV_TARGET_WA opt-in eksplisit: ${explicitlyOptedIn.join(', ')}`);
     }
@@ -78,7 +104,7 @@ if (isDev) {
   console.log('='.repeat(65));
 } else {
   // PROD mode: Send to official groups
-  TARGET_GROUP_JIDS = process.env.TARGET_GROUP_JIDS ? process.env.TARGET_GROUP_JIDS.split(',').map(s => s.trim()).filter(Boolean) : ['120363430505509462@g.us'];
+  TARGET_GROUP_JIDS = process.env.TARGET_GROUP_JIDS ? process.env.TARGET_GROUP_JIDS.split(',').map(s => s.trim()).filter(Boolean) : ['120363041780234935@g.us'];
   console.log('🚀 [ENVIRONMENT]: PRODUCTION MODE ACTIVE');
 }
 
@@ -97,13 +123,15 @@ async function detectLatestDataMonth() {
   const supabaseUrl = process.env.VITE_SUPABASE_URL || 'https://pabnvxlvrussdfhisxzn.supabase.co';
   const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || '';
   try {
+    const botToken = await loginReportBot();
     const res = await fetch(
-      `${supabaseUrl}/rest/v1/vehicle_logs?select=date&order=date.desc&limit=1`,
+      `${supabaseUrl}/rest/v1/hierarchy_data?select=data&id=eq.9`,
       {
         headers: {
           'Accept': 'application/json',
           'apikey': supabaseKey,
           'Authorization': `Bearer ${supabaseKey}`,
+          'x-app-session': botToken,
         }
       }
     );
@@ -112,7 +140,14 @@ async function detectLatestDataMonth() {
       return null;
     }
     const rows = await res.json();
-    const maxDate = rows?.[0]?.date;
+    const rawData = rows?.[0]?.data;
+    const logs = Array.isArray(rawData) ? rawData : (Array.isArray(rawData?.data) ? rawData.data : []);
+    let maxDate = '';
+    for (const l of logs) {
+      if (l?.date && l.status !== 'CANCELLED' && l.date > maxDate) {
+        maxDate = l.date;
+      }
+    }
     if (!maxDate) return null;
     return { month: maxDate.slice(0, 7), date: maxDate };
   } catch (e) {
@@ -207,9 +242,97 @@ async function getActiveDeviceId(authHeader) {
 }
 
 // ---------------------------------------------------------
-// LOGBOOK PMREG5 LOGIC
+// ANTI DOUBLE-SEND GUARD (cek history GoWA sebelum kirim)
+// Mencegah pengiriman ganda di jam yang sama (retry, overlap
+// cron/GitHub Actions, atau VPS lama yang masih aktif).
 // ---------------------------------------------------------
-async function sendPmreg5Screenshot(pngBuffer, deviceId, authHeader) {
+const FORCE_RESEND = process.argv.includes('--force') || process.env.FORCE_RESEND === 'true';
+// Pause sementara pengiriman Rekap Monitoring HM Equipment (?tab=rekap).
+// Set ENABLE_REKAP_HM=true untuk mengaktifkan kembali tanpa ubah jadwal cron.
+const ENABLE_REKAP_HM = process.env.ENABLE_REKAP_HM === 'true';
+const DEDUP_WINDOW_MINUTES = 180;
+const DEDUP_PATTERNS = {
+  reminder_07: ['ptpn tumbuh juara'],
+  reminder_14: ['disiplin melakukan', 'jam jalan mesin pabrik'],
+  pmreg5: ['rekap monitoring hm equipment', 'monitoring transaksi logbook'],
+  cmms: ['update running hour submission monitoring'],
+};
+
+function getWibDateHour(date) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hour12: false,
+  }).formatToParts(date);
+  const get = (t) => parts.find(p => p.type === t)?.value || '';
+  return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}`;
+}
+
+async function hasAlreadySentInSlot({ jid, category, deviceId, authHeader }) {
+  if (FORCE_RESEND) return { duplicate: false };
+  const patterns = DEDUP_PATTERNS[category] || [];
+  if (patterns.length === 0) return { duplicate: false };
+
+  const trimmed = String(jid || '').trim();
+  const chatJid = trimmed.includes('@') ? trimmed : `${trimmed}@s.whatsapp.net`;
+
+  try {
+    const url = `${GOWA_URL}/chat/${encodeURIComponent(chatJid)}/messages?device_id=${encodeURIComponent(deviceId)}&limit=10`;
+    const res = await fetch(url, {
+      headers: { 'Authorization': authHeader, 'X-Device-Id': deviceId }
+    });
+    if (!res.ok) return { duplicate: false };
+    const json = await res.json();
+    const messages = json?.results?.data;
+    if (!Array.isArray(messages) || messages.length === 0) return { duplicate: false };
+
+    const now = new Date();
+    const nowSlot = getWibDateHour(now);
+    for (const msg of messages) {
+      if (!msg?.is_from_me || !msg?.timestamp) continue;
+      const content = String(msg.content || '').toLowerCase();
+      if (!patterns.some(p => content.includes(p))) continue;
+
+      const msgDate = new Date(msg.timestamp);
+      if (Number.isNaN(msgDate.getTime())) continue;
+      const ageMs = now.getTime() - msgDate.getTime();
+      const sameWibHour = getWibDateHour(msgDate) === nowSlot;
+      if (sameWibHour || (ageMs >= 0 && ageMs < DEDUP_WINDOW_MINUTES * 60 * 1000)) {
+        return {
+          duplicate: true,
+          timestamp: msg.timestamp,
+          ageMinutes: Math.max(0, Math.round(ageMs / 60000)),
+        };
+      }
+    }
+  } catch (e) {
+    console.warn(`[DEDUP] ⚠️ Gagal cek history GoWA untuk ${chatJid}: ${e.message}`);
+  }
+  return { duplicate: false };
+}
+
+// ---------------------------------------------------------
+// PMREG5 REPORT LOGIC (Rekap Monitoring HM Equipment + optional Vehicle)
+// ---------------------------------------------------------
+const CHROME_LAUNCH_ARGS = [
+  '--no-sandbox',
+  '--disable-setuid-sandbox',
+  '--disable-dev-shm-usage',
+  '--use-gl=swiftshader',                    // fix: rendering software agar tidak hitam
+  '--use-angle=swiftshader-webgl',            // fix: WebGL via swiftshader
+  '--force-color-profile=srgb',               // fix: warna CSS tampil benar
+  '--run-all-compositor-stages-before-draw',  // fix: tunggu render selesai
+  '--disable-features=VizDisplayCompositor',
+  '--font-render-hinting=none',
+  '--disable-background-timer-throttling',
+  '--disable-renderer-backgrounding',
+  '--disable-backgrounding-occluded-windows',
+];
+
+async function sendPmreg5Screenshot(pngBuffer, deviceId, authHeader, { mode = 'rekap' } = {}) {
   logStep('Sending PMReg5 HD Document via GoWA...');
   const now = new Date();
   const optionsDate = { timeZone: 'Asia/Jakarta', day: '2-digit', month: '2-digit', year: 'numeric' };
@@ -223,8 +346,15 @@ async function sendPmreg5Screenshot(pngBuffer, deviceId, authHeader) {
   const dateFormatted = `${dayStr}/${monthStr}/${yearStr}`;
   const timeFormatted = formatterTime.format(now).replace(':', '.');
 
+  const titlePrefix = mode === 'vehicle'
+    ? 'Monitoring Transaksi Logbook'
+    : 'Rekap Monitoring HM Equipment';
+  const fileName = mode === 'vehicle'
+    ? 'Rekap_Logbook_Regional5_HD.png'
+    : 'Rekap_Monitoring_HM_Regional5_HD.png';
+
   let caption = isDev ? `🧪 *[DEV TESTING - BUKAN DATA RESMI]*\n` : ``;
-  caption += `*Monitoring Transaksi Logbook tanggal 1 s.d ${dateFormatted} ${timeFormatted}*\n`;
+  caption += `*${titlePrefix} tanggal 1 s.d ${dateFormatted} ${timeFormatted}*\n`;
   caption += `*REGIONAL 5 ${isDev ? '(DEV SIMULATION)' : ''}*\n\n`;
 
   if (isDev && TARGET_GROUP_JIDS.length === 0) {
@@ -234,19 +364,26 @@ async function sendPmreg5Screenshot(pngBuffer, deviceId, authHeader) {
   }
 
   let overallSuccess = true;
-  for (const groupId of TARGET_GROUP_JIDS) {
+  const uniqueTargets = stripBlockedJids(TARGET_GROUP_JIDS, 'PMReg5');
+  for (const groupId of uniqueTargets) {
+    const dedup = await hasAlreadySentInSlot({ jid: groupId, category: 'pmreg5', deviceId, authHeader });
+    if (dedup.duplicate) {
+      console.log(`[DEDUP] ⏭️ Skip PMReg5 -> ${groupId} (sudah terkirim ${dedup.ageMinutes} menit lalu pada ${dedup.timestamp})`);
+      continue;
+    }
+
     const formData = new FormData();
-    formData.append('phone', groupId.trim());
+    formData.append('phone', groupId);
     formData.append('caption', caption);
     const blob = new Blob([pngBuffer], { type: 'image/png' });
-    formData.append('image', blob, `Rekap_Logbook_Regional5_HD.png`);
+    formData.append('image', blob, fileName);
     formData.append('is_hd', 'true');
     formData.append('compress', 'false');
 
     console.log(`\n[+] Sending PMReg5 Image to ${groupId.trim()}...`);
     const resp = await fetch(`${GOWA_URL}/send/image?device_id=${encodeURIComponent(deviceId)}`, {
       method: 'POST',
-      headers: { 'Authorization': authHeader },
+      headers: { 'Authorization': authHeader, 'X-Device-Id': deviceId },
       body: formData
     });
     const rawText = await resp.text();
@@ -286,50 +423,28 @@ async function loginReportBot() {
   return data.token;
 }
 
-async function capturePmreg5Screenshot() {
-  const period = await detectLatestDataMonth();
-  let url = `${APP_URL}/?hideNav=true&tab=vehicle&screenshotMode=true&t=${Date.now()}`;
-  if (period?.month) {
-    url += `&month=${encodeURIComponent(period.month)}&targetDate=${encodeURIComponent(period.date)}`;
-    logStep(`[PMReg5] Periode berdata terdeteksi: ${period.month} (transaksi terakhir ${period.date})`);
-  } else {
-    logStep('[PMReg5] Tidak dapat mendeteksi periode berdata; memakai default bulan berjalan.');
-  }
-  const targetUrl = url;
+async function captureAppSheetScreenshot({ mode, targetUrl, selector, waitReadyFn, resizeViewport, minBytes = 30000 }) {
   let attempt = 1;
   let browser = null;
 
   while (attempt <= MAX_RETRIES) {
     try {
-      logStep(`[PMReg5] Attempt ${attempt}/${MAX_RETRIES}...`);
+      logStep(`[PMReg5:${mode}] Attempt ${attempt}/${MAX_RETRIES}...`);
       browser = await puppeteer.launch({
         executablePath: getChromePath(),
         headless: 'new',
-        // Default protocolTimeout = 180s. waitForFunction di bawah memakai 240s,
+        // Default protocolTimeout = 180s. waitForFunction di bawah bisa sampai 240s,
         // sehingga CDP call mati lebih dulu ("Runtime.callFunctionOn timed out").
         protocolTimeout: 300000,
-        args: [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--use-gl=swiftshader',                    // fix: rendering software agar tidak hitam
-          '--use-angle=swiftshader-webgl',            // fix: WebGL via swiftshader
-          '--force-color-profile=srgb',               // fix: warna CSS tampil benar
-          '--run-all-compositor-stages-before-draw',  // fix: tunggu render selesai
-          '--disable-features=VizDisplayCompositor',
-          '--font-render-hinting=none',
-          '--disable-background-timer-throttling',
-          '--disable-renderer-backgrounding',
-          '--disable-backgrounding-occluded-windows',
-        ]
+        args: CHROME_LAUNCH_ARGS
       });
 
       const page = await browser.newPage();
       page.on('console', msg => console.log('BROWSER LOG:', msg.text()));
       page.on('pageerror', err => console.log('BROWSER ERROR:', err.message));
       page.on('response', resp => { if (resp.status() === 401) console.log('401 URL:', resp.url()); });
-      await page.setViewport({ width: 1400, height: 900, deviceScaleFactor: 2 });
-      
+      await page.setViewport({ width: 1600, height: 1000, deviceScaleFactor: 2 });
+
       if (APP_URL.includes('devpmreg5') || process.env.HTTP_AUTH_USER) {
         const u = process.env.HTTP_AUTH_USER || 'Admin';
         const p = process.env.HTTP_AUTH_PASS || '';
@@ -339,48 +454,25 @@ async function capturePmreg5Screenshot() {
       const botToken = await loginReportBot();
       await page.evaluateOnNewDocument((t) => localStorage.setItem('sapApp_session_token', t), botToken);
 
-      logStep('[PMReg5] Membuka halaman dan menunggu load awal...');
-      // networkidle0 TIDAK dipakai: app melakukan polling/upsert berkala sehingga
-      // network tidak pernah idle → goto selalu timeout 90s.
+      logStep(`[PMReg5:${mode}] Membuka halaman dan menunggu load awal...`);
       await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 90000 });
-      await page.waitForSelector('#excel-report-sheet', { visible: true, timeout: 60000 });
+      await page.waitForSelector(selector, { visible: true, timeout: 60000 });
 
-      logStep('[PMReg5] Tahan lebih lama untuk memastikan data fresh selesai di-fetch dari server...');
-      // Terukur di server: 21 request REST (~19.4 MB) baru selesai pada t≈106s.
-      // Timeout 120s terlalu mepet sehingga attempt 1 sering gagal dan harus retry.
-      const isReady = await page.waitForFunction(() => {
-        const table = document.querySelector('#excel-report-sheet table');
-        if (!table) return false;
-        const rows = Array.from(table.querySelectorAll('tbody tr'));
-        if (rows.length < 5) return false;
+      await waitReadyFn(page);
 
-        // WAJIB: minimal satu baris punya Total Transaksi > 0.
-        // '#data-ready' TIDAK dipakai karena muncul prematur (~15s) sebelum
-        // vehicle_logs selesai di-fetch (~106s) → screenshot jadi kosong/hitam.
-        return rows.some(r => {
-          const tds = r.querySelectorAll('td');
-          if (tds.length <= 8) return false;
-          const tx = parseInt(tds[8].innerText.trim(), 10);
-          return !isNaN(tx) && tx > 0;
-        });
-      }, { timeout: 240000, polling: 500 });
-
-      if (!isReady) throw new Error('Data rendering checks timed out or failed.');
-
-      // Tahan lebih lama: Beri waktu ekstra 10 detik agar seluruh badge status & warna selesai dirender
-      logStep('[PMReg5] Data terdeteksi masuk! Menahan 10 detik ekstra agar visual stabil...');
-      await new Promise(resolve => setTimeout(resolve, 10000));
-
-      const element = await page.$('#excel-report-sheet');
+      const element = await page.$(selector);
+      if (!element) throw new Error(`Element ${selector} not found.`);
       const boundingBox = await element.boundingBox();
-      
-      await page.setViewport({ width: 1400, height: Math.ceil(boundingBox.height) + 100, deviceScaleFactor: 2 });
+      if (!boundingBox) throw new Error(`Bounding box for ${selector} unavailable.`);
+
+      const vp = resizeViewport(boundingBox);
+      await page.setViewport(vp);
       const uint8Array = await element.screenshot({ type: 'png' });
       const pngBuffer = Buffer.from(uint8Array);
-      
-      if (pngBuffer.length < 50000) throw new Error(`Screenshot size is too small.`);
 
-      logStep(`[PMReg5] Screenshot successfully taken! Size: ${(pngBuffer.length / 1024).toFixed(2)} KB`);
+      if (pngBuffer.length < minBytes) throw new Error(`Screenshot size is too small (${pngBuffer.length} bytes).`);
+
+      logStep(`[PMReg5:${mode}] Screenshot successfully taken! Size: ${(pngBuffer.length / 1024).toFixed(2)} KB`);
       if (!fs.existsSync('public')) fs.mkdirSync('public');
       fs.writeFileSync('public/rekap.png', pngBuffer);
       await browser.close();
@@ -388,19 +480,86 @@ async function capturePmreg5Screenshot() {
 
       const authHeader = 'Basic ' + Buffer.from(`${GOWA_USER}:${GOWA_PASS}`).toString('base64');
       const deviceId = await getActiveDeviceId(authHeader);
-      return await sendPmreg5Screenshot(pngBuffer, deviceId, authHeader);
+      return await sendPmreg5Screenshot(pngBuffer, deviceId, authHeader, { mode });
     } catch (error) {
-      console.error(`[PMReg5] ❌ Attempt ${attempt} failed:`, error.message);
-      if (browser) await browser.close().catch(()=> {});
+      console.error(`[PMReg5:${mode}] ❌ Attempt ${attempt} failed:`, error.message);
+      if (browser) await browser.close().catch(() => {});
       if (attempt >= MAX_RETRIES) {
-        console.error('[PMReg5] 🚨 Max retries reached.');
-        return { success: false }; // Continue to next script instead of exiting
+        console.error(`[PMReg5:${mode}] 🚨 Max retries reached.`);
+        return { success: false };
       }
       attempt++;
       await new Promise(res => setTimeout(res, 5000));
     }
   }
   return { success: false };
+}
+
+async function capturePmreg5Screenshot() {
+  if (!ENABLE_REKAP_HM) {
+    console.log('⏸️ [PAUSED] Pengiriman Rekap Monitoring HM Equipment (?tab=rekap) sedang dihentikan sementara (set ENABLE_REKAP_HM=true untuk mengaktifkan kembali).');
+    return { success: true, paused: true };
+  }
+  let url = `${APP_URL}/?hideNav=true&tab=rekap&screenshotMode=true&t=${Date.now()}`;
+  if (process.env.REPORT_MONTH) {
+    url += `&month=${encodeURIComponent(process.env.REPORT_MONTH)}`;
+  }
+  return captureAppSheetScreenshot({
+    mode: 'rekap',
+    targetUrl: url,
+    selector: '#rekap-report-sheet',
+    waitReadyFn: async (page) => {
+      logStep('[PMReg5:rekap] Menunggu data Rekap Monitoring HM selesai dimuat...');
+      await page.waitForSelector('#rekap-data-ready', { timeout: 120000 });
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    },
+    resizeViewport: (box) => ({
+      width: Math.max(1400, Math.ceil(box.width) + 32),
+      height: Math.ceil(box.height) + 32,
+      deviceScaleFactor: 2
+    }),
+    minBytes: 30000
+  });
+}
+
+async function captureVehicleScreenshot() {
+  const period = await detectLatestDataMonth();
+  let url = `${APP_URL}/?hideNav=true&tab=vehicle&screenshotMode=true&t=${Date.now()}`;
+  if (period?.month) {
+    url += `&month=${encodeURIComponent(period.month)}&targetDate=${encodeURIComponent(period.date)}`;
+    logStep(`[PMReg5:vehicle] Periode berdata terdeteksi: ${period.month} (transaksi terakhir ${period.date})`);
+  } else {
+    logStep('[PMReg5:vehicle] Tidak dapat mendeteksi periode berdata; memakai default bulan berjalan.');
+  }
+  return captureAppSheetScreenshot({
+    mode: 'vehicle',
+    targetUrl: url,
+    selector: '#excel-report-sheet',
+    waitReadyFn: async (page) => {
+      logStep('[PMReg5:vehicle] Tahan lebih lama untuk memastikan data fresh selesai di-fetch dari server...');
+      const isReady = await page.waitForFunction(() => {
+        const table = document.querySelector('#excel-report-sheet table');
+        if (!table) return false;
+        const rows = Array.from(table.querySelectorAll('tbody tr'));
+        if (rows.length < 5) return false;
+        return rows.some(r => {
+          const tds = r.querySelectorAll('td');
+          if (tds.length <= 8) return false;
+          const tx = parseInt(tds[8].innerText.trim(), 10);
+          return !isNaN(tx) && tx > 0;
+        });
+      }, { timeout: 240000, polling: 500 });
+      if (!isReady) throw new Error('Data rendering checks timed out or failed.');
+      logStep('[PMReg5:vehicle] Data terdeteksi masuk! Menahan 10 detik ekstra agar visual stabil...');
+      await new Promise(resolve => setTimeout(resolve, 10000));
+    },
+    resizeViewport: (box) => ({
+      width: 1400,
+      height: Math.ceil(box.height) + 100,
+      deviceScaleFactor: 2
+    }),
+    minBytes: 50000
+  });
 }
 
 
@@ -424,16 +583,30 @@ async function sendCmmsScreenshot(pngBuffer, deviceId, authHeader) {
   let caption = isDev ? `🧪 *[DEV TESTING - BUKAN DATA RESMI]*\n` : ``;
   caption += `*Update Running Hour Submission Monitoring ${isDev ? '(DEV SIMULATION)' : ''}*\n🗓️ ${dateFormatted} ⏰ ${timeFormatted} WIB`;
 
-  if (isDev && TARGET_GROUP_JIDS.length === 0) {
+  const rawCmmsTargets = (CMMS_TARGET_JIDS && CMMS_TARGET_JIDS.length > 0)
+    ? CMMS_TARGET_JIDS
+    : (process.env.CMMS_TARGET_JIDS
+      ? process.env.CMMS_TARGET_JIDS.split(',').map(s => s.trim()).filter(Boolean)
+      : TARGET_GROUP_JIDS);
+  const cmmsTargets = filterDevTargets(rawCmmsTargets, 'CMMS_TARGET_JIDS');
+
+  if (isDev && cmmsTargets.length === 0) {
     console.log('[DEV SAFETY GUARD] ✅ CMMS Screenshot saved locally to public/cmms_screenshot.png.');
     console.log('[DEV SAFETY GUARD] 🛡️ No WhatsApp messages sent to PROD. Simulation successful.');
     return { success: true, simulated: true };
   }
 
   let overallSuccess = true;
-  for (const groupId of TARGET_GROUP_JIDS) {
+  const uniqueCmmsTargets = stripBlockedJids(cmmsTargets, 'CMMS');
+  for (const groupId of uniqueCmmsTargets) {
+    const dedup = await hasAlreadySentInSlot({ jid: groupId, category: 'cmms', deviceId, authHeader });
+    if (dedup.duplicate) {
+      console.log(`[DEDUP] ⏭️ Skip CMMS -> ${groupId} (sudah terkirim ${dedup.ageMinutes} menit lalu pada ${dedup.timestamp})`);
+      continue;
+    }
+
     const formData = new FormData();
-    formData.append('phone', groupId.trim());
+    formData.append('phone', groupId);
     formData.append('caption', caption);
     const blob = new Blob([pngBuffer], { type: 'image/png' });
     formData.append('image', blob, `Running_Hour_Monitoring_HD.png`);
@@ -443,7 +616,7 @@ async function sendCmmsScreenshot(pngBuffer, deviceId, authHeader) {
     console.log(`\n[+] Sending CMMS Image to ${groupId.trim()}...`);
     const resp = await fetch(`${GOWA_URL}/send/image?device_id=${encodeURIComponent(deviceId)}`, {
       method: 'POST',
-      headers: { 'Authorization': authHeader },
+      headers: { 'Authorization': authHeader, 'X-Device-Id': deviceId },
       body: formData
     });
     const rawText = await resp.text();
@@ -483,21 +656,52 @@ async function captureCmmsScreenshot() {
       await page.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 1.5 });
       await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36');
       
-      logStep('Navigating to CMMS login page...');
-      await page.goto('https://cmms.ptpn4.co.id/dashboard', { waitUntil: 'networkidle2', timeout: 60000 });
+      logStep('Navigating to CMMS portal...');
+      await page.goto('https://cmms.ptpn4.co.id/', { waitUntil: 'networkidle2', timeout: 60000 });
+      await new Promise(r => setTimeout(r, 2000));
 
-      const currentUrl = page.url();
-      if (currentUrl.includes('login') || currentUrl.includes('signin') || currentUrl.includes('auth')) {
-        await page.waitForSelector('input[type="text"], input[name="nik"], input[name="username"], input[id="nik"], input[id="username"]', { timeout: 15000 });
-        const nikField = await page.$('input[name="nik"]') || await page.$('input[id="nik"]') || await page.$('input[type="text"]');
-        const passField = await page.$('input[type="password"]');
-        if (nikField) await nikField.type(process.env.CMMS_USER || '', { delay: 50 });
-        if (passField) await passField.type(process.env.CMMS_PASS || '', { delay: 50 });
-        
-        await Promise.all([
-          page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 30000 }),
-          page.keyboard.press('Enter')
-        ]);
+      let passField = await page.$('input[type="password"]');
+      if (!passField) {
+        const clickedSignIn = await page.evaluate(() => {
+          const candidates = Array.from(document.querySelectorAll('a, button, [role="button"]'));
+          for (const el of candidates) {
+            const t = (el.textContent || '').trim().toLowerCase();
+            if (t === 'sign in' || t === 'signin' || t === 'login' || t === 'log in' || t === 'masuk' || t.includes('sign in')) {
+              el.click();
+              return el.textContent.trim();
+            }
+          }
+          return null;
+        });
+        logStep(`Clicked Sign In button: ${clickedSignIn || '(not found)'}`);
+        await new Promise(r => setTimeout(r, 3000));
+      }
+
+      if (page.url().includes('login') || page.url().includes('signin') || page.url().includes('auth') || (await page.$('input[type="password"]'))) {
+        await page.waitForSelector('input[type="password"]', { timeout: 20000 });
+        const nikField = await page.$('input[name="nik"]') || await page.$('input[name="username"]') || await page.$('input[id="nik"]') || await page.$('input[id="username"]') || await page.$('input[type="text"]') || await page.$('input:not([type="password"]):not([type="hidden"]):not([type="checkbox"])');
+        passField = await page.$('input[type="password"]');
+        if (nikField) {
+          await nikField.click({ clickCount: 3 });
+          await nikField.type(process.env.CMMS_USER || '', { delay: 40 });
+        }
+        if (passField) {
+          await passField.click({ clickCount: 3 });
+          await passField.type(process.env.CMMS_PASS || '', { delay: 40 });
+        }
+
+        const submitBtn = await page.$('button[type="submit"]');
+        if (submitBtn) {
+          await Promise.all([
+            page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 30000 }).catch(() => {}),
+            submitBtn.click()
+          ]);
+        } else {
+          await Promise.all([
+            page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 30000 }).catch(() => {}),
+            page.keyboard.press('Enter')
+          ]);
+        }
       }
 
       await new Promise(r => setTimeout(r, 6000));
@@ -534,25 +738,45 @@ async function captureCmmsScreenshot() {
       }, absoluteY);
       await new Promise(r => setTimeout(r, 2000));
 
-      logStep('Searching for "Reg 5" to click...');
-      const clicked = await page.evaluate((headingY) => {
-        const els = Array.from(document.querySelectorAll('*')).reverse();
-        for (let el of els) {
-          if ((el.textContent || '').trim() === 'Reg 5') {
+      logStep('Searching for "Reg 5" to click (preferring left table row)...');
+      let drilledDown = false;
+      for (const preferLeftTable of [true, false]) {
+        const clicked = await page.evaluate((headingY, leftOnly) => {
+          const els = Array.from(document.querySelectorAll('*'));
+          for (const el of els) {
+            if ((el.textContent || '').trim() !== 'Reg 5') continue;
             const rect = el.getBoundingClientRect();
             const pageY = rect.top + window.scrollY;
-            if (pageY > headingY && pageY < headingY + 800) {
-              el.click();
-              return true;
-            }
+            if (pageY <= headingY || pageY >= headingY + 900) continue;
+            if (leftOnly && rect.left >= window.innerWidth * 0.6) continue;
+            const target = el.closest('button, a') || el;
+            target.click();
+            return `${el.tagName} (${Math.round(rect.left)},${Math.round(pageY)})`;
+          }
+          return null;
+        }, absoluteY, preferLeftTable);
+
+        if (clicked) {
+          logStep(`Clicked "Reg 5" [${clicked}]! Waiting for PKS drill-down...`);
+          try {
+            await page.waitForFunction(
+              () => {
+                const txt = document.body?.innerText || '';
+                return txt.includes('Peringkat PKS') || txt.includes('Kembali ke regional');
+              },
+              { timeout: 15000, polling: 400 }
+            );
+            drilledDown = true;
+            await new Promise(r => setTimeout(r, 2000));
+            break;
+          } catch {
+            logStep('Drill-down not detected yet after click; trying fallback candidate...');
           }
         }
-        return false;
-      }, absoluteY);
+      }
 
-      if (clicked) {
-        logStep('Clicked "Reg 5"! Waiting for drill-down to load...');
-        await new Promise(r => setTimeout(r, 6000));
+      if (!drilledDown) {
+        throw new Error('CMMS drill-down to Reg 5 (Peringkat PKS) did not activate.');
       }
 
       // Delete the legend row inside the red box ("delete in the red box" requested by user)
@@ -619,7 +843,11 @@ async function sendReminder(hourWIB) {
     message += `_Mohon kerjasamanya kepada seluruh unit untuk selalu disiplin melakukan *input* Logbook dan *update* Jam Jalan Mesin Pabrik secara rutin dan tepat waktu. Terima kasih!_\n\n`;
   }
 
-  if (isDev && TARGET_GROUP_JIDS.length === 0) {
+  const reminderTargets = ((hourWIB === 7 || hourWIB === 14) && !isDev && !process.env.TARGET_GROUP_JIDS)
+    ? Array.from(new Set([...TARGET_GROUP_JIDS, '120363427588107428@g.us']))
+    : TARGET_GROUP_JIDS;
+
+  if (isDev && reminderTargets.length === 0) {
     console.log('[DEV SAFETY GUARD] ✅ DEV reminder message generated:');
     console.log(message);
     console.log('[DEV SAFETY GUARD] 🛡️ No WhatsApp messages dispatched to PROD. Simulation successful.');
@@ -630,15 +858,23 @@ async function sendReminder(hourWIB) {
   const deviceId = await getActiveDeviceId(authHeader);
 
   let overallSuccess = true;
-  for (const groupId of TARGET_GROUP_JIDS) {
-    console.log(`\n[+] Sending text reminder to ${groupId.trim()}...`);
+  const reminderCategory = hourWIB === 7 ? 'reminder_07' : 'reminder_14';
+  const uniqueReminderTargets = stripBlockedJids(reminderTargets, `Reminder:${reminderCategory}`);
+  for (const groupId of uniqueReminderTargets) {
+    const dedup = await hasAlreadySentInSlot({ jid: groupId, category: reminderCategory, deviceId, authHeader });
+    if (dedup.duplicate) {
+      console.log(`[DEDUP] ⏭️ Skip Reminder (${reminderCategory}) -> ${groupId} (sudah terkirim ${dedup.ageMinutes} menit lalu pada ${dedup.timestamp})`);
+      continue;
+    }
+
+    console.log(`\n[+] Sending text reminder to ${groupId}...`);
     const formData = new URLSearchParams();
-    formData.append('phone', groupId.trim());
+    formData.append('phone', groupId);
     formData.append('message', message);
 
     const resp = await fetch(`${GOWA_URL}/send/message?device_id=${encodeURIComponent(deviceId)}`, {
       method: 'POST',
-      headers: { 'Authorization': authHeader, 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: { 'Authorization': authHeader, 'X-Device-Id': deviceId, 'Content-Type': 'application/x-www-form-urlencoded' },
       body: formData
     });
     const rawText = await resp.text();
@@ -671,7 +907,7 @@ async function sendBothReports() {
 }
 
 async function main() {
-  // --action=07:00 | 08:00 | 14:00 | 16:00 | all  (untuk cron yang presisi)
+  // --action=07:00 | 09:10 | 14:00 | 16:00 | all  (untuk cron yang presisi)
   const actionArg = process.argv.slice(2)
     .find(a => a.startsWith('--action='))
     ?.replace('--action=', '').trim();
@@ -690,7 +926,34 @@ async function main() {
       await sendReminder(14);
     } else if (actionArg === '07:00' || actionArg === '14:00') {
       result = await sendReminder(actionArg === '07:00' ? 7 : 14);
-    } else if (actionArg === '08:00' || actionArg === '16:00') {
+    } else if (actionArg === 'rekap') {
+      console.log('\n--- STARTING REKAP HM REPORT ---');
+      result = await capturePmreg5Screenshot();
+    } else if (actionArg === 'vehicle') {
+      console.log('\n--- STARTING VEHICLE LOGBOOK REPORT ---');
+      result = await captureVehicleScreenshot();
+    } else if (actionArg === 'cmms') {
+      if (!isDev && !process.env.CMMS_TARGET_JIDS) {
+        CMMS_TARGET_JIDS = ['120363041780234935@g.us', '6285250225496@s.whatsapp.net', '120363427588107428@g.us'];
+      }
+      console.log('\n--- STARTING CMMS-ONLY REPORT ---');
+      result = await captureCmmsScreenshot();
+    } else if (actionArg === '08:00' || actionArg === '09:10' || actionArg === '16:00') {
+      if (actionArg === '09:10' && !isDev) {
+        if (!process.env.TARGET_GROUP_JIDS) {
+          TARGET_GROUP_JIDS = ['120363041780234935@g.us', '6285250225496@s.whatsapp.net'];
+        }
+        if (!process.env.CMMS_TARGET_JIDS) {
+          CMMS_TARGET_JIDS = ['120363041780234935@g.us', '6285250225496@s.whatsapp.net', '120363427588107428@g.us'];
+        }
+      } else if (actionArg === '16:00' && !isDev) {
+        if (!process.env.TARGET_GROUP_JIDS) {
+          TARGET_GROUP_JIDS = ['120363041780234935@g.us', '120363427588107428@g.us'];
+        }
+        if (!process.env.CMMS_TARGET_JIDS) {
+          CMMS_TARGET_JIDS = ['120363041780234935@g.us', '120363427588107428@g.us'];
+        }
+      }
       result = await sendBothReports();
     } else {
       console.error(`❌ Action tidak dikenal: ${actionArg}`);

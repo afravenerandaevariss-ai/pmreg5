@@ -32,10 +32,10 @@ export default function SAPVerificationView({ equipments, currentUser }) {
   )));
 
   // ── Session-level caches (survive re-renders, reset on page refresh) ──────
-  const _cacheMasterEq    = useRef(null); // { data: [...] } — 17,277 rows, fetched once
+  const _cacheMasterEq    = useRef(null); // { data: [...] }: 17,277 rows, fetched once
   const _cacheMasterMap   = useRef(null); // raw master_map entries, fetched once
-  const _cacheIK17Base    = useRef(null); // ik17_parsed_data.json — 63k rows, fetched once
-  const _cacheIK17DB      = useRef({ data: null, ts: 0 }); // ik17_raw_data — TTL 60s
+  const _cacheIK17Base    = useRef(null); // ik17_parsed_data.json: 63k rows, fetched once
+  const _cacheIK17DB      = useRef({ data: null, ts: 0 }); // ik17_raw_data: TTL 60s
   const _cacheMonitoredEq = useRef(null); // all-time induk_eq_num+plant from daily_logs, fetched once
   const [filterPlant, setFilterPlant] = useState(() => (!isAdmin && currentUser?.plant ? currentUser.plant : 'ALL'));
   const [filterJenis, setFilterJenis] = useState('');
@@ -54,6 +54,10 @@ export default function SAPVerificationView({ equipments, currentUser }) {
   }, [isAdmin, currentUser?.plant]);
 
   const handleIK17Upload = async (e) => {
+    if (!isDevUser) {
+      e.target.value = '';
+      return;
+    }
     const file = e.target.files[0];
     if (!file) return;
     setIsUploadingIK17(true);
@@ -865,7 +869,7 @@ export default function SAPVerificationView({ equipments, currentUser }) {
               </label>
             </div>
 
-            {isAdmin && (
+            {isDevUser && (
               <>
                 <input
                   type="file"
@@ -877,7 +881,7 @@ export default function SAPVerificationView({ equipments, currentUser }) {
                 <button
                   onClick={() => ik17InputRef.current?.click()}
                   disabled={isProcessing || isUploadingIK17}
-                  title="Upload file IK17 dari SAP untuk sinkronisasi matrik verifikasi"
+                  title="Upload file IK17 dari SAP untuk sinkronisasi matrik verifikasi (Khusus DEV)"
                   className="bg-violet-600 hover:bg-violet-700 text-white px-3 py-2 sm:py-2.5 mt-5 sm:mt-0 rounded-2xl font-bold flex items-center justify-center transition-colors shadow-sm disabled:opacity-50 text-xs gap-1.5"
                 >
                   <Upload size={14} className={isUploadingIK17 ? 'animate-pulse' : ''} />

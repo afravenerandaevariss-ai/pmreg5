@@ -429,6 +429,96 @@ export const sapImageAnnotations = {
       label: { text: "Periksa nomor item 0140", side: 'right' }
     },
   ],
+  "/images/pm04/step_1.png": [
+    {
+      box: { x: 2.0, y: 26.1, w: 38.6, h: 36.3 },
+      label: { text: "Order Type PM04, Priority Medium, Equipment 1000174188 & Plng Plant 5F22", side: 'right' }
+    },
+  ],
+  "/images/pm04/step_2.png": [
+    {
+      box: { x: 29.2, y: 18.7, w: 41.8, h: 4.7 },
+      label: { text: "Uraian Pekerjaan: Penggantian Ducting Fiber Cyclone", side: 'above' }
+    },
+    {
+      box: { x: 71.4, y: 23.0, w: 4.4, h: 3.4 },
+      label: { text: "Status PCOM & Has Open Main Work", side: 'right' }
+    },
+    {
+      box: { x: 2.2, y: 49.2, w: 27.5, h: 11.1 },
+      label: { text: "Basic Dates: 01.01.2027 (Anggaran Tender Dini 2027)", side: 'right' }
+    },
+    {
+      box: { x: 28.9, y: 82.7, w: 14.2, h: 3.3 },
+      label: { text: "Control Key First Operation = EXT (External)", side: 'right' }
+    },
+  ],
+  "/images/pm04/step_3.png": [
+    {
+      box: { x: 14.7, y: 51.1, w: 8.6, h: 7.8 },
+      label: { text: "Pilih Tab Operations", side: 'above' }
+    },
+    {
+      box: { x: 1.8, y: 61.4, w: 9.8, h: 7.8 },
+      label: { text: "Pilih Subtab General (Act 0010, Ctrl Key EXT)", side: 'below' }
+    },
+  ],
+  "/images/pm04/step_4.png": [
+    {
+      box: { x: 21.4, y: 14.8, w: 32.5, h: 2.8 },
+      label: { text: "StdTextKey/ShrtText sesuai pekerjaan investasi", side: 'above' }
+    },
+    {
+      box: { x: 4.1, y: 18.3, w: 6.0, h: 3.1 },
+      label: { text: "Subtab General", side: 'left' }
+    },
+    {
+      box: { x: 21.5, y: 44.4, w: 45.3, h: 4.5 },
+      label: { text: "Services Line 10: Qty 1 AU, Gross Price 918.918.919, Cost Element 51101999", side: 'below' }
+    },
+  ],
+  "/images/pm04/step_5.png": [
+    {
+      box: { x: 27.4, y: 43.0, w: 10.2, h: 6.3 },
+      label: { text: "Subtab External", side: 'above' }
+    },
+    {
+      box: { x: 2.4, y: 61.0, w: 30.0, h: 4.3 },
+      label: { text: "Material Group wajib S999 (Jasa Investasi)", side: 'right' }
+    },
+    {
+      box: { x: 2.4, y: 65.1, w: 33.4, h: 5.1 },
+      label: { text: "Purchasing Group N07 / P051", side: 'right' }
+    },
+    {
+      box: { x: 2.7, y: 78.4, w: 35.0, h: 5.5 },
+      label: { text: "Requisitioner = Palpi", side: 'right' }
+    },
+  ],
+  "/images/pm04/step_5b.png": [
+    {
+      box: { x: 0.4, y: 94.0, w: 98.5, h: 2.2 },
+      label: { text: "No. 42: S999 JASA INVESTASI (Val. Class ZS99 / G/L 51101999 Beban Investasi)", side: 'above' }
+    },
+  ],
+  "/images/pm04/step_6.png": [
+    {
+      box: { x: 3.6, y: 80.0, w: 31.9, h: 5.3 },
+      label: { text: "Res./Purc. req. = Immediately (PR Otomatis Terbit)", side: 'right' }
+    },
+  ],
+  "/images/pm04/step_7.png": [
+    {
+      box: { x: 2.7, y: 58.1, w: 72.6, h: 7.3 },
+      label: { text: "WBS Element PC-27-5F22-05-23-01 & Project Definition PC-27-5F22", side: 'above' }
+    },
+  ],
+  "/images/pm04/step_error_budget.png": [
+    {
+      box: { x: 13.1, y: 79.5, w: 55.8, h: 17.9 },
+      label: { text: "Error in commitment check: Belum rilis budget oleh tim anggaran (tender dini)", side: 'above' }
+    },
+  ],
   "/images/iw32/step_1.png": [
     {
       box: { x: 39.1, y: 67.6, w: 33.8, h: 13 },
@@ -539,8 +629,8 @@ export const sapImageAnnotations = {
   ],
   "/images/iw39/step_5.png": [
     {
-      box: { x: 40.5, y: 7.7, w: 1.4, h: 4.1 },
-      label: { text: "Klik tombol Spreadsheet / Export Excel", side: 'above' }
+      box: { x: 2.1, y: 13.8, w: 10.8, h: 2.8 },
+      label: { text: "Klik Spreadsheet", side: 'right' }
     },
   ],
   "/images/zesthlc003pa/step_1.png": [
@@ -624,19 +714,19 @@ export const sapImageAnnotations = {
     },
   ],
   // ── IW32: penutupan teknis (TECO) & verifikasi di IW38 ────────────────────
-  // Layar IW32 dengan menu Order ➔ Complete terbuka. Kotak merah tercetak
+  // Layar IW32 dengan menu Order -> Complete terbuka. Kotak merah tercetak
   // menandai kolom deskripsi order yang akan ditutup.
   "/images/iw32/step_2.png": [
     {
       box: { x: 50.3, y: 28.8, w: 33.2, h: 2.8 },
-      label: { text: "Pilih Complete (technically) — Ctrl+F12", side: 'left' }
+      label: { text: "Pilih Complete (technically): Ctrl+F12", side: 'left' }
     },
     {
       box: { x: 28.25, y: 17.79, w: 36.18, h: 3.05 },
       label: { text: "Pastikan order yang ditutup: Perbaikan Separator 610", side: 'right' }
     },
   ],
-  // Layar IW38 "Change PM Orders: Selection of Orders" — sama dengan iw38/step_2.
+  // Layar IW38 "Change PM Orders: Selection of Orders": sama dengan iw38/step_2.
   "/images/iw32/step_3.png": [
     {
       box: { x: 0.96, y: 15.86, w: 40.03, h: 12.05 },
@@ -651,7 +741,7 @@ export const sapImageAnnotations = {
       label: { text: "Isi tanggal akhir Period", side: 'right' }
     },
   ],
-  // Layar IW38 parameter seleksi — sama dengan iw38/step_3.
+  // Layar IW38 parameter seleksi: sama dengan iw38/step_3.
   "/images/iw32/step_4.png": [
     {
       box: { x: 1, y: 18.95, w: 40, h: 3.32 },
@@ -677,7 +767,7 @@ export function getImageAnnotation(imagePath) {
   // Hanya kunci PERSIS yang dipakai. Pencocokan berdasarkan nama berkas pernah
   // dipakai sebagai cadangan, dan akibatnya gambar yang belum terdaftar
   // (mis. /images/iw32/step_2.png) mewarisi anotasi gambar lain yang kebetulan
-  // bernama step_2.png — keterangan pun menempel pada elemen yang salah.
+  // bernama step_2.png: keterangan pun menempel pada elemen yang salah.
   // Gambar tanpa entri sekarang sengaja tidak beranotasi.
   return sapImageAnnotations[normalized] || [];
 }

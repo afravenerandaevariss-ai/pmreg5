@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Script: setup_cron_ubuntu.sh
-# Purpose: Mengaktifkan penjadwalan kirim WA 100% di server Ubuntu (Tanpa Vercel)
-# Server: 43.134.84.59 (Ubuntu 24.04 LTS)
+# Purpose: Mengaktifkan penjadwalan kirim WA di server Ubuntu (opsional)
 # ==============================================================================
 
 set -e
@@ -91,7 +90,7 @@ echo "⏱️ Mengatur jadwal di Linux Crontab..."
 # Server ini memakai localtime Asia/Shanghai (CST, UTC+8), sedangkan WIB = UTC+7.
 # Selisihnya 1 jam. Maka jam cron harus memakai CST = WIB + 1.
 #   07:00 WIB = 08:00 CST  ->  0 8  * * *
-#   08:00 WIB = 09:00 CST  ->  0 9  * * *
+#   09:10 WIB = 10:10 CST  ->  10 10 * * *
 #   14:00 WIB = 15:00 CST  ->  0 15 * * *
 #   16:00 WIB = 17:00 CST  ->  0 17 * * *
 # Script run_wa_report.js tetap me-routing sendiri berdasarkan jam WIB,
@@ -128,13 +127,13 @@ cat << EOF >> "$CRON_TMP"
 # Server localtime = CST (UTC+8); WIB = UTC+7 (1 jam lebih awal)
 # Browser dipatok ke Chrome asli (bukan wrapper snap chromium-browser)
 CHROME_PATH=$CHROME_BIN
-# 1. 07:00 WIB & 14:00 WIB -> Reminder Teks (08:00 & 15:00 CST)
+# 1. 07:00 WIB & 14:00 WIB (PM Regional V + TEKNIK PKS N4R5) -> Reminder Teks (08:00 & 15:00 CST)
 #    --action dipatok eksplisit: tanpa ini routing bergantung pada jam WIB saat proses
 #    start, sehingga clock skew / cron yang tertunda bisa memilih aksi yang salah.
 0 8 * * * cd /var/www/pmreg5 && /usr/bin/node scripts/run_wa_report.js --action=07:00 >> /var/log/pmreg5/wa_report.log 2>&1
 0 15 * * * cd /var/www/pmreg5 && /usr/bin/node scripts/run_wa_report.js --action=14:00 >> /var/log/pmreg5/wa_report.log 2>&1
-# 2. 08:00 WIB & 16:00 WIB -> Laporan HD PMReg5 + CMMS (09:00 & 17:00 CST)
-0 9 * * * cd /var/www/pmreg5 && /usr/bin/node scripts/run_wa_report.js --action=08:00 >> /var/log/pmreg5/wa_report.log 2>&1
+# 2. 09:10 WIB (PMReg5: grup + 6285250225496; CMMS: grup + 6285250225496 + 120363427588107428@g.us) & 16:00 WIB (PM Regional V + TEKNIK PKS N4R5)
+10 10 * * * cd /var/www/pmreg5 && TARGET_GROUP_JIDS=120363041780234935@g.us,6285250225496@s.whatsapp.net CMMS_TARGET_JIDS=120363041780234935@g.us,6285250225496@s.whatsapp.net,120363427588107428@g.us /usr/bin/node scripts/run_wa_report.js --action=09:10 >> /var/log/pmreg5/wa_report.log 2>&1
 0 17 * * * cd /var/www/pmreg5 && /usr/bin/node scripts/run_wa_report.js --action=16:00 >> /var/log/pmreg5/wa_report.log 2>&1
 # <<< PMREG5 WA AUTO-SEND <<<
 EOF

@@ -68,6 +68,9 @@ export const supabase = createClient(envSupabaseUrl, envSupabaseAnonKey, {
   global: { fetch: apiFetch },
 });
 
+export const SUPABASE_ACTIVE_URL = envSupabaseUrl;
+export const SUPABASE_ACTIVE_ANON_KEY = envSupabaseAnonKey;
+
 // True in dev environment (by hostname or VITE_APP_ENV)
 export const IS_DEV_ENV = (typeof window !== 'undefined' && (
   window.location.hostname.includes('dev') || 

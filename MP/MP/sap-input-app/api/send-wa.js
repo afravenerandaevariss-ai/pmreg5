@@ -53,7 +53,7 @@ async function getSystemConfig(supabase, numericId) {
     .from('hierarchy_data')
     .select('data')
     .eq('id', numericId)
-    .single();
+    .maybeSingle();
   return data?.data || null;
 }
 
@@ -189,7 +189,8 @@ async function buildReportText(supabase) {
   return { text, list };
 }
 
-const PROD_GROUP_JIDS = ['120363430505509462@g.us'];
+const PROD_GROUP_JIDS = ['120363041780234935@g.us'];
+const BLOCKED_JIDS = ['120363430505509462'];
 const isDev = process.env.VITE_APP_ENV === 'dev' || 
               process.env.NODE_ENV === 'development' || 
               (supabaseUrl && supabaseUrl.includes('dev'));
@@ -221,11 +222,11 @@ export default async function handler(req, res) {
     // ─────────────────────────────────────────────────────────────
     if (isDev) {
       const forceOverride = req.query.force === 'true' || req.body?.force === true;
-      const devTarget = process.env.DEV_TARGET_WA || waConfig.targetPhone || '120363430505509462@g.us';
+      const devTarget = process.env.DEV_TARGET_WA || waConfig.targetPhone || '120363041780234935@g.us';
       if (!targetPhone) targetPhone = devTarget;
 
       // Hanya grup PROD resmi utama yang dilindungi secara ketat
-      const STRICT_PROD_GROUPS = ['120363430505509462'];
+      const STRICT_PROD_GROUPS = ['120363041780234935'];
       const isTargetingStrictProd = STRICT_PROD_GROUPS.some(id => String(targetPhone).includes(id));
       
       if (isTargetingStrictProd && !forceOverride) {
@@ -239,7 +240,16 @@ export default async function handler(req, res) {
       }
       console.log(`[DEV SEND] 🚀 Mengirim ke target: ${targetPhone} dari DEV server.`);
     } else {
-      if (!targetPhone) targetPhone = '120363430505509462@g.us';
+      if (!targetPhone) targetPhone = '120363041780234935@g.us';
+    }
+
+    if (BLOCKED_JIDS.some(b => String(targetPhone).includes(b))) {
+      console.warn(`[BLOCKLIST] 🚫 Blocked attempt to send WA to forbidden group (${targetPhone})`);
+      return res.status(403).json({
+        success: false,
+        blocked: true,
+        message: `Target ${targetPhone} diblokir permanen dan tidak boleh menerima pengiriman WhatsApp.`
+      });
     }
 
     const apiToken = process.env.FONNTE_TOKEN || waConfig.apiToken;
