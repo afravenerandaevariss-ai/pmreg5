@@ -285,3 +285,7 @@ grant execute on function
 commit;
 
 notify pgrst, 'reload schema';
+
+-- Tanda berhasil: baris ini harus muncul di panel Results.
+select '01_auth AKTIF' as status, count(*) as jumlah_akun, count(password_hash) as akun_siap_login
+  from public.app_users;
