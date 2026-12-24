@@ -33,7 +33,7 @@ skrip harus kosong.
 
 ## 4. Bot laporan WhatsApp di VPS
 
-Laporan 08:00 dan 16:00 membuka aplikasi, jadi sekarang perlu login:
+Laporan yang membuka aplikasi (rekap HM dan kendaraan) sekarang perlu login. Rekap HM sedang dijeda (`ENABLE_REKAP_HM`), jadi lakukan ini sebelum mengaktifkannya lagi atau memperbarui skrip di VPS:
 
 1. Di Settings > Tambah User, buat akun role **TRIAL (hanya baca)**, misalnya `BOT_LAPORAN`.
 2. Perbarui `/var/www/pmreg5/scripts/run_wa_report.js` di VPS.
