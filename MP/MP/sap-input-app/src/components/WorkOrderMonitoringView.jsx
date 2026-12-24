@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { supabase, IS_DEV_ENV } from '../lib/supabase';
+import { supabase, IS_DEV_ENV, apiFetch } from '../lib/supabase';
 import * as XLSX from 'xlsx';
 
 const T_PARSED_EXCEL = 'parsed_excel';
@@ -397,7 +397,7 @@ export default function WorkOrderMonitoringView({ currentUser }) {
 
       setUploadProgress(75);
 
-      const processRes = await fetch('/api/process-excel', {
+      const processRes = await apiFetch('/api/process-excel', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ session_id: sessionId, type })

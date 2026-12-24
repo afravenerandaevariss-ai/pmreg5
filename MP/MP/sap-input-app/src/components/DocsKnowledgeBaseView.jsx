@@ -1238,32 +1238,11 @@ export function parseStructuredEqCode(eqCode) {
             <p className="text-xs font-bold uppercase tracking-wider text-amber-700 mb-1">Admin &amp; Developer</p>
             <h1 className="text-3xl font-black text-slate-900">Manajemen Akun &amp; Keamanan Sandi</h1>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Autentikasi menggunakan standar hashing kriptografi <strong>SHA-256</strong> langsung pada browser klien menggunakan Web Crypto API sebelum disimpan ke database.
+              Kata sandi disimpan sebagai hash <strong>bcrypt</strong> dan diperiksa di database, bukan di browser. Sesi login berlaku 12 jam, dan akun terkunci 15 menit setelah 5 kali gagal login. Kata sandi minimal 16 karakter.
             </p>
-
-            <CodeSnippet
-              language="javascript"
-              title="Fungsi Kriptografi SHA-256 Hash Password"
-              code={`// Hashing sandi menggunakan Web Crypto API standar W3C:
-export async function hashPassword(plainText) {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(plainText);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-}`}
-            />
-
-            <CodeSnippet
-              language="sql"
-              title="Kueri Pembaruan Sandi & Otorisasi Pengguna"
-              code={`-- Mengubah sandi pengguna dengan hash SHA-256:
-UPDATE app_users 
-SET 
-  password_hash = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-  updated_at = NOW()
-WHERE nik = '13004627';`}
-            />
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Untuk mereset sandi pengguna, buka <strong>Settings &rarr; Daftar Pengguna Terdaftar &rarr; Edit</strong> lalu isi kolom Password. Pengguna wajib menggantinya saat login berikutnya.
+            </p>
           </div>
         );
 

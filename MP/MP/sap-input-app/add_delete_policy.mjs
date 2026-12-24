@@ -1,5 +1,5 @@
 ﻿import { Client } from 'ssh2';
-const SSH = { host: '43.134.84.59', port: 22, username: 'ubuntu', password: 'Akuhebat123#', readyTimeout: 30000 };
+const SSH = { host: '43.134.84.59', port: 22, username: 'ubuntu', password: process.env.SSH_PASS, readyTimeout: 30000 };
 function runCmd(conn, cmd) {
   return new Promise((resolve) => {
     let out = '';

@@ -63,7 +63,7 @@ jobs:
           # GoWA API credentials
           GOWA_URL: 'https://gowa.waterflai.my.id'
           GOWA_USER: 'admin'
-          GOWA_PASS: 'Sedap321#'
+          GOWA_PASS: '${{ secrets.GOWA_PASS }}'
           # WhatsApp target group
           TARGET_GROUP_JIDS: '120363430505509462@g.us'
           # Chrome path on Ubuntu runner

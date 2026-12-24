@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Send, CheckCircle2, AlertCircle, Copy, ExternalLink, Settings, Clock, Smartphone, MessageSquare, ShieldCheck, Image as ImageIcon } from 'lucide-react';
 import { toPng } from 'html-to-image';
+import { apiFetch } from '../lib/supabase';
 import { fetchWAConfig, saveWAConfig, fetchWALogs, saveWALog } from '../lib/supabaseService';
 
 export default function WhatsAppSenderModal({ isOpen, onClose, summaryData, targetInputDate }) {
@@ -18,7 +19,7 @@ export default function WhatsAppSenderModal({ isOpen, onClose, summaryData, targ
   const [apiToken, setApiToken] = useState('');
   const [gowaUrl, setGowaUrl] = useState('https://gowa.afratarigan.my.id');
   const [gowaUser, setGowaUser] = useState('admin');
-  const [gowaPass, setGowaPass] = useState('Sedap321#');
+  const [gowaPass, setGowaPass] = useState('');
   const [gowaDevice, setGowaDevice] = useState('6285135734210@s.whatsapp.net');
   const [autoSendEnabled, setAutoSendEnabled] = useState(!isDev);
   const [sendTime, setSendTime] = useState('07:00, 08:00, 14:00 & 16:00 WIB');
@@ -174,7 +175,7 @@ export default function WhatsAppSenderModal({ isOpen, onClose, summaryData, targ
     setSending(true);
     setStatusMsg(null);
     try {
-      const res = await fetch('/api/send-wa?force=true', {
+      const res = await apiFetch('/api/send-wa?force=true', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -246,7 +247,7 @@ export default function WhatsAppSenderModal({ isOpen, onClose, summaryData, targ
         ? `🧪 *[DEV TESTING - devpmreg5.afratarigan.my.id]*\n*Monitoring Transaksi Logbook REGIONAL 5*\n*Update ${timeStr} WIB*\n\n_Laporan rekap kendaraan format HD Gambar via GoWA Gateway._`
         : `*Monitoring Transaksi Logbook REGIONAL 5*\n*Update ${timeStr} WIB*\n\n_Laporan otomatis format HD Gambar via GoWA Gateway._`;
 
-      const res = await fetch('/api/send-wa?force=true', {
+      const res = await apiFetch('/api/send-wa?force=true', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -534,7 +535,7 @@ export default function WhatsAppSenderModal({ isOpen, onClose, summaryData, targ
                       type="password"
                       value={gowaPass}
                       onChange={e => setGowaPass(e.target.value)}
-                      placeholder="Sedap321#"
+                      placeholder="Password gateway"
                       className="w-full px-2.5 py-1.5 border border-slate-300 rounded-xl text-xs font-semibold"
                     />
                   </div>

@@ -24,7 +24,7 @@ for (const envFile of envPaths) {
 
 const GOWA_URL = process.env.GOWA_URL || 'https://gowa.afratarigan.my.id';
 const GOWA_USER = process.env.GOWA_USER || 'Admin';
-const GOWA_PASS = process.env.GOWA_PASS || 'Akuhebat#1';
+const GOWA_PASS = process.env.GOWA_PASS;
 
 // ─────────────────────────────────────────────────────────────
 // SAFETY GUARD: STRICT DEV / PROD ISOLATION
@@ -268,6 +268,24 @@ async function sendPmreg5Screenshot(pngBuffer, deviceId, authHeader) {
   return { success: overallSuccess };
 }
 
+// Aplikasi hanya menampilkan data setelah login, jadi bot memakai akun TRIAL
+// (hanya baca) miliknya sendiri: REPORT_BOT_NIK dan REPORT_BOT_PASSWORD.
+async function loginReportBot() {
+  const { REPORT_BOT_NIK, REPORT_BOT_PASSWORD, VITE_SUPABASE_ANON_KEY } = process.env;
+  if (!REPORT_BOT_NIK || !REPORT_BOT_PASSWORD) {
+    throw new Error('REPORT_BOT_NIK / REPORT_BOT_PASSWORD belum diatur di .env');
+  }
+  const url = process.env.VITE_SUPABASE_URL || 'https://pabnvxlvrussdfhisxzn.supabase.co';
+  const res = await fetch(`${url}/rest/v1/rpc/app_login`, {
+    method: 'POST',
+    headers: { 'apikey': VITE_SUPABASE_ANON_KEY || '', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_nik: REPORT_BOT_NIK, p_password: REPORT_BOT_PASSWORD }),
+  });
+  const data = await res.json();
+  if (!data.token) throw new Error(`Login bot laporan gagal: ${data.error || data.message || res.status}`);
+  return data.token;
+}
+
 async function capturePmreg5Screenshot() {
   const period = await detectLatestDataMonth();
   let url = `${APP_URL}/?hideNav=true&tab=vehicle&screenshotMode=true&t=${Date.now()}`;
@@ -314,9 +332,12 @@ async function capturePmreg5Screenshot() {
       
       if (APP_URL.includes('devpmreg5') || process.env.HTTP_AUTH_USER) {
         const u = process.env.HTTP_AUTH_USER || 'Admin';
-        const p = process.env.HTTP_AUTH_PASS || 'Akuhebat#1';
+        const p = process.env.HTTP_AUTH_PASS || '';
         await page.authenticate({ username: u, password: p });
       }
+
+      const botToken = await loginReportBot();
+      await page.evaluateOnNewDocument((t) => localStorage.setItem('sapApp_session_token', t), botToken);
 
       logStep('[PMReg5] Membuka halaman dan menunggu load awal...');
       // networkidle0 TIDAK dipakai: app melakukan polling/upsert berkala sehingga
@@ -470,8 +491,8 @@ async function captureCmmsScreenshot() {
         await page.waitForSelector('input[type="text"], input[name="nik"], input[name="username"], input[id="nik"], input[id="username"]', { timeout: 15000 });
         const nikField = await page.$('input[name="nik"]') || await page.$('input[id="nik"]') || await page.$('input[type="text"]');
         const passField = await page.$('input[type="password"]');
-        if (nikField) await nikField.type('19010048', { delay: 50 });
-        if (passField) await passField.type('123', { delay: 50 });
+        if (nikField) await nikField.type(process.env.CMMS_USER || '', { delay: 50 });
+        if (passField) await passField.type(process.env.CMMS_PASS || '', { delay: 50 });
         
         await Promise.all([
           page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 30000 }),

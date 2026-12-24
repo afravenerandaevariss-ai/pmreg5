@@ -1,0 +1,63 @@
+# Penerapan perbaikan keamanan
+
+Urutannya penting. Setelah langkah 3, versi lama aplikasi tidak bisa login lagi.
+
+## 0. Ganti kredensial yang sudah bocor
+
+Repositori ini pernah publik dan memuat kredensial di kode serta riwayat commit.
+Menghapusnya dari kode tidak cukup; nilainya harus diganti.
+
+- [ ] Ubah repositori GitHub menjadi **private**
+- [ ] Password database Supabase (Settings > Database)
+- [ ] Password SSH `ubuntu` di VPS; lebih baik pakai SSH key dan matikan login password
+- [ ] Password gateway GoWA
+- [ ] Password akun CMMS yang dipakai bot laporan
+- [ ] Token GitHub di `git remote -v`: cabut, lalu `git remote set-url origin https://github.com/<owner>/<repo>.git`
+
+## 1. Siapkan database dan environment
+
+1. Jalankan `01_auth.sql` di Supabase > SQL Editor. Aplikasi lama tetap berjalan.
+2. Di Vercel > Environment Variables, isi `GOWA_USER` dan `GOWA_PASS` (nilai baru).
+   `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` tetap diperlukan.
+
+## 2. Deploy frontend
+
+Push ke `main`, lalu login dengan akun **DEV** dan ganti sandinya. Akun master
+`Admin` yang dulu tertanam di kode tidak berlaku lagi.
+
+## 3. Kunci tabel
+
+Jalankan `02_lockdown.sql`. Skrip menolak berjalan bila belum ada akun DEV yang
+mengganti sandi. Kolom password teks asli dihapus permanen. Hasil kueri di akhir
+skrip harus kosong.
+
+## 4. Bot laporan WhatsApp di VPS
+
+Laporan 08:00 dan 16:00 membuka aplikasi, jadi sekarang perlu login:
+
+1. Di Settings > Tambah User, buat akun role **TRIAL (hanya baca)**, misalnya `BOT_LAPORAN`.
+2. Perbarui `/var/www/pmreg5/scripts/run_wa_report.js` di VPS.
+3. Tambahkan ke `/var/www/pmreg5/.env`: `REPORT_BOT_NIK`, `REPORT_BOT_PASSWORD`,
+   `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `GOWA_USER`, `GOWA_PASS`,
+   `CMMS_USER`, `CMMS_PASS`.
+
+## 5. Bagikan sandi baru
+
+Semua pengguna wajib mengganti sandi saat login berikutnya. Karena sandi lama
+pernah terbuka, orang lain bisa mendahului pemiliknya. Untuk akun ADMIN dan DEV,
+reset lewat Settings dan sampaikan sandi sementaranya langsung ke orangnya.
+
+## Skrip bantu
+
+Skrip di folder ini membaca kredensial dari environment (`SSH_PASS`,
+`DATABASE_URL`, `GOWA_PASS`, `CMMS_USER`, `CMMS_PASS`). Simpan di `.env.local`:
+
+```
+node --env-file=.env.local check_logs.mjs
+```
+
+## Memeriksa log
+
+```sql
+select at, nik, action, target from app_audit_log order by at desc limit 100;
+```

@@ -74,7 +74,7 @@ export default async function handler(req, res) {
     const apiToken = req.query.token || req.body?.token || waConfig.apiToken || process.env.FONNTE_TOKEN;
     const gowaUrl = req.query.gowaUrl || waConfig.gowaUrl || 'https://gowa.afratarigan.my.id';
     const gowaUser = req.query.gowaUser || waConfig.gowaUser || 'admin';
-    const gowaPass = req.query.gowaPass || waConfig.gowaPass || 'Sedap321#';
+    const gowaPass = req.query.gowaPass || waConfig.gowaPass;
 
     if (provider === 'gowa') {
       const authHeader = 'Basic ' + Buffer.from(`${gowaUser}:${gowaPass}`).toString('base64');

@@ -38,7 +38,35 @@ if (!envSupabaseUrl || !envSupabaseUrl.includes('supabase.co')) {
   envSupabaseAnonKey = SUPABASE_CLOUD_ANON_KEY;
 }
 
-export const supabase = createClient(envSupabaseUrl, envSupabaseAnonKey);
+// ── Sesi login ──────────────────────────────────────────────────────────────
+// Token acak dari RPC app_login. Dikirim di setiap request agar kebijakan RLS
+// di database bisa mengenali pengguna (lihat security/01_auth.sql).
+const SESSION_KEY = 'sapApp_session_token';
+
+export function getSessionToken() {
+  try { return localStorage.getItem(SESSION_KEY); } catch { return null; }
+}
+
+export function setSessionToken(token) {
+  try {
+    if (token) localStorage.setItem(SESSION_KEY, token);
+    else localStorage.removeItem(SESSION_KEY);
+  } catch { /* storage tidak tersedia */ }
+}
+
+/** fetch() yang menyertakan sesi. Hanya untuk Supabase dan /api milik sendiri. */
+export function apiFetch(input, init = {}) {
+  const token = getSessionToken();
+  if (!token) return fetch(input, init);
+  const headers = new Headers(init.headers);
+  headers.set('x-app-session', token);
+  return fetch(input, { ...init, headers });
+}
+
+export const supabase = createClient(envSupabaseUrl, envSupabaseAnonKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
+  global: { fetch: apiFetch },
+});
 
 // True in dev environment (by hostname or VITE_APP_ENV)
 export const IS_DEV_ENV = (typeof window !== 'undefined' && (

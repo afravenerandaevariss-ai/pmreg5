@@ -23,7 +23,7 @@ if (TARGET_PHONE && TARGET_PHONE.startsWith('0')) {
 }
 const GOWA_URL = process.env.GOWA_URL || 'https://gowa.afratarigan.my.id';
 const GOWA_USER = process.env.GOWA_USER || 'Admin';
-const GOWA_PASS = process.env.GOWA_PASS || 'Akuhebat#1';
+const GOWA_PASS = process.env.GOWA_PASS;
 
 const NIK = process.env.WEB_NIK || '19010048';
 const PASS = process.env.WEB_PASS || 'ikatanistripenerbanganindonesia';

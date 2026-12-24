@@ -8,7 +8,7 @@ const TEMP_PATH = path.join(__dirname, '..', 'public', 'cmms_screenshot.png');
 
 const GOWA_URL = 'https://gowa.waterflai.my.id';
 const GOWA_USER = 'admin';
-const GOWA_PASS = 'Sedap321#';
+const GOWA_PASS = process.env.GOWA_PASS;
 const TARGET_JID = '120363430505509462@g.us';
 const CAPTION = 'Update Running Hour Submission Monitoring';
 
@@ -49,8 +49,8 @@ async function main() {
     const nikField = await page.$('input[name="nik"]') || await page.$('input[id="nik"]') || await page.$('input[type="text"]');
     const passField = await page.$('input[type="password"]');
     
-    if (nikField) await nikField.type('19010048', { delay: 50 });
-    if (passField) await passField.type('123', { delay: 50 });
+    if (nikField) await nikField.type(process.env.CMMS_USER, { delay: 50 });
+    if (passField) await passField.type(process.env.CMMS_PASS, { delay: 50 });
     
     console.log('[5] Submitting login form...');
     await Promise.all([

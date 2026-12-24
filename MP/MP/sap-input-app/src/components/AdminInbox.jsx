@@ -1,9 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { fetchLiveChats, saveLiveChats } from '../lib/supabaseService';
-import { supabase, IS_DEV_ENV } from '../lib/supabase';
-
-const T_HIERARCHY = 'hierarchy_data';
-
 import { Send, User } from 'lucide-react';
 
 export default function AdminInbox({ currentUser }) {
@@ -14,20 +10,16 @@ export default function AdminInbox({ currentUser }) {
   const messagesEndRef = useRef(null);
 
   const loadChats = async () => {
-    const { data } = await fetchLiveChats();
+    const { data } = await fetchLiveChats(true);
     setChats(data || []);
     setLoading(false);
   };
 
   useEffect(() => {
     loadChats();
-    const channel = supabase
-      .channel(`public:${T_HIERARCHY}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: T_HIERARCHY, filter: 'id=eq.11' }, (payload) => {
-        setChats(payload.new.data || []);
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    // Realtime tidak membawa sesi login, jadi pesan baru diambil berkala.
+    const timer = setInterval(loadChats, 15000);
+    return () => clearInterval(timer);
   }, []);
 
   const markAsRead = async (nik) => {
