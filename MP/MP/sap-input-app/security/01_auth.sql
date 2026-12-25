@@ -13,8 +13,18 @@ create extension if not exists pgcrypto with schema extensions;
 
 -- ── Kolom baru di app_users ────────────────────────────────────────────────
 alter table public.app_users add column if not exists password_hash text;
--- Semua password lama pernah bisa dibaca publik, jadi semuanya wajib diganti.
-alter table public.app_users add column if not exists must_change_password boolean not null default true;
+-- Atas keputusan pemilik aplikasi, dari akun lama hanya DEV yang wajib ganti sandi.
+-- Password akun lain pernah bisa dibaca publik; reset lewat Settings bila perlu.
+-- Akun baru dan akun yang direset tetap wajib ganti. Blok ini hanya berlaku sekali.
+do $$
+begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public'
+              and table_name = 'app_users' and column_name = 'must_change_password') then
+    return;
+  end if;
+  alter table public.app_users add column must_change_password boolean not null default true;
+  update public.app_users set must_change_password = false where upper(trim(role)) is distinct from 'DEV';
+end $$;
 alter table public.app_users add column if not exists password_changed_at timestamptz;
 alter table public.app_users alter column password drop not null;
 
@@ -29,7 +39,7 @@ begin
   if new.password is not null
      and (tg_op = 'INSERT' or new.password is distinct from old.password) then
     new.password_hash := extensions.crypt(new.password, extensions.gen_salt('bf', 10));
-    new.must_change_password := true;
+    new.must_change_password := upper(trim(new.role)) is not distinct from 'DEV';
   end if;
   return new;
 end $$;

@@ -41,11 +41,12 @@ Laporan yang membuka aplikasi (rekap HM dan kendaraan) sekarang perlu login. Rek
    `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `GOWA_USER`, `GOWA_PASS`,
    `CMMS_USER`, `CMMS_PASS`.
 
-## 5. Bagikan sandi baru
+## 5. Sandi pengguna
 
-Semua pengguna wajib mengganti sandi saat login berikutnya. Karena sandi lama
-pernah terbuka, orang lain bisa mendahului pemiliknya. Untuk akun ADMIN dan DEV,
-reset lewat Settings dan sampaikan sandi sementaranya langsung ke orangnya.
+Hanya akun DEV yang wajib mengganti sandi saat login berikutnya. Akun lain tetap
+memakai sandi lamanya. Karena sandi lama pernah terbuka, siapa pun yang pernah
+menyalinnya masih bisa masuk. Reset akun ADMIN lewat Settings sesegera mungkin;
+akun yang direset wajib mengganti sandi saat login.
 
 ## Pindah ke project Supabase baru
 
