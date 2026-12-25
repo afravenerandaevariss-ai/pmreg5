@@ -282,6 +282,18 @@ grant execute on function
   public.app_delete_user(text)
   to anon, authenticated;
 
+-- Data hasil impor membawa id sendiri, jadi penghitung id dimajukan agar unggahan
+-- PDF berikutnya tidak bentrok.
+do $$
+declare v_seq text;
+begin
+  if to_regclass('public.pdf_uploads') is null then return; end if;
+  v_seq := pg_get_serial_sequence('public.pdf_uploads', 'id');
+  if v_seq is null then return; end if;
+  perform setval(v_seq, greatest((select coalesce(max(id), 0) from public.pdf_uploads) + 1,
+                                 nextval(v_seq)), false);
+end $$;
+
 commit;
 
 notify pgrst, 'reload schema';

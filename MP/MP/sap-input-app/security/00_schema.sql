@@ -120,6 +120,14 @@ begin
 end $$;
 revoke all on public.app_users from anon, authenticated;
 
+-- Bucket privat untuk file Excel yang diunggah; kebijakannya dibuat 02_lockdown.sql.
+do $$
+begin
+  if to_regclass('storage.buckets') is null then return; end if;
+  insert into storage.buckets (id, name, public) values ('excel_uploads', 'excel_uploads', false)
+    on conflict (id) do nothing;
+end $$;
+
 commit;
 
 notify pgrst, 'reload schema';

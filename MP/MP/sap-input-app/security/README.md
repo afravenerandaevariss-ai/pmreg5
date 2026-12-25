@@ -47,6 +47,23 @@ Semua pengguna wajib mengganti sandi saat login berikutnya. Karena sandi lama
 pernah terbuka, orang lain bisa mendahului pemiliknya. Untuk akun ADMIN dan DEV,
 reset lewat Settings dan sampaikan sandi sementaranya langsung ke orangnya.
 
+## Pindah ke project Supabase baru
+
+Pakai urutan ini bila pemilik database lama tidak bisa dihubungi. Database lama hanya dibaca.
+
+1. Buat project baru, lalu jalankan `00_schema.sql` di SQL Editor project **baru**.
+2. Di folder `sap-input-app`, jalankan `node security/migrate_data.mjs`. Isi URL
+   project dan secret key saat diminta. Hasilnya harus `SELESAI`.
+3. Jalankan `01_auth.sql`. `akun_siap_login` harus sama dengan `jumlah_akun`.
+4. Di Vercel, isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` (publishable key)
+   dari project baru, lalu deploy ulang. Keduanya wajib diisi; kalau kosong,
+   aplikasi kembali memakai database lama.
+5. Login dengan akun DEV, ganti sandinya, lalu jalankan `02_lockdown.sql`.
+
+Sandi lama tidak ikut disalin. Sandi awal tiap akun ada di `pmreg5-sandi-awal.csv`
+di folder pengguna Windows. Bagikan langsung ke orangnya, lalu hapus filenya.
+Data yang diisi di aplikasi lama setelah penyalinan tidak ikut pindah.
+
 ## Skrip bantu
 
 Skrip di folder ini membaca kredensial dari environment (`SSH_PASS`,
