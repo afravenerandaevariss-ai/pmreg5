@@ -1,4 +1,4 @@
-﻿import fs from 'fs';
+import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import puppeteer from 'puppeteer-core';
@@ -682,11 +682,11 @@ async function captureCmmsScreenshot() {
         const nikField = await page.$('input[name="nik"]') || await page.$('input[name="username"]') || await page.$('input[id="nik"]') || await page.$('input[id="username"]') || await page.$('input[type="text"]') || await page.$('input:not([type="password"]):not([type="hidden"]):not([type="checkbox"])');
         passField = await page.$('input[type="password"]');
         if (nikField) {
-          await nikField.click({ clickCount: 3 });
+          await nikField.click({ count: 3 });
           await nikField.type(process.env.CMMS_USER || '', { delay: 40 });
         }
         if (passField) {
-          await passField.click({ clickCount: 3 });
+          await passField.click({ count: 3 });
           await passField.type(process.env.CMMS_PASS || '', { delay: 40 });
         }
 

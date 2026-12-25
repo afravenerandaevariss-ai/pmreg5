@@ -47,8 +47,8 @@ async function main() {
 
   console.log('[5] NIK input found:', !!nikInput, '| Pass input found:', !!passInput);
 
-  if (nikInput) { await nikInput.click({ clickCount: 3 }); await nikInput.type(process.env.CMMS_USER, { delay: 80 }); }
-  if (passInput) { await passInput.click({ clickCount: 3 }); await passInput.type(process.env.CMMS_PASS, { delay: 80 }); }
+  if (nikInput) { await nikInput.click({ count: 3 }); await nikInput.type(process.env.CMMS_USER, { delay: 80 }); }
+  if (passInput) { await passInput.click({ count: 3 }); await passInput.type(process.env.CMMS_PASS, { delay: 80 }); }
 
   // Klik tombol submit
   const submitBtn = await page.$('button[type="submit"]') || await page.$('input[type="submit"]') || await page.$('button');
