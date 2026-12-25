@@ -60,8 +60,9 @@ Pakai urutan ini bila pemilik database lama tidak bisa dihubungi. Database lama 
    aplikasi kembali memakai database lama.
 5. Login dengan akun DEV, ganti sandinya, lalu jalankan `02_lockdown.sql`.
 
-Sandi lama tidak ikut disalin. Sandi awal tiap akun ada di `pmreg5-sandi-awal.csv`
-di folder pengguna Windows. Bagikan langsung ke orangnya, lalu hapus filenya.
+Hanya akun DEV yang mendapat sandi awal baru, tersimpan di `pmreg5-sandi-awal.csv`
+di folder pengguna Windows. Hapus file itu setelah sandinya diganti. Akun lain
+tetap memakai sandi lamanya.
 Data yang diisi di aplikasi lama setelah penyalinan tidak ikut pindah.
 
 ## Skrip bantu

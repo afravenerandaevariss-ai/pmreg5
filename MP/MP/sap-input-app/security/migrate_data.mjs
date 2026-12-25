@@ -4,9 +4,9 @@
 //   node security/migrate_data.mjs --cek     (hanya membaca dan menghitung)
 //   node security/migrate_data.mjs           (menyalin)
 //
-// Database lama hanya dibaca. Password lama tidak ikut dibaca maupun disalin
-// karena pernah terbuka untuk publik; tiap akun mendapat sandi awal acak yang
-// ditulis ke file CSV di luar repo. Aman diulang kalau terputus di tengah jalan.
+// Database lama hanya dibaca. Akun DEV mendapat sandi awal acak yang ditulis ke
+// file CSV di luar repo; akun lain tetap memakai sandi lamanya.
+// Aman diulang kalau terputus di tengah jalan.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -97,13 +97,17 @@ const csvCell = (v) => `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replaceAll
 
 async function copyUsers(oldApi, newApi) {
   const table = { name: 'app_users', key: ['nik'], page: 1000 };
-  const users = await download(oldApi, table, 'nik,role,plant,name,jabatan,unit_name');
+  const users = await download(oldApi, table, 'nik,role,plant,name,jabatan,unit_name,password');
   const existing = new Set((await (await newApi('app_users?select=nik')).json()).map((u) => u.nik));
-  const fresh = users.filter((u) => !existing.has(u.nik)).map((u) => ({ ...u, password: randomPassword() }));
-  if (fresh.length) {
+  const fresh = users.filter((u) => !existing.has(u.nik));
+  const reset = fresh.filter((u) => u.role?.trim().toUpperCase() === 'DEV' || !u.password);
+  for (const u of reset) u.password = randomPassword();
+  if (reset.length) {
     // CSV ditulis lebih dulu: kalau pengiriman gagal, tidak ada akun yang sandinya hilang.
     if (!fs.existsSync(CSV)) fs.writeFileSync(CSV, '\uFEFF"NIK","Nama","Role","Plant","Sandi awal"\r\n', { mode: 0o600 });
-    fs.appendFileSync(CSV, fresh.map((u) => [u.nik, u.name, u.role, u.plant, u.password].map(csvCell).join(',') + '\r\n').join(''));
+    fs.appendFileSync(CSV, reset.map((u) => [u.nik, u.name, u.role, u.plant, u.password].map(csvCell).join(',') + '\r\n').join(''));
+  }
+  if (fresh.length) {
     await newApi('app_users', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(fresh) });
   }
   return users.length;
@@ -164,4 +168,4 @@ for (const t of TABLES) {
 await report('app_users', await copyUsers(oldApi, newApi));
 
 if (mismatch) stop(`${mismatch} tabel jumlahnya berbeda. Jangan lanjut ke 01_auth.sql.`);
-console.log(`\nSELESAI. Semua jumlah baris cocok.\nSandi awal: ${CSV}\nFile itu rahasia. Hapus setelah sandinya dibagikan.`);
+console.log(`\nSELESAI. Semua jumlah baris cocok.\nSandi awal akun DEV: ${CSV}\nFile itu rahasia. Hapus setelah sandinya dibagikan.`);
