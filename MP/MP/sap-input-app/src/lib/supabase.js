@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
+import { resolveSupabaseConfig } from './supabaseProject.js';
 
-// Production Cloud Database with full data (7,503 daily logs & 17,277 equipment records)
+// Arsip database lama; dipakai security/migrate_data.mjs sebagai sumber salinan.
 export const SUPABASE_CLOUD_URL = 'https://pabnvxlvrussdfhisxzn.supabase.co';
 export const SUPABASE_CLOUD_ANON_KEY = 'sb_publishable_btvgcbyES8_4w5x3dE-atg_kYfUAii4';
 
@@ -32,10 +33,11 @@ try {
   // Ignore
 }
 
-// Fallback safety: ensure URL is always pointing to Supabase Cloud, never local/VPS dead PostgREST
-if (!envSupabaseUrl || !envSupabaseUrl.includes('supabase.co')) {
-  envSupabaseUrl = SUPABASE_CLOUD_URL;
-  envSupabaseAnonKey = SUPABASE_CLOUD_ANON_KEY;
+// Env lama/kosong diarahkan ke project aktif (lihat supabaseProject.js).
+{
+  const resolved = resolveSupabaseConfig(envSupabaseUrl, envSupabaseAnonKey);
+  envSupabaseUrl = resolved.url;
+  envSupabaseAnonKey = resolved.key;
 }
 
 // ── Sesi login ──────────────────────────────────────────────────────────────

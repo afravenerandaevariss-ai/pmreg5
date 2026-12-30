@@ -88,8 +88,8 @@ jobs:
           APP_URL: 'https://pmreg5.afratarigan.my.id'
           
           # Supabase (sumber data logbook PROD)
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://pabnvxlvrussdfhisxzn.supabase.co' }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_btvgcbyES8_4w5x3dE-atg_kYfUAii4' }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://btbodyqlbnsedfrkseao.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_Kg-fD2W2oB9CDzhAewIo6Q_4Yka5SFk' }}
           # GoWA API (pengiriman WhatsApp)
           GOWA_URL: ${{ secrets.GOWA_URL || 'https://gowa.afratarigan.my.id' }}
           GOWA_USER: ${{ secrets.GOWA_USER }}

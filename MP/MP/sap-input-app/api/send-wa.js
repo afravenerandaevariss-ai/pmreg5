@@ -1,7 +1,11 @@
 import fs from 'fs';
 import { requireRole } from './_auth.js';
+import { resolveSupabaseConfig } from '../src/lib/supabaseProject.js';
 
-const supabaseUrl = process.env.VITE_SUPABASE_URL || '';
+const { url: supabaseUrl } = resolveSupabaseConfig(
+  process.env.VITE_SUPABASE_URL,
+  process.env.VITE_SUPABASE_ANON_KEY,
+);
 
 // App base URL for this environment (used in WA report footer etc.)
 const appBaseUrl = process.env.VITE_APP_BASE_URL || supabaseUrl.replace('https://', 'https://');
