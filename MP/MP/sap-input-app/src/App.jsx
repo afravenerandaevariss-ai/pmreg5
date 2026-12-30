@@ -19,6 +19,7 @@ import AdminInbox from './components/AdminInbox';
 import KnowledgeBaseManager from './components/KnowledgeBaseManager';
 import DocsKnowledgeBaseView from './components/DocsKnowledgeBaseView';
 import { supabase, IS_DEV_ENV } from './lib/supabase';
+import { clearSession, getSessionToken, setSessionToken } from './lib/session';
 
 const T_MASTER_EQ   = 'master_equipment';
 const T_HIERARCHY   = 'hierarchy_data';
@@ -37,7 +38,8 @@ import {
   updateUser,
   deleteUser,
   fetchAllUsers,
-  getUserByNik
+  fetchSessionUser,
+  changePassword
 } from './lib/supabaseService';
 
 function HeaderClock() {
@@ -63,7 +65,7 @@ function DevWebLockView({ onUnlock }) {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const handleUnlock = (e) => {
+  const handleUnlock = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
@@ -71,15 +73,12 @@ function DevWebLockView({ onUnlock }) {
     const u = (username || '').trim();
     const p = (password || '').trim();
 
-    if (u === 'Admin' && p === 'Akuhebat#1') {
-      setTimeout(() => {
-        setLoading(false);
-        onUnlock();
-      }, 200);
-    } else {
-      setLoading(false);
-      setError('Kunci Web DEV salah! Username atau Password tidak sesuai.');
-    }
+    const { error: loginError } = u.toLowerCase() === 'admin'
+      ? await loginUser(u, p)
+      : { error: 'Kunci Web DEV salah! Username atau Password tidak sesuai.' };
+    setLoading(false);
+    if (loginError) setError(loginError);
+    else onUnlock();
   };
 
   return (
@@ -226,20 +225,6 @@ function LoginView({ onLogin }) {
     setError('');
 
     const trimmedNik = (nik || '').trim();
-    const trimmedPass = (password || '').trim();
-
-    // Direct bypass for DEV Admin master key
-    if (trimmedNik.toLowerCase() === 'admin' && trimmedPass === 'Akuhebat#1') {
-      setLoading(false);
-      onLogin({
-        nik: 'Admin',
-        role: 'Admin',
-        plant: 'ALL',
-        name: 'Administrator DEV',
-        password: 'Akuhebat#1'
-      });
-      return;
-    }
 
     if (!supabase) {
       if (password === '123' && trimmedNik.length === 8) {
@@ -251,18 +236,15 @@ function LoginView({ onLogin }) {
       return;
     }
 
-    const { data, error } = await loginUser(trimmedNik, password);
+    const { data, token, error } = await loginUser(trimmedNik, password);
     setLoading(false);
 
     if (error) {
-      if (trimmedNik.toLowerCase() === 'admin' && trimmedPass === 'Akuhebat#1') {
-        onLogin({ nik: 'Admin', role: 'Admin', plant: 'ALL', name: 'Administrator DEV', password: 'Akuhebat#1' });
-        return;
-      }
       setError(error);
     } else if (data) {
       const normalizedRole = (data.role?.toUpperCase() === 'REGIONAL') ? 'Admin' : data.role;
-      onLogin({ nik: data.nik, role: normalizedRole, plant: data.plant, name: data.name, password: data.password || password });
+      setSessionToken(token);
+      onLogin({ nik: data.nik, role: normalizedRole, plant: data.plant, name: data.name });
     }
   };
 
@@ -805,7 +787,7 @@ const getInitialDashboardSubTab = (rawTab) => {
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [userForm, setUserForm] = useState({
-    nik: '', name: '', password: '123', role: 'Unit', plant: '', jabatan: '', unit_name: ''
+    nik: '', name: '', password: '', role: 'Unit', plant: '', jabatan: '', unit_name: ''
   });
   const [isSavingUser, setIsSavingUser] = useState(false);
   const [passwordForm, setPasswordForm] = useState({ current: '', new: '', confirm: '' });
@@ -831,15 +813,9 @@ const getInitialDashboardSubTab = (rawTab) => {
       return;
     }
 
-    const currentPwd = currentUser?.password || '123';
-    if (currentPwd !== passwordForm.current) {
-      setPasswordError('Password saat ini salah.');
-      return;
-    }
-
     if (isViewOnly) { setPasswordError('Akun TRIAL tidak dapat mengubah password.'); return; }
     setIsUpdatingPassword(true);
-    const { error } = await updateUser(currentUser.nik, { password: passwordForm.new });
+    const { error } = await changePassword(passwordForm.current, passwordForm.new);
     setIsUpdatingPassword(false);
 
     if (error) {
@@ -847,8 +823,6 @@ const getInitialDashboardSubTab = (rawTab) => {
     } else {
       setPasswordSuccess('Password berhasil diubah.');
       setPasswordForm({ current: '', new: '', confirm: '' });
-      const updatedUser = { ...currentUser, password: passwordForm.new };
-      setCurrentUser(updatedUser);
     }
   };
 
@@ -875,7 +849,7 @@ const getInitialDashboardSubTab = (rawTab) => {
     }
     
     if (res.error) {
-      alert('Gagal menyimpan user: ' + JSON.stringify(res.error));
+      alert('Gagal menyimpan user: ' + res.error.message);
     } else {
       const { data } = await fetchAllUsers();
       if (data) setAllUsers(data);
@@ -897,7 +871,7 @@ const getInitialDashboardSubTab = (rawTab) => {
       setLoadingUsers(true);
       const res = await deleteUser(nik);
       if (res.error) {
-        alert('Gagal menghapus: ' + JSON.stringify(res.error));
+        alert('Gagal menghapus: ' + res.error.message);
       } else {
         const { data } = await fetchAllUsers();
         if (data) setAllUsers(data);
@@ -910,7 +884,7 @@ const getInitialDashboardSubTab = (rawTab) => {
     // For screenshot/automated capture mode, immediately set a system user
     // so the page renders without going through login flow
     const params = new URLSearchParams(window.location.search);
-    if (params.get('hideNav') === 'true') {
+    if (params.get('hideNav') === 'true' && params.get('screenshotMode') === 'true') {
       return { nik: 'SYSTEM', name: 'System Auto-Capture', role: 'Admin', plant: 'ALL' };
     }
     return null;
@@ -922,9 +896,9 @@ const getInitialDashboardSubTab = (rawTab) => {
   // Prevents the login screen from flashing on every refresh for logged-in users.
   const [isSessionLoading, setIsSessionLoading] = useState(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('hideNav') === 'true') return false;
+    if (params.get('screenshotMode') === 'true') return false;
     // If there is a session token, we need to verify it → show loader
-    return !!localStorage.getItem('sapApp_session_nik');
+    return !!getSessionToken();
   });
 
   const isAdmin = currentUser && (
@@ -980,38 +954,22 @@ const getInitialDashboardSubTab = (rawTab) => {
     let cancelled = false;
     const restoreSession = async () => {
       const urlParams = new URLSearchParams(window.location.search);
-      const isHideNav = urlParams.get('hideNav') === 'true';
-      if (!supabase || isScreenshotMode || isHideNav) {
+      if (!supabase || isScreenshotMode) {
         if (!cancelled) setIsSessionLoading(false);
         return;
       }
       try {
         const isForceLogin = urlParams.get('action') === 'login';
         if (isForceLogin) {
-          localStorage.removeItem('sapApp_session_nik');
+          clearSession();
           if (!cancelled) setCurrentUser(null);
           return;
         }
-        const sessionNik = localStorage.getItem('sapApp_session_nik');
-        if (sessionNik) {
-          if (IS_DEV_ENV && sessionNik.toLowerCase() === 'admin') {
-            if (!cancelled) {
-              setCurrentUser({
-                nik: 'Admin',
-                role: 'Admin',
-                plant: 'ALL',
-                name: 'Administrator DEV',
-              });
-            }
-            return;
-          }
-          const userRes = await getUserByNik(sessionNik);
+        if (getSessionToken()) {
+          const { data, status } = await fetchSessionUser();
           if (!cancelled) {
-            if (userRes.data) {
-              setCurrentUser(userRes.data);
-            } else if (!userRes.error) {
-              localStorage.removeItem('sapApp_session_nik');
-            }
+            if (data) setCurrentUser(data.role?.toUpperCase() === 'REGIONAL' ? { ...data, role: 'Admin' } : data);
+            else if (status === 401) clearSession();
           }
         }
       } catch (sessionErr) {
@@ -1492,7 +1450,6 @@ const getInitialDashboardSubTab = (rawTab) => {
       <LoginView 
         onLogin={(user) => {
           setCurrentUser(user);
-          localStorage.setItem('sapApp_session_nik', user.nik);
         }} 
       />
     );
@@ -2027,7 +1984,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                       <button 
                         onClick={() => {
                           setCurrentUser(null);
-                          localStorage.removeItem('sapApp_session_nik');
+                          clearSession();
                           setIsProfileDropdownOpen(false);
                         }}
                         className="w-full flex items-center gap-2 px-3 py-2 text-xs text-red-600 font-semibold hover:bg-red-50 rounded-xl transition-colors text-left cursor-pointer"
@@ -2529,7 +2486,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                           <button
                             onClick={() => {
                               setEditingUser(null);
-                              setUserForm({ nik: '', name: '', password: '123', role: 'USER', plant: '', jabatan: '', unit_name: '' });
+                              setUserForm({ nik: '', name: '', password: '', role: 'USER', plant: '', jabatan: '', unit_name: '' });
                               setIsUserModalOpen(true);
                             }}
                             className="flex items-center gap-2 text-xs font-bold text-white bg-[#064e3b] hover:bg-[#047857] px-4 py-2 rounded-xl transition-all shadow-md active:scale-95 cursor-pointer"
@@ -2672,7 +2629,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                                         onClick={() => {
                                           setEditingUser(u);
                                           setUserForm({
-                                            nik: u.nik, name: u.name, password: '123', 
+                                            nik: u.nik, name: u.name, password: '', 
                                             role: u.role, plant: u.plant || '', 
                                             jabatan: u.jabatan || '', unit_name: u.unit_name || ''
                                           });
@@ -2743,7 +2700,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                             </div>
                             <div>
                               <label className="block text-xs font-bold text-slate-700 mb-1.5">Password</label>
-                              <input type="text" value={userForm.password} onChange={e => setUserForm({...userForm, password: e.target.value})} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-mono focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none" placeholder="Default: 123" />
+                              <input type="text" value={userForm.password} onChange={e => setUserForm({...userForm, password: e.target.value})} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-mono focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none" placeholder={editingUser ? 'Kosongkan jika tidak diubah' : 'Minimal 8 karakter'} />
                             </div>
                           </div>
 

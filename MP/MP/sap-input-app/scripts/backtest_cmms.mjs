@@ -8,7 +8,7 @@ const TEMP_PATH = path.join(__dirname, '..', 'public', 'cmms_screenshot.png');
 
 const GOWA_URL = 'https://gowa.waterflai.my.id';
 const GOWA_USER = 'admin';
-const GOWA_PASS = 'Sedap321#';
+const GOWA_PASS = process.env.GOWA_PASS;
 const TARGET_JID = '120363041780234935@g.us';
 const CAPTION = 'Update Running Hour Submission Monitoring';
 

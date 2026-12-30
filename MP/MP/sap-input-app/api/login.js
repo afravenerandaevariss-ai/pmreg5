@@ -1,93 +1,34 @@
-import { createClient } from '@supabase/supabase-js';
+import {
+  HttpError, cleanNik, createSession, findUser, getServiceClient, hashPassword, isHashed,
+  isMasterAdmin, masterAdmin, publicUser, readBody, requireUser, verifyPassword, withErrors
+} from './_lib/auth.js';
 
-const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseKey =
-  process.env.SUPABASE_SERVICE_KEY ||
-  process.env.VITE_SUPABASE_ANON_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+async function login(req, res, db) {
+  const body = readBody(req);
+  const nik = cleanNik(body.nik);
+  const password = body.password == null ? '' : String(body.password);
 
-export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ data: null, error: 'Method Not Allowed' });
+  const user = isMasterAdmin(nik) ? masterAdmin() : await findUser(db, nik);
+  if (!user || !(await verifyPassword(user.password, password))) {
+    throw new HttpError(401, 'NIK atau password salah');
   }
 
-  if (!supabaseUrl || !supabaseKey) {
-    return res.status(500).json({
-      data: null,
-      error: 'Konfigurasi server tidak lengkap. Hubungi admin.'
-    });
-  }
-
-  let body = {};
-  if (typeof req.body === 'string') {
-    try {
-      body = JSON.parse(req.body || '{}');
-    } catch {
-      return res.status(400).json({ data: null, error: 'Format request tidak valid' });
-    }
-  } else if (req.body && typeof req.body === 'object') {
-    body = req.body;
-  }
-  const cleanNik = String(body.nik || '').trim();
-  const rawPass = body.password == null ? '' : String(body.password);
-  const cleanPass = rawPass.trim();
-
-  if (!cleanNik) {
-    return res.status(400).json({ data: null, error: 'NIK wajib diisi' });
-  }
-
-  if (cleanNik.toLowerCase() === 'admin' && cleanPass === 'Akuhebat#1') {
-    return res.status(200).json({
-      data: {
-        nik: 'Admin',
-        name: 'Administrator DEV',
-        role: 'ADMIN',
-        plant: 'ALL',
-        jabatan: 'Admin',
-        unit_name: 'DEV',
-        password: 'Akuhebat#1'
-      },
-      error: null
-    });
-  }
-
-  try {
-    const supabase = createClient(supabaseUrl, supabaseKey);
-    const { data, error, status } = await supabase
+  if (!isMasterAdmin(nik) && !isHashed(user.password)) {
+    const hashed = await hashPassword(password);
+    const { data, error } = await db
       .from('app_users')
-      .select('*')
-      .ilike('nik', cleanNik)
-      .maybeSingle();
-
-    if (error) {
-      if (error.code === 'PGRST116') {
-        return res.status(409).json({
-          data: null,
-          error: 'Data NIK duplikat di database. Hubungi admin.'
-        });
-      }
-      const code = error.code || (status ? `HTTP ${status}` : 'DB_ERROR');
-      return res.status(status && status >= 400 ? status : 502).json({
-        data: null,
-        error: `Gagal terhubung ke database (${code}). Hubungi admin.`
-      });
-    }
-
-    if (!data) {
-      return res.status(404).json({ data: null, error: 'NIK tidak ditemukan' });
-    }
-
-    const storedPass = String(data.password ?? '');
-    if (storedPass !== rawPass && storedPass.trim() !== cleanPass) {
-      return res.status(401).json({ data: null, error: 'Password salah' });
-    }
-
-    return res.status(200).json({ data, error: null });
-  } catch (err) {
-    console.error('[/api/login] Error:', err);
-    return res.status(502).json({
-      data: null,
-      error: `Gagal terhubung ke server (${err?.message || 'network'}). Hubungi admin.`
-    });
+      .update({ password: hashed })
+      .eq('nik', user.nik)
+      .select('nik');
+    if (error) console.error('[/api/login] rehash:', error.code || error.message);
+    else if (data?.length) user.password = hashed;
   }
+
+  return res.status(200).json({ data: publicUser(user), token: createSession(user), error: null });
 }
+
+export default withErrors('login', ['GET', 'POST'], async (req, res) => {
+  const db = getServiceClient();
+  if (req.method === 'POST') return login(req, res, db);
+  return res.status(200).json({ data: publicUser(await requireUser(req, db)), error: null });
+});

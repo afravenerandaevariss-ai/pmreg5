@@ -2,7 +2,7 @@ import fs from 'fs';
 
 async function testGoWAImageMultipart() {
   const username = 'admin';
-  const password = 'Sedap321#';
+  const password = process.env.GOWA_PASS;
   const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
   const deviceId = 'aaaa'; // active device ID from /devices
 

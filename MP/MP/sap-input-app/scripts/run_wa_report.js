@@ -24,7 +24,7 @@ for (const envFile of envPaths) {
 
 const GOWA_URL = process.env.GOWA_URL || 'https://gowa.afratarigan.my.id';
 const GOWA_USER = process.env.GOWA_USER || 'admin';
-const GOWA_PASS = process.env.GOWA_PASS || 'Akuhebat#1';
+const GOWA_PASS = (() => { if (!process.env.GOWA_PASS) throw new Error('GOWA_PASS belum diisi di environment.'); return process.env.GOWA_PASS; })();
 
 // ─────────────────────────────────────────────────────────────
 // SAFETY GUARD: STRICT DEV / PROD ISOLATION
@@ -427,7 +427,7 @@ async function captureAppSheetScreenshot({ mode, targetUrl, selector, waitReadyF
 
       if (APP_URL.includes('devpmreg5') || process.env.HTTP_AUTH_USER) {
         const u = process.env.HTTP_AUTH_USER || 'Admin';
-        const p = process.env.HTTP_AUTH_PASS || 'Akuhebat#1';
+        const p = process.env.HTTP_AUTH_PASS || '';
         await page.authenticate({ username: u, password: p });
       }
 

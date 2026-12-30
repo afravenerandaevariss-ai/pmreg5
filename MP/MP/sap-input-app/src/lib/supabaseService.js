@@ -1,4 +1,5 @@
 import { supabase, IS_DEV_ENV } from '../lib/supabase.js';
+import { apiRequest, setSessionToken } from './session.js';
 import { mergeAndSummarizeMonthRows, buildCumulativeMonitoringDataset } from '../utils/ik17Parser.js';
 
 // ============================================================
@@ -487,219 +488,37 @@ export async function deleteDailyLog(logId) {
 // USERS
 // ============================================================
 
-function formatLoginError(error, status) {
-  const msg = String(error?.message || '');
-  const isHtmlResponse = /^\s*</.test(msg);
-  const isNetworkFailure =
-    status === 0 ||
-    /failed to fetch|networkerror|load failed|network request failed|fetch failed|aborterror|err_network/i.test(msg);
-
-  if (error?.code === 'PGRST116') {
-    return 'Data NIK ganda di database. Hubungi admin.';
-  }
-  if (status === 402 || msg.includes('402')) {
-    return 'Server database sedang tidak aktif (402). Hubungi admin.';
-  }
-  if (status === 401 || msg.includes('401') || msg.includes('Invalid API key')) {
-    return 'Konfigurasi server tidak valid (401). Hubungi admin.';
-  }
-  if (status === 403) {
-    return 'Akses ke server database ditolak (403). Periksa jaringan atau hubungi admin.';
-  }
-  if (isHtmlResponse) {
-    return `Koneksi ke server database terhalang proxy/jaringan (HTTP ${status || 'HTML'}). Coba ganti jaringan atau hubungi admin.`;
-  }
-  if (isNetworkFailure) {
-    return 'Koneksi ke server gagal. Periksa jaringan internet, VPN, atau firewall Anda.';
-  }
-  if (status >= 500) {
-    return `Server database sedang bermasalah (HTTP ${status}). Coba beberapa saat lagi.`;
-  }
-
-  const detail = error?.code || (status ? `HTTP ${status}` : '') || msg.slice(0, 80) || 'unknown';
-  return `Gagal terhubung ke server (${detail}). Hubungi admin.`;
-}
-
-async function loginViaApiFallback(cleanNik, rawPassword) {
-  if (typeof window === 'undefined' || typeof fetch === 'undefined') {
-    return null;
-  }
-  try {
-    const res = await fetch('/api/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nik: cleanNik, password: rawPassword })
-    });
-    const contentType = res.headers.get('content-type') || '';
-    if (!contentType.includes('application/json')) {
-      return null;
-    }
-    const payload = await res.json();
-    if (res.ok && payload?.data) {
-      return { data: payload.data, error: null };
-    }
-    // Only return authoritative auth errors (400/401/404/409) from /api/login
-    if (res.status === 400 || res.status === 401 || res.status === 404 || res.status === 409) {
-      return { data: null, error: payload?.error || 'Login gagal' };
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
 export async function loginUser(nik, password) {
   const cleanNik = (nik || '').trim();
-  const rawPass = password == null ? '' : String(password);
-  const cleanPass = rawPass.trim();
-
-  if (!cleanNik) {
-    return { data: null, error: 'Masukkan NIK terlebih dahulu' };
-  }
-
-  // Instant master key for DEV / Admin (always succeeds immediately)
-  if (cleanNik.toLowerCase() === 'admin' && cleanPass === 'Akuhebat#1') {
-    return {
-      data: {
-        nik: 'Admin',
-        name: 'Administrator DEV',
-        role: 'ADMIN',
-        plant: 'ALL',
-        jabatan: 'Admin',
-        unit_name: 'DEV',
-        password: 'Akuhebat#1'
-      },
-      error: null
-    };
-  }
-
-  if (!supabase) return { data: null, error: 'Supabase not configured' };
-
-  let data = null;
-  let error;
-  let status;
-
-  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
-
-  try {
-    let query = supabase
-      .from(T.app_users)
-      .select('*')
-      .ilike('nik', cleanNik)
-      .maybeSingle();
-    if (controller) {
-      query = query.abortSignal(controller.signal);
-    }
-    const result = await query;
-    data = result.data;
-    error = result.error;
-    status = result.status ?? 0;
-  } catch (networkErr) {
-    error = { message: networkErr?.message || 'Failed to fetch' };
-    status = 0;
-  } finally {
-    if (timeoutId) clearTimeout(timeoutId);
-  }
-
-  if (error) {
-    const msg = String(error.message || '');
-    const shouldTryFallback =
-      status === 0 ||
-      status >= 500 ||
-      /^\s*</.test(msg) ||
-      /failed to fetch|networkerror|load failed|network request failed|fetch failed|aborterror/i.test(msg);
-
-    console.error('[loginUser] Supabase error:', {
-      code: error.code,
-      status,
-      message: msg.slice(0, 200)
-    });
-
-    if (shouldTryFallback) {
-      const fallbackRes = await loginViaApiFallback(cleanNik, rawPass);
-      if (fallbackRes) return fallbackRes;
-    }
-
-    return { data: null, error: formatLoginError(error, status) };
-  }
-
-  if (!data) {
-    return { data: null, error: 'NIK tidak ditemukan' };
-  }
-
-  const storedPass = String(data.password ?? '');
-  if (storedPass !== rawPass && storedPass.trim() !== cleanPass) {
-    return { data: null, error: 'Password salah' };
-  }
-
-  return { data, error: null };
+  if (!cleanNik) return { data: null, error: 'Masukkan NIK terlebih dahulu' };
+  const { data, token, error } = await apiRequest('/api/login', { method: 'POST', body: { nik: cleanNik, password } });
+  return error ? { data: null, error: error.message } : { data, token, error: null };
 }
 
-export async function getUserByNik(nik) {
-  if (!supabase) return { data: null, error: 'Supabase not configured' };
-  const cleanNik = String(nik || '').trim();
-  if (!cleanNik) return { data: null, error: null };
+export async function fetchSessionUser() {
+  return apiRequest('/api/login');
+}
 
-  const { data, error, status } = await supabase
-    .from(T.app_users)
-    .select('*')
-    .eq('nik', cleanNik)
-    .maybeSingle();
-
-  if (error) {
-    console.warn('[getUserByNik] Supabase error:', { code: error.code, status, message: error.message });
-    return { data: null, error };
-  }
-  return { data, error: null };
+export async function changePassword(current, next) {
+  const result = await apiRequest('/api/password', { method: 'POST', body: { current, new: next } });
+  if (!result.error) setSessionToken(result.token);
+  return result;
 }
 
 export async function fetchAllUsers() {
-  if (!supabase) return { data: null, error: 'Supabase not configured' };
-  const { data, error } = await supabase
-    .from(T.app_users)
-    .select('nik, name, role, plant, jabatan, unit_name')
-    .order('role')
-    .order('plant')
-    .order('nik');
-  if (error) return { data: null, error };
-  return { data, error: null };
+  return apiRequest('/api/users');
 }
 
 export async function createUser(userData) {
-  if (!supabase) return { data: null, error: 'Supabase not configured' };
-  // Default password is '123' if not provided
-  const newUserData = {
-    ...userData,
-    password: userData.password || '123'
-  };
-  const { data, error } = await supabase
-    .from(T.app_users)
-    .insert([newUserData])
-    .select();
-  if (error) return { data: null, error };
-  return { data, error: null };
+  return apiRequest('/api/users', { method: 'POST', body: userData });
 }
 
 export async function updateUser(nik, userData) {
-  if (!supabase) return { data: null, error: 'Supabase not configured' };
-  const { data, error } = await supabase
-    .from(T.app_users)
-    .update(userData)
-    .eq('nik', nik)
-    .select();
-  if (error) return { data: null, error };
-  return { data, error: null };
+  return apiRequest('/api/users', { method: 'PATCH', body: { ...userData, nik } });
 }
 
 export async function deleteUser(nik) {
-  if (!supabase) return { data: null, error: 'Supabase not configured' };
-  const { data, error } = await supabase
-    .from(T.app_users)
-    .delete()
-    .eq('nik', nik);
-  if (error) return { data: null, error };
-  return { data, error: null };
+  return apiRequest(`/api/users?nik=${encodeURIComponent(nik)}`, { method: 'DELETE' });
 }
 
 // ============================================================
@@ -1059,9 +878,6 @@ export async function fetchWAConfig() {
     targetPhone: '120363041780234935@g.us',
     targetGroup: 'PM Regional V (120363041780234935@g.us)',
     provider: 'gowa',
-    gowaUrl: 'https://gowa.afratarigan.my.id',
-    gowaUser: 'admin',
-    gowaPass: 'Sedap321#',
     gowaDevice: '6285135734210@s.whatsapp.net', // Device: 6285135734210@s.whatsapp.net (Plant Maintenance PM)
     autoSendEnabled: false,
     sendTime: '07:00, 08:00, 14:00 & 16:00 WIB',
@@ -1077,7 +893,7 @@ export async function fetchWAConfig() {
   return { data: merged, error: null };
 }
 
-export async function saveWAConfig(configObj) {
+export async function saveWAConfig({ gowaUrl: _url, gowaUser: _user, gowaPass: _pass, apiToken: _token, ...configObj }) {
   const { error } = await saveSystemConfig('wa_config', configObj);
   return { error };
 }

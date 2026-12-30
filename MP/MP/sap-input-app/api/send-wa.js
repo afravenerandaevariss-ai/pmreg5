@@ -1,17 +1,11 @@
-import { createClient } from '@supabase/supabase-js';
 import fs from 'fs';
+import { MANAGER_ROLES, getServiceClient, requireUser, withErrors } from './_lib/auth.js';
 
 // SAFETY: No hardcoded fallback — if env vars are missing, fail loudly
 // rather than silently connecting to the PRODUCTION database.
 const supabaseUrl = process.env.VITE_SUPABASE_URL;
-const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY;
-if (!supabaseUrl || !supabaseKey) {
-  throw new Error(
-    '[send-wa] VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY is not set. ' +
-    'Set the correct env vars for this environment (dev or prod) before running.'
-  );
-}
-const supabase = createClient(supabaseUrl, supabaseKey);
+if (!supabaseUrl) throw new Error('[send-wa] VITE_SUPABASE_URL is not set.');
+let supabase;
 
 // App base URL for this environment (used in WA report footer etc.)
 const appBaseUrl = process.env.VITE_APP_BASE_URL || supabaseUrl.replace('https://', 'https://');
@@ -205,11 +199,9 @@ const isDev = process.env.VITE_APP_ENV === 'dev' ||
               process.env.NODE_ENV === 'development' || 
               (supabaseUrl && supabaseUrl.includes('dev'));
 
-export default async function handler(req, res) {
-  // Allow GET and POST
-  if (req.method !== 'GET' && req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method Not Allowed' });
-  }
+export default withErrors('send-wa', ['POST'], async (req, res) => {
+  supabase = getServiceClient();
+  await requireUser(req, supabase, MANAGER_ROLES);
 
   try {
     const waConfig = (await getSystemConfig(12)) || {};
@@ -260,21 +252,25 @@ export default async function handler(req, res) {
       });
     }
 
-    const apiToken = req.query.token || req.body?.token || waConfig.apiToken || process.env.FONNTE_TOKEN;
-    const provider = req.query.provider || req.body?.provider || waConfig.provider || 'fonnte';
+    // Gateway address and credentials come from the server only: wa_config can be edited from the browser.
+    const provider = waConfig.provider === 'fonnte' ? 'fonnte' : 'gowa';
+    const apiToken = process.env.FONNTE_TOKEN;
+    const gowaUrl = process.env.GOWA_URL;
+    const gowaUser = process.env.GOWA_USER;
+    const gowaPass = process.env.GOWA_PASS;
+    if (provider === 'fonnte' ? !apiToken : !(gowaUrl && gowaUser && gowaPass)) {
+      return res.status(500).json({ success: false, error: 'Gateway WhatsApp belum dikonfigurasi di server.' });
+    }
 
 
     let dispatchResult = { success: false, detail: null };
 
-    const gowaUrl = req.query.gowaUrl || waConfig.gowaUrl || 'https://gowa.afratarigan.my.id';
-    const gowaUser = req.query.gowaUser || waConfig.gowaUser || process.env.GOWA_USER || 'Admin';
-    const gowaPass = req.query.gowaPass || waConfig.gowaPass || process.env.GOWA_PASS || 'Akuhebat#1';
 
-    if (provider === 'gowa' || (!apiToken && provider !== 'custom')) {
+    if (provider === 'gowa') {
       const authHeader = 'Basic ' + Buffer.from(`${gowaUser}:${gowaPass}`).toString('base64');
       // Target device: 6285135734210@s.whatsapp.net (Plant Maintenance)
-      let targetDevice = req.query.device || waConfig.gowaDevice || process.env.GOWA_DEVICE || '6285135734210';
-      let targetCode = req.query.device_code || waConfig.gowaDeviceCode || process.env.GOWA_DEVICE_CODE || '000';
+      let targetDevice = waConfig.gowaDevice || process.env.GOWA_DEVICE || '6285135734210';
+      let targetCode = waConfig.gowaDeviceCode || process.env.GOWA_DEVICE_CODE || '000';
       let deviceId = targetCode || targetDevice || '000';
 
       try {
@@ -387,7 +383,7 @@ export default async function handler(req, res) {
           type: 'text'
         };
       }
-    } else if (apiToken && provider === 'fonnte') {
+    } else {
       const formData = new URLSearchParams();
       formData.append('target', targetPhone);
       formData.append('message', text);
@@ -406,14 +402,6 @@ export default async function handler(req, res) {
         success: apiData.status === true || apiData.status === 'true' || apiData.detail === 'success',
         detail: apiData
       };
-    } else if (provider === 'custom' && waConfig.customUrl) {
-      const customRes = await fetch(waConfig.customUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ target: targetPhone, message: text })
-      });
-      const customData = await customRes.json();
-      dispatchResult = { success: true, detail: customData };
     }
 
     // Record log into wa_logs (id=13)
@@ -421,7 +409,7 @@ export default async function handler(req, res) {
     const logEntry = {
       timestamp: new Date().toISOString(),
       target: targetPhone,
-      status: dispatchResult.success ? 'SUCCESS' : (apiToken ? 'FAILED' : 'TEXT_GENERATED_NO_TOKEN'),
+      status: dispatchResult.success ? 'SUCCESS' : 'FAILED',
       detail: dispatchResult.detail || 'Token API belum dikonfigurasi. Teks laporan telah dibuat.',
       summaryCount: list.length
     };
@@ -438,6 +426,6 @@ export default async function handler(req, res) {
     });
   } catch (err) {
     console.error('Error in send-wa handler:', err);
-    return res.status(500).json({ success: false, error: err.message });
+    return res.status(500).json({ success: false, error: 'Laporan gagal dikirim. Cek log server.' });
   }
-}
+});

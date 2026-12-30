@@ -4,7 +4,7 @@ const fs = require('fs');
 
 async function test() {
   const gowaUrl = 'https://gowa.waterflai.my.id';
-  const authHeader = 'Basic ' + Buffer.from('admin:Sedap321#').toString('base64');
+  const authHeader = 'Basic ' + Buffer.from(`admin:${process.env.GOWA_PASS}`).toString('base64');
   const deviceId = encodeURIComponent(',ZZ');
   
   try {

@@ -15,7 +15,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const GOWA_URL = 'https://gowa.waterflai.my.id';
 const GOWA_USER = 'admin';
-const GOWA_PASS = 'Sedap321#';
+const GOWA_PASS = process.env.GOWA_PASS;
 
 const PLANT_INFO = {
   "5E01": { desc: "KEBUN GUNUNG MELIAU",   wilayah: "Kal-Bar" },

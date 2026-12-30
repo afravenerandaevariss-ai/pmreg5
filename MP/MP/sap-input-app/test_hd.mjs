@@ -2,7 +2,7 @@ import fs from 'node:fs';
 
 async function test() {
   const gowaUrl = 'https://gowa.waterflai.my.id';
-  const authHeader = 'Basic ' + Buffer.from('admin:Sedap321#').toString('base64');
+  const authHeader = 'Basic ' + Buffer.from(`admin:${process.env.GOWA_PASS}`).toString('base64');
   let deviceId = ',ZZ';
   try {
     const devRes = await fetch(`${gowaUrl}/devices`, { headers: { 'Authorization': authHeader } });
