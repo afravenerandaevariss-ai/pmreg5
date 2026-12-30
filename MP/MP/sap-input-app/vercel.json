@@ -1,5 +1,25 @@
 {
   "version": 2,
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "pmreg5.vercel.app" }],
+      "destination": "https://pmreg5.afratarigan.my.id/$1",
+      "permanent": true
+    },
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "pmreg5-main.vercel.app" }],
+      "destination": "https://pmreg5.afratarigan.my.id/$1",
+      "permanent": true
+    },
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "sap-input-app.vercel.app" }],
+      "destination": "https://pmreg5.afratarigan.my.id/$1",
+      "permanent": true
+    }
+  ],
   "functions": {
     "api/ik17-data.js": { "includeFiles": "api/_data/**" }
   },
