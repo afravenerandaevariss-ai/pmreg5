@@ -1,6 +1,6 @@
 ﻿import pg from 'pg';
 
-const connectionString = 'postgresql://postgres:C%40hyono1990%23@db.pabnvxlvrussdfhisxzn.supabase.co:5432/postgres';
+const connectionString = process.env.DATABASE_URL;
 const pool = new pg.Pool({ connectionString });
 
 const setupSQL = `

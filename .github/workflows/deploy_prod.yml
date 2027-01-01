@@ -41,8 +41,8 @@ jobs:
         working-directory: MP/MP/sap-input-app
         env:
           VITE_APP_ENV: production
-          VITE_SUPABASE_URL: https://pabnvxlvrussdfhisxzn.supabase.co
-          VITE_SUPABASE_ANON_KEY: sb_publishable_btvgcbyES8_4w5x3dE-atg_kYfUAii4
+          VITE_SUPABASE_URL: https://btbodyqlbnsedfrkseao.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_Kg-fD2W2oB9CDzhAewIo6Q_4Yka5SFk
         run: npx vite build --mode production --outDir dist-prod
 
       - name: Done

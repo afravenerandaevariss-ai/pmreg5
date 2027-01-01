@@ -1,9 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Send } from 'lucide-react';
 import { fetchLiveChats, saveLiveChats, fetchKnowledgeBase } from '../lib/supabaseService';
-import { supabase, IS_DEV_ENV } from '../lib/supabase';
-
-const T_HIERARCHY = 'hierarchy_data';
 
 
 // ─── Knowledge Base (Fallback default) ───────────────────────────────────────
@@ -59,7 +56,7 @@ export default function AfraChatbot({ currentUser }) {
   // Load persisted chats from Supabase on open
   const loadMessages = async () => {
     if (!currentUser?.nik) return;
-    const { data } = await fetchLiveChats();
+    const { data } = await fetchLiveChats(true);
     const mine = (data || []).filter(c => c.user_nik === currentUser.nik);
     if (mine.length > 0) {
       setConversation(mine.map(c => ({ id: c.id, role: c.sender_type === 'user' ? 'user' : 'bot', text: c.text })));
@@ -68,17 +65,9 @@ export default function AfraChatbot({ currentUser }) {
 
   useEffect(() => {
     loadMessages();
-    const channel = supabase
-      .channel(`public:${T_HIERARCHY}_chat`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: T_HIERARCHY, filter: 'id=eq.11' }, (payload) => {
-        if (!currentUser?.nik) return;
-        const mine = (payload.new.data || []).filter(c => c.user_nik === currentUser.nik);
-        if (mine.length > 0) {
-          setConversation(mine.map(c => ({ id: c.id, role: c.sender_type === 'user' ? 'user' : 'bot', text: c.text })));
-        }
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    // Realtime tidak membawa sesi login, jadi pesan baru diambil berkala.
+    const timer = setInterval(loadMessages, 15000);
+    return () => clearInterval(timer);
   }, [currentUser]);
 
   // Scroll to bottom on new messages
@@ -118,7 +107,7 @@ export default function AfraChatbot({ currentUser }) {
     setConversation(prev => [...prev, userEntry, botEntry]);
 
     // Persist to Supabase
-    const { data: dbData } = await fetchLiveChats();
+    const { data: dbData } = await fetchLiveChats(true);
     const toSave = [
       ...(dbData || []),
       { id: userEntry.id, user_nik: currentUser.nik, user_name: currentUser.name || 'User', plant: currentUser.plant || '', sender_type: 'user', text: userText, is_read: false, created_at: new Date().toISOString() },

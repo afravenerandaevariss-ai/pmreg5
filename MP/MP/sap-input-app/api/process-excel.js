@@ -1,24 +1,15 @@
-import { createClient } from '@supabase/supabase-js';
 import * as XLSX from 'xlsx';
-
-// SAFETY: No hardcoded fallback — if env vars are missing, fail loudly
-// rather than silently connecting to the PRODUCTION database.
-const supabaseUrl = process.env.VITE_SUPABASE_URL;
-// Use service role key on the backend to bypass RLS; fall back to anon key if not set
-const supabaseKey = process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
-if (!supabaseUrl || !supabaseKey) {
-  throw new Error(
-    '[process-excel] VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY is not set. ' +
-    'Set the correct env vars for this environment (dev or prod) before running.'
-  );
-}
-const supabase = createClient(supabaseUrl, supabaseKey);
+import { requireRole } from './_auth.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).send('Method Not Allowed');
   try {
-    const { session_id, type } = req.body;
+    const supabase = await requireRole(req, res, ['USER', 'UNIT', 'ADMIN', 'DEV']);
+    if (!supabase) return;
+
+    const { session_id, type } = req.body || {};
     if (!session_id || !type) return res.status(400).json({ error: 'Missing parameters' });
+    if (!/^[\w-]{1,100}$/.test(session_id)) return res.status(400).json({ error: 'session_id tidak valid' });
 
     const fileName = `${session_id}.xlsx`;
 

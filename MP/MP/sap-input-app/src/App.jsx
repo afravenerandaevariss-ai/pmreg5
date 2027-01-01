@@ -18,7 +18,8 @@ import NormaPMReferenceView from './components/NormaPMReferenceView';
 import AdminInbox from './components/AdminInbox';
 import KnowledgeBaseManager from './components/KnowledgeBaseManager';
 import DocsKnowledgeBaseView from './components/DocsKnowledgeBaseView';
-import { supabase, IS_DEV_ENV } from './lib/supabase';
+import ForcePasswordChange from './components/ForcePasswordChange';
+import { supabase, IS_DEV_ENV, getSessionToken, setSessionToken } from './lib/supabase';
 
 const T_MASTER_EQ   = 'master_equipment';
 const T_HIERARCHY   = 'hierarchy_data';
@@ -37,7 +38,9 @@ import {
   updateUser,
   deleteUser,
   fetchAllUsers,
-  getUserByNik
+  getSessionUser,
+  logoutUser,
+  changePassword
 } from './lib/supabaseService';
 
 function HeaderClock() {
@@ -56,145 +59,21 @@ function HeaderClock() {
 }
 
 
-function DevWebLockView({ onUnlock }) {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-
-  const handleUnlock = (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setError('');
-
-    const u = (username || '').trim();
-    const p = (password || '').trim();
-
-    if (u === 'Admin' && p === 'Akuhebat#1') {
-      setTimeout(() => {
-        setLoading(false);
-        onUnlock();
-      }, 200);
-    } else {
-      setLoading(false);
-      setError('Kunci Web DEV salah! Username atau Password tidak sesuai.');
-    }
-  };
-
-  return (
-    <div className="flex flex-col min-h-screen bg-slate-900 font-sans relative overflow-hidden select-none">
-      <div 
-        className="absolute inset-0 z-0 bg-cover bg-center opacity-10 grayscale scale-105 pointer-events-none"
-        style={{ backgroundImage: "url('/sawit.jpg')" }}
-      />
-      <div className="absolute inset-0 z-0 bg-gradient-to-tr from-[#022c22] via-[#064e3b]/85 to-[#0f172a] mix-blend-multiply" />
-      <div className="absolute -top-32 -left-32 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="relative z-10 flex-1 flex flex-col justify-center items-center px-4 py-12">
-        <div className="flex items-center gap-3 bg-white/95 backdrop-blur-md px-5 py-2.5 rounded-2xl border border-white/20 shadow-2xl mb-8">
-          <img src="/danantara-indonesia_800.png" alt="Danantara" className="h-6 object-contain" />
-          <div className="w-[1px] h-5 bg-slate-200" />
-          <img src="/Logo_BUMN_Untuk_Indonesia_2020.svg.webp" alt="BUMN" className="h-4.5 object-contain" />
-          <div className="w-[1px] h-5 bg-slate-200" />
-          <img src="/Logo_Holding_Perkebunan_Nusantara_III.png" alt="Holding" className="h-6 object-contain" />
-          <div className="w-[1px] h-5 bg-slate-200" />
-          <img src="/logo ptpnimages.png" alt="PTPN" className="h-6 object-contain" />
-        </div>
-
-        <div className="w-full max-w-md bg-white/95 backdrop-blur-xl p-8 md:p-9 rounded-3xl shadow-2xl border border-white/40">
-          <div className="flex flex-col items-center text-center mb-6">
-            <div className="w-14 h-14 bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-emerald-950/30 mb-4 ring-4 ring-emerald-100">
-              <Lock size={26} className="text-white" />
-            </div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/15 border border-amber-500/30 rounded-full text-[11px] font-bold text-amber-800 uppercase tracking-wider mb-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-              Situs DEV Terkunci
-            </div>
-            <h1 className="text-2xl font-black text-slate-800 tracking-tight">
-              Kunci Web devpmreg5
-            </h1>
-            <p className="text-slate-500 text-xs mt-1.5 leading-relaxed">
-              Masukkan kredensial pengembang untuk membuka akses ke portal DEV PM SAP.
-            </p>
-          </div>
-
-          {error && (
-            <div className="bg-red-50 text-red-700 p-3 rounded-xl mb-5 text-xs font-medium border border-red-200 flex items-center gap-2">
-              <AlertCircle size={16} className="flex-shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleUnlock} className="space-y-4">
-            <div className="space-y-1">
-              <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-                Username DEV
-              </label>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Masukkan Username"
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 focus:outline-none transition-colors text-sm font-medium shadow-xs"
-                required
-                autoFocus
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-                Password Web
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Masukkan Password"
-                  className="w-full px-4 py-2.5 pr-10 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 focus:outline-none transition-colors text-sm font-medium shadow-xs"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1 cursor-pointer"
-                >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full mt-2 py-3 bg-[#064e3b] hover:bg-[#047857] active:scale-[0.99] text-white font-bold rounded-xl text-sm transition-all shadow-md shadow-emerald-950/20 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-            >
-              {loading ? (
-                <span>Membuka Kunci...</span>
-              ) : (
-                <>
-                  <Key size={16} />
-                  <span>Buka Kunci Web</span>
-                  <ArrowRight size={15} />
-                </>
-              )}
-            </button>
-          </form>
-
-          <div className="mt-6 pt-4 border-t border-slate-100 text-center">
-            <span className="text-[11px] text-slate-400">
-              PT Perkebunan Nusantara IV Regional V &bull; Modul PM
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+/** Sandi sementara acak untuk akun baru; pengguna wajib menggantinya saat login. */
+function generateTempPassword() {
+  const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(20));
+  return Array.from(bytes, (b) => chars[b % chars.length]).join('').replace(/(.{5})(?=.)/g, '$1-');
 }
 
-function LoginView({ onLogin }) {
+/** Muat ulang halaman agar semua data diambil ulang sesuai sesi yang aktif. */
+function reloadApp() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('action');
+  window.location.replace(url.toString());
+}
+
+function LoginView() {
   const [nik, setNik] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -225,45 +104,13 @@ function LoginView({ onLogin }) {
     setLoading(true);
     setError('');
 
-    const trimmedNik = (nik || '').trim();
-    const trimmedPass = (password || '').trim();
-
-    // Direct bypass for DEV Admin master key
-    if (trimmedNik.toLowerCase() === 'admin' && trimmedPass === 'Akuhebat#1') {
+    const { error: loginError } = await loginUser(nik, password);
+    if (loginError) {
       setLoading(false);
-      onLogin({
-        nik: 'Admin',
-        role: 'Admin',
-        plant: 'ALL',
-        name: 'Administrator DEV',
-        password: 'Akuhebat#1'
-      });
+      setError(loginError);
       return;
     }
-
-    if (!supabase) {
-      if (password === '123' && trimmedNik.length === 8) {
-        onLogin({ nik: trimmedNik, role: trimmedNik === '00000000' ? 'Admin' : 'Unit', plant: trimmedNik === '00000000' ? 'ALL' : '5F01', name: trimmedNik === '00000000' ? 'Admin Offline' : 'Unit Offline' });
-      } else {
-        setError('Koneksi Supabase gagal dan kredensial offline salah.');
-      }
-      setLoading(false);
-      return;
-    }
-
-    const { data, error } = await loginUser(trimmedNik, password);
-    setLoading(false);
-
-    if (error) {
-      if (trimmedNik.toLowerCase() === 'admin' && trimmedPass === 'Akuhebat#1') {
-        onLogin({ nik: 'Admin', role: 'Admin', plant: 'ALL', name: 'Administrator DEV', password: 'Akuhebat#1' });
-        return;
-      }
-      setError(error);
-    } else if (data) {
-      const normalizedRole = (data.role?.toUpperCase() === 'REGIONAL') ? 'Admin' : data.role;
-      onLogin({ nik: data.nik, role: normalizedRole, plant: data.plant, name: data.name, password: data.password || password });
-    }
+    reloadApp();
   };
 
   return (
@@ -639,14 +486,6 @@ const getUnitName = (plant, existingName) => {
 };
 
 function App() {
-  const [devWebUnlocked, setDevWebUnlocked] = useState(() => {
-    if (!IS_DEV_ENV) return true;
-    try {
-      return sessionStorage.getItem('devpmreg5_web_unlocked') === '1';
-    } catch (e) {
-      return false;
-    }
-  });
   // One-time startup: clear stale localStorage keys for large configs (master_map, template_data).
   // These were previously cached in localStorage causing Distrik/Kebun plants to not appear
   // in Master Data Equipment filter. Run once per browser session.
@@ -742,10 +581,11 @@ const getInitialDashboardSubTab = (rawTab) => {
   });
 
   const selectDashboardSubTab = (sub) => {
+    const safeSub = (sub === 'hm-norma' && currentUser?.role?.toUpperCase() !== 'DEV') ? 'isi' : sub;
     setActiveTab('dashboard');
-    setDashboardSubTab(sub);
+    setDashboardSubTab(safeSub);
     setIsDashboardMenuOpen(true);
-    const nextUrl = sub === 'isi' ? window.location.pathname : `?tab=${encodeURIComponent(sub)}`;
+    const nextUrl = safeSub === 'isi' ? window.location.pathname : `?tab=${encodeURIComponent(safeSub)}`;
     window.history.pushState({}, '', nextUrl);
     setIsMobileMenuOpen(false);
   };
@@ -804,7 +644,7 @@ const getInitialDashboardSubTab = (rawTab) => {
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [userForm, setUserForm] = useState({
-    nik: '', name: '', password: '123', role: 'Unit', plant: '', jabatan: '', unit_name: ''
+    nik: '', name: '', password: '', role: 'USER', plant: '', jabatan: '', unit_name: ''
   });
   const [isSavingUser, setIsSavingUser] = useState(false);
   const [passwordForm, setPasswordForm] = useState({ current: '', new: '', confirm: '' });
@@ -825,29 +665,16 @@ const getInitialDashboardSubTab = (rawTab) => {
       return;
     }
     
-    if (passwordForm.new.length < 8) {
-      setPasswordError('Password baru minimal 8 karakter.');
-      return;
-    }
-
-    const currentPwd = currentUser?.password || '123';
-    if (currentPwd !== passwordForm.current) {
-      setPasswordError('Password saat ini salah.');
-      return;
-    }
-
     if (isViewOnly) { setPasswordError('Akun TRIAL tidak dapat mengubah password.'); return; }
     setIsUpdatingPassword(true);
-    const { error } = await updateUser(currentUser.nik, { password: passwordForm.new });
+    const { error } = await changePassword(passwordForm.current, passwordForm.new);
     setIsUpdatingPassword(false);
 
     if (error) {
-      setPasswordError(error.message || 'Gagal mengubah password');
+      setPasswordError(error);
     } else {
       setPasswordSuccess('Password berhasil diubah.');
       setPasswordForm({ current: '', new: '', confirm: '' });
-      const updatedUser = { ...currentUser, password: passwordForm.new };
-      setCurrentUser(updatedUser);
     }
   };
 
@@ -874,7 +701,7 @@ const getInitialDashboardSubTab = (rawTab) => {
     }
     
     if (res.error) {
-      alert('Gagal menyimpan user: ' + JSON.stringify(res.error));
+      alert('Gagal menyimpan user: ' + res.error);
     } else {
       const { data } = await fetchAllUsers();
       if (data) setAllUsers(data);
@@ -896,7 +723,7 @@ const getInitialDashboardSubTab = (rawTab) => {
       setLoadingUsers(true);
       const res = await deleteUser(nik);
       if (res.error) {
-        alert('Gagal menghapus: ' + JSON.stringify(res.error));
+        alert('Gagal menghapus: ' + res.error);
       } else {
         const { data } = await fetchAllUsers();
         if (data) setAllUsers(data);
@@ -905,26 +732,32 @@ const getInitialDashboardSubTab = (rawTab) => {
     }
   };
 
-  const [currentUser, setCurrentUser] = useState(() => {
-    // For screenshot/automated capture mode, immediately set a system user
-    // so the page renders without going through login flow
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('hideNav') === 'true') {
-      return { nik: 'SYSTEM', name: 'System Auto-Capture', role: 'Admin', plant: 'ALL' };
-    }
-    return null;
-  });
+  const [currentUser, setCurrentUser] = useState(null);
 
-
-
-  // True while we are checking if there is a saved session in Supabase.
+  // True while we are checking a saved session with the server.
   // Prevents the login screen from flashing on every refresh for logged-in users.
-  const [isSessionLoading, setIsSessionLoading] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('hideNav') === 'true') return false;
-    // If there is a session token, we need to verify it → show loader
-    return !!localStorage.getItem('sapApp_session_nik');
-  });
+  const [isSessionLoading, setIsSessionLoading] = useState(() => !!getSessionToken());
+
+  const handleLogout = async () => {
+    await logoutUser();
+    reloadApp();
+  };
+
+  // Sesi berlaku 12 jam di server. Cek berkala supaya pengguna diarahkan ke
+  // halaman login saat sesi habis, bukan melihat tabel yang tiba-tiba kosong.
+  const sessionNik = currentUser?.nik;
+  useEffect(() => {
+    if (!sessionNik) return;
+    const check = async () => {
+      const { data, error } = await getSessionUser();
+      if (!data && !error) {
+        setSessionToken(null);
+        reloadApp();
+      }
+    };
+    const timer = setInterval(check, 5 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [sessionNik]);
 
   const isAdmin = currentUser && (
     currentUser.role === 'Admin' || 
@@ -934,6 +767,7 @@ const getInitialDashboardSubTab = (rawTab) => {
     currentUser.role?.toUpperCase() === 'TRIAL'
   );
 
+  const isStrictDev = Boolean(currentUser && currentUser.role?.toUpperCase() === 'DEV');
   const isDev = currentUser && (currentUser.role?.toUpperCase() === 'DEV' || currentUser.role?.toUpperCase() === 'TRIAL');
   const canViewDevFormulas = Boolean(
     isDev ||
@@ -944,16 +778,21 @@ const getInitialDashboardSubTab = (rawTab) => {
   );
   const isViewOnly = currentUser && currentUser.role?.toUpperCase() === 'TRIAL';
 
-  // Guard: Automatically redirect non-DEV users away from DEV-only tabs
+  // Guard: Automatically redirect non-DEV users away from DEV-only tabs & sub-tabs
   useEffect(() => {
     if (!currentUser) return;
     const userIsDev = currentUser.role?.toUpperCase() === 'DEV' || currentUser.role?.toUpperCase() === 'TRIAL';
+    const userIsStrictDev = currentUser.role?.toUpperCase() === 'DEV';
     const devOnlyTabs = ['verifikasi', 'table', 'monitoring', 'inbox', 'knowledge-base'];
     if (!userIsDev && devOnlyTabs.includes(activeTab)) {
       setActiveTab('dashboard');
       window.history.pushState({}, '', window.location.pathname);
     }
-  }, [activeTab, currentUser]);
+    if (!userIsStrictDev && activeTab === 'dashboard' && dashboardSubTab === 'hm-norma') {
+      setDashboardSubTab('isi');
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [activeTab, dashboardSubTab, currentUser]);
 
   
   
@@ -968,45 +807,19 @@ const getInitialDashboardSubTab = (rawTab) => {
     shortText: `HM - ${format(new Date(), 'dd/MM/yyyy')}`
   });
 
-  // Restore saved session on mount without competing with login network requests
+  // Pulihkan sesi yang tersimpan; identitas dan role selalu berasal dari server.
   useEffect(() => {
     let cancelled = false;
     const restoreSession = async () => {
-      const urlParams = new URLSearchParams(window.location.search);
-      const isHideNav = urlParams.get('hideNav') === 'true';
-      if (!supabase || isScreenshotMode || isHideNav) {
-        if (!cancelled) setIsSessionLoading(false);
-        return;
-      }
       try {
-        const isForceLogin = urlParams.get('action') === 'login';
-        if (isForceLogin) {
-          localStorage.removeItem('sapApp_session_nik');
-          if (!cancelled) setCurrentUser(null);
-          return;
-        }
-        const sessionNik = localStorage.getItem('sapApp_session_nik');
-        if (sessionNik) {
-          if (IS_DEV_ENV && sessionNik.toLowerCase() === 'admin') {
-            if (!cancelled) {
-              setCurrentUser({
-                nik: 'Admin',
-                role: 'Admin',
-                plant: 'ALL',
-                name: 'Administrator DEV',
-              });
-            }
-            return;
-          }
-          const userRes = await getUserByNik(sessionNik);
-          if (!cancelled) {
-            if (userRes.data) {
-              setCurrentUser(userRes.data);
-            } else if (!userRes.error) {
-              localStorage.removeItem('sapApp_session_nik');
-            }
-          }
-        }
+        const isForceLogin = new URLSearchParams(window.location.search).get('action') === 'login';
+        if (isForceLogin) setSessionToken(null);
+        if (!supabase || !getSessionToken()) return;
+        const { data, error } = await getSessionUser();
+        if (cancelled) return;
+        if (data) setCurrentUser(data);
+        // Sesi kedaluwarsa dibuang; gangguan jaringan tidak membuang sesi.
+        else if (!error) setSessionToken(null);
       } catch (sessionErr) {
         console.warn('Session restore error:', sessionErr);
       } finally {
@@ -1016,7 +829,7 @@ const getInitialDashboardSubTab = (rawTab) => {
 
     restoreSession();
     return () => { cancelled = true; };
-  }, [isScreenshotMode]);
+  }, []);
 
   // Load application data from Supabase only after user is authenticated
   useEffect(() => {
@@ -1024,7 +837,7 @@ const getInitialDashboardSubTab = (rawTab) => {
       hasLoadedDataRef.current = false;
       return;
     }
-    if (!supabase || isScreenshotMode || hasLoadedDataRef.current) return;
+    if (!supabase || currentUser.must_change_password || isScreenshotMode || hasLoadedDataRef.current) return;
     hasLoadedDataRef.current = true;
 
     let cancelled = false;
@@ -1198,13 +1011,13 @@ const getInitialDashboardSubTab = (rawTab) => {
 
   // Sync doc details to Supabase (debounce 1.5s) only after authenticated user edits
   useEffect(() => {
-    if (!supabase || !currentUser || isScreenshotMode || !docDetailsDirtyRef.current) return;
+    if (!supabase || !currentUser || currentUser.must_change_password || isViewOnly || isScreenshotMode || !docDetailsDirtyRef.current) return;
     const timer = setTimeout(() => {
       docDetailsDirtyRef.current = false;
       saveSystemConfig('doc_details', docDetails).catch(console.error);
     }, 1500);
     return () => clearTimeout(timer);
-  }, [docDetails, currentUser, isScreenshotMode]);
+  }, [docDetails, currentUser, isViewOnly, isScreenshotMode]);
 
   // Auto-load user list for DEV / ADMIN (on settings tab, master tab, or initial login)
   useEffect(() => {
@@ -1446,11 +1259,19 @@ const getInitialDashboardSubTab = (rawTab) => {
     );
   }
 
+  if (!currentUser) return <LoginView />;
+
+  if (currentUser.must_change_password) {
+    return <ForcePasswordChange user={currentUser} onDone={reloadApp} onLogout={handleLogout} />;
+  }
+
+  // Tampilan laporan untuk bot screenshot (run_wa_report.js). Bot login dengan
+  // akun TRIAL; role di sini hanya mengatur tampilan, hak akses tetap di database.
   if (isScreenshotMode) {
     const params = new URLSearchParams(window.location.search);
     const tabParam = (params.get('tab') || '').toLowerCase().trim();
     const monthParam = params.get('month') || '';
-    const screenshotUser = currentUser || { nik: 'SYSTEM_BOT', name: 'Bot Monitoring', role: 'admin' };
+    const screenshotUser = { ...currentUser, role: isAdmin ? 'Admin' : currentUser.role };
     return (
       <div className="bg-white">
         {tabParam === 'rekap' ? (
@@ -1464,30 +1285,6 @@ const getInitialDashboardSubTab = (rawTab) => {
           <VehicleMonitoringView currentUser={screenshotUser} screenshotMode={true} />
         )}
       </div>
-    );
-  }
-
-  if (IS_DEV_ENV && !devWebUnlocked) {
-    return (
-      <DevWebLockView 
-        onUnlock={() => {
-          try {
-            sessionStorage.setItem('devpmreg5_web_unlocked', '1');
-          } catch (e) {}
-          setDevWebUnlocked(true);
-        }} 
-      />
-    );
-  }
-
-  if (!currentUser) {
-    return (
-      <LoginView 
-        onLogin={(user) => {
-          setCurrentUser(user);
-          localStorage.setItem('sapApp_session_nik', user.nik);
-        }} 
-      />
     );
   }
 
@@ -1530,7 +1327,7 @@ const getInitialDashboardSubTab = (rawTab) => {
 
         {/* Sidebar Header */}
         <div className="p-4 flex items-center justify-between border-b border-white/10 min-h-[64px] relative z-10">
-          <span className={`font-extrabold text-[10px] uppercase tracking-widest text-slate-400 pl-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+          <span className={`font-extrabold text-[11px] uppercase tracking-widest text-slate-400 pl-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
             PM REGIONAL 5
           </span>
           <button onClick={() => {
@@ -1551,7 +1348,7 @@ const getInitialDashboardSubTab = (rawTab) => {
         <nav className="flex-1 overflow-y-auto overflow-x-hidden py-4 space-y-4 px-3 relative z-10">
           {/* Group 1: Master Data */}
           <div className="space-y-1">
-            <p className={`text-[10px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+            <p className={`text-[11px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
               Master Data (PM-EQ)
             </p>
             <button 
@@ -1560,7 +1357,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                 window.history.pushState({}, '', '?tab=master');
                 setIsMobileMenuOpen(false);
               }} 
-              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'master' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
+              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors ${activeTab === 'master' ? 'bg-[#10b981]/15 text-[#34d399]' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
               title="Master Data Equipment"
             >
               <Database size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
@@ -1572,7 +1369,7 @@ const getInitialDashboardSubTab = (rawTab) => {
 
           {/* Group 2: Logbook / Input */}
           <div className="space-y-1">
-            <p className={`text-[10px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+            <p className={`text-[11px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
               Logbook Transaksi (IK11)
             </p>
             <div className="space-y-1">
@@ -1586,7 +1383,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                     selectDashboardSubTab(dashboardSubTab || 'isi');
                   }
                 }}
-                className={`w-full min-h-[44px] md:min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl transition-colors border-l-2 ${activeTab === 'dashboard' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-300 hover:bg-slate-800/50 hover:text-white'}`}
+                className={`w-full min-h-[44px] md:min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl transition-colors ${activeTab === 'dashboard' ? 'bg-[#10b981]/15 text-[#34d399]' : 'text-slate-300 hover:bg-slate-800/50 hover:text-white'}`}
                 title="Jam Jalan Mesin Pabrik"
               >
                 <span className="flex items-center min-w-0">
@@ -1609,11 +1406,11 @@ const getInitialDashboardSubTab = (rawTab) => {
                   className={`ml-4 pl-2.5 border-l border-white/15 space-y-0.5 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}
                 >
                   {[
-                    { id: 'isi', label: 'Isi Jam Jalan Pabrik', icon: FileSpreadsheet },
-                    { id: 'riwayat', label: 'Riwayat & Kalender', icon: Calendar },
-                    { id: 'rekap', label: 'Rekap Monitoring Regional', icon: ClipboardList },
-                    { id: 'hm-norma', label: 'Monitoring HM', icon: Wrench },
-                  ].map((sub) => {
+                    { id: 'isi', label: 'Isi Jam Jalan Pabrik', icon: FileSpreadsheet, show: true },
+                    { id: 'riwayat', label: 'Riwayat & Kalender', icon: Calendar, show: true },
+                    { id: 'rekap', label: 'Rekap Monitoring Regional', icon: ClipboardList, show: true },
+                    { id: 'hm-norma', label: 'Monitoring HM', icon: Wrench, show: isStrictDev },
+                  ].filter((sub) => sub.show).map((sub) => {
                     const SubIcon = sub.icon;
                     const isSubActive = activeTab === 'dashboard' && dashboardSubTab === sub.id;
                     return (
@@ -1659,7 +1456,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                     selectVehicleSubTab(defaultVSub);
                   }
                 }}
-                className={`w-full min-h-[44px] md:min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl transition-colors border-l-2 ${activeTab === 'vehicle' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-300 hover:bg-slate-800/50 hover:text-white'}`}
+                className={`w-full min-h-[44px] md:min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl transition-colors ${activeTab === 'vehicle' ? 'bg-[#10b981]/15 text-[#34d399]' : 'text-slate-300 hover:bg-slate-800/50 hover:text-white'}`}
                 title="Logbook Kendaraan"
               >
                 <span className="flex items-center min-w-0">
@@ -1715,7 +1512,7 @@ const getInitialDashboardSubTab = (rawTab) => {
 
           {/* Group 3: Reconciliation & Reports */}
           <div className="space-y-1">
-            <p className={`text-[10px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+            <p className={`text-[11px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
               Sinkronisasi & Laporan
             </p>
             {isDev && (
@@ -1725,7 +1522,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                   window.history.pushState({}, '', '?tab=verifikasi');
                   setIsMobileMenuOpen(false);
                 }} 
-                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'verifikasi' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
+                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors ${activeTab === 'verifikasi' ? 'bg-[#10b981]/15 text-[#34d399]' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
                 title="Verifikasi Sinkronisasi SAP"
               >
                 <CheckCircle size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
@@ -1742,7 +1539,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                   window.history.pushState({}, '', window.location.pathname);
                   setIsMobileMenuOpen(false);
                 }} 
-                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'table' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
+                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors ${activeTab === 'table' ? 'bg-[#10b981]/15 text-[#34d399]' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
                 title="Tabel & Ekspor SAP"
               >
                 <ClipboardList size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
@@ -1758,7 +1555,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                 window.history.pushState({}, '', '?tab=work-order');
                 setIsMobileMenuOpen(false);
               }} 
-              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'work-order' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
+              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors ${activeTab === 'work-order' ? 'bg-[#10b981]/15 text-[#34d399]' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
               title="Monitoring Work Order"
             >
               <FileSpreadsheet size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
@@ -1774,7 +1571,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                   window.history.pushState({}, '', window.location.pathname);
                   setIsMobileMenuOpen(false);
                 }} 
-                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'monitoring' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
+                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors ${activeTab === 'monitoring' ? 'bg-[#10b981]/15 text-[#34d399]' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
                 title="Monitoring & Kepatuhan Bulanan"
               >
                 <Activity size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
@@ -1790,7 +1587,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                 window.history.pushState({}, '', '?tab=berita-acara');
                 setIsMobileMenuOpen(false);
               }} 
-              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'berita-acara' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
+              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors ${activeTab === 'berita-acara' ? 'bg-[#10b981]/15 text-[#34d399]' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
               title="Cetak Berita Acara Logbook"
             >
               <FileText size={18} className={isSidebarOpen || isMobileMenuOpen ? "mr-4" : "mx-auto group-hover:mr-4 group-hover:mx-0"} />
@@ -1802,7 +1599,7 @@ const getInitialDashboardSubTab = (rawTab) => {
 
           {/* Group 4: Referensi SAP PM */}
           <div className="space-y-1 pt-2 border-t border-white/10">
-            <p className={`text-[10px] font-bold text-slate-400 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+            <p className={`text-[11px] font-bold text-slate-400 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
               Referensi SAP PM
             </p>
             <button 
@@ -1812,7 +1609,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                 window.history.pushState({}, '', '?tab=sap-guide');
                 setIsMobileMenuOpen(false);
               }} 
-              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${(activeTab === 'sap-guide' || activeTab === 'guide') ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-300 hover:bg-slate-800/50 hover:text-white'}`}
+              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors ${(activeTab === 'sap-guide' || activeTab === 'guide') ? 'bg-[#10b981]/15 text-[#34d399]' : 'text-slate-300 hover:bg-slate-800/50 hover:text-white'}`}
               title="Panduan T-Code SAP PM"
             >
               <BookOpen size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto group-hover:mr-4 group-hover:mx-0 shrink-0"} />
@@ -1824,7 +1621,7 @@ const getInitialDashboardSubTab = (rawTab) => {
             <button 
               type="button"
               onClick={() => openNormaReference({ subTab: 'katalog-hm', search: '' })} 
-              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'norma-pm' && normaRefParams.subTab !== 'dev-rumusan' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-300 hover:bg-slate-800/50 hover:text-white'}`}
+              className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors ${activeTab === 'norma-pm' && normaRefParams.subTab !== 'dev-rumusan' ? 'bg-[#10b981]/15 text-[#34d399]' : 'text-slate-300 hover:bg-slate-800/50 hover:text-white'}`}
               title="Referensi Norma PM & Monitoring Solar"
             >
               <Wrench size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto group-hover:mr-4 group-hover:mx-0 shrink-0"} />
@@ -1837,13 +1634,13 @@ const getInitialDashboardSubTab = (rawTab) => {
               <button 
                 type="button"
                 onClick={() => openNormaReference({ subTab: 'dev-rumusan', search: '' })} 
-                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'norma-pm' && normaRefParams.subTab === 'dev-rumusan' ? 'bg-amber-500/15 text-amber-200 border-amber-400' : 'border-transparent text-slate-300 hover:bg-slate-800/50 hover:text-white'}`}
+                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors ${activeTab === 'norma-pm' && normaRefParams.subTab === 'dev-rumusan' ? 'bg-amber-500/15 text-amber-200' : 'text-slate-300 hover:bg-slate-800/50 hover:text-white'}`}
                 title="Rumusan Sistem Aktif (Khusus DEV)"
               >
                 <Terminal size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0 text-amber-300" : "mx-auto group-hover:mr-4 group-hover:mx-0 shrink-0 text-amber-300"} />
                 <span className={`text-xs font-semibold truncate ${isSidebarOpen || isMobileMenuOpen ? 'flex items-center gap-2' : 'hidden group-hover:flex items-center gap-2'}`}>
                   <span>Rumusan Sistem</span>
-                  <span className="font-mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 border border-amber-300/30">
+                  <span className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 border border-amber-300/30">
                     DEV
                   </span>
                 </span>
@@ -1854,7 +1651,7 @@ const getInitialDashboardSubTab = (rawTab) => {
               href="https://cmms.ptpn4.co.id/"
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 border-transparent text-slate-300 hover:bg-slate-800/50 hover:text-emerald-300"
+              className="w-full flex items-center px-3 py-2.5 rounded-xl transition-colors text-slate-300 hover:bg-slate-800/50 hover:text-emerald-300"
               title="Portal CMMS PTPN IV (cmms.ptpn4.co.id)"
             >
               <ExternalLink size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0 text-emerald-400" : "mx-auto shrink-0 text-emerald-400 group-hover:mr-4 group-hover:mx-0"} />
@@ -1866,7 +1663,7 @@ const getInitialDashboardSubTab = (rawTab) => {
 
           {/* Group 5: Sistem & Akun */}
           <div className="space-y-1 pt-2 border-t border-white/10">
-            <p className={`text-[10px] font-bold text-slate-400 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
+            <p className={`text-[11px] font-bold text-slate-400 uppercase tracking-widest px-3 mb-2 ${isSidebarOpen || isMobileMenuOpen ? 'block' : 'hidden group-hover:block'}`}>
               Sistem &amp; Akun
             </p>
             {isAdmin ? (
@@ -1876,7 +1673,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                   setActiveTab('settings');
                   setIsMobileMenuOpen(false);
                 }} 
-                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'settings' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
+                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors ${activeTab === 'settings' ? 'bg-[#10b981]/15 text-[#34d399]' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
                 title="Pengaturan Sistem"
               >
                 <Settings size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto group-hover:mr-4 group-hover:mx-0 shrink-0"} />
@@ -1891,7 +1688,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                   setActiveTab('settings');
                   setIsMobileMenuOpen(false);
                 }} 
-                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'settings' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
+                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors ${activeTab === 'settings' ? 'bg-[#10b981]/15 text-[#34d399]' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
                 title="Informasi Akun"
               >
                 <User size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto group-hover:mr-4 group-hover:mx-0 shrink-0"} />
@@ -1906,7 +1703,7 @@ const getInitialDashboardSubTab = (rawTab) => {
               <button
                 type="button"
                 onClick={() => { setActiveTab('inbox'); setIsMobileMenuOpen(false); }}
-                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors border-l-2 ${activeTab === 'inbox' ? 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]' : 'border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
+                className={`w-full flex items-center px-3 py-2.5 rounded-xl transition-colors ${activeTab === 'inbox' ? 'bg-[#10b981]/15 text-[#34d399]' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'}`}
                 title="Inbox Bantuan"
               >
                 <MessageSquare size={18} aria-hidden="true" className={isSidebarOpen || isMobileMenuOpen ? "mr-4 shrink-0" : "mx-auto group-hover:mr-4 group-hover:mx-0 shrink-0"} />
@@ -1945,7 +1742,7 @@ const getInitialDashboardSubTab = (rawTab) => {
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
               <h1 className="text-[clamp(0.875rem,1.5vw,1rem)] font-bold text-slate-800 tracking-tight truncate">PM Regional 5</h1>
               {IS_DEV_ENV && (
-                <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-800 border border-amber-500/30 shrink-0">
+                <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-800 border border-amber-500/30 shrink-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
                   <span className="hidden sm:inline">DEV PLAYGROUND</span>
                   <span className="sm:hidden">DEV</span>
@@ -2019,9 +1816,8 @@ const getInitialDashboardSubTab = (rawTab) => {
                     <div className="p-1.5 border-t border-slate-100 bg-slate-50/40">
                       <button 
                         onClick={() => {
-                          setCurrentUser(null);
-                          localStorage.removeItem('sapApp_session_nik');
                           setIsProfileDropdownOpen(false);
+                          handleLogout();
                         }}
                         className="w-full flex items-center gap-2 px-3 py-2 text-xs text-red-600 font-semibold hover:bg-red-50 rounded-xl transition-colors text-left cursor-pointer"
                       >
@@ -2083,7 +1879,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                   currentUser={currentUser}
                   sapSyncedDates={sapSyncedDates}
                   setSapSyncedDates={setSapSyncedDates}
-                  initialSubTab={dashboardSubTab}
+                  initialSubTab={dashboardSubTab === 'hm-norma' && !isStrictDev ? 'isi' : dashboardSubTab}
                   onOpenNormaReference={openNormaReference}
                 />
               )}
@@ -2145,7 +1941,7 @@ const getInitialDashboardSubTab = (rawTab) => {
 
           {/* TAB: REFERENSI NORMA PM (ALL NORMS UNIFIED) */}
           {activeTab === 'norma-pm' && (
-            <div className="min-h-full bg-[#f8fafc]">
+            <div className="min-h-full bg-white">
               <NormaPMReferenceView
                 key={normaRefParams.key}
                 initialSubTab={normaRefParams.subTab}
@@ -2522,7 +2318,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                           <button
                             onClick={() => {
                               setEditingUser(null);
-                              setUserForm({ nik: '', name: '', password: '123', role: 'USER', plant: '', jabatan: '', unit_name: '' });
+                              setUserForm({ nik: '', name: '', password: generateTempPassword(), role: 'USER', plant: '', jabatan: '', unit_name: '' });
                               setIsUserModalOpen(true);
                             }}
                             className="flex items-center gap-2 text-xs font-bold text-white bg-[#064e3b] hover:bg-[#047857] px-4 py-2 rounded-xl transition-all shadow-md active:scale-95 cursor-pointer"
@@ -2665,7 +2461,7 @@ const getInitialDashboardSubTab = (rawTab) => {
                                         onClick={() => {
                                           setEditingUser(u);
                                           setUserForm({
-                                            nik: u.nik, name: u.name, password: '123', 
+                                            nik: u.nik, name: u.name, password: '', 
                                             role: u.role, plant: u.plant || '', 
                                             jabatan: u.jabatan || '', unit_name: u.unit_name || ''
                                           });
@@ -2732,11 +2528,12 @@ const getInitialDashboardSubTab = (rawTab) => {
                                 <option value="USER">USER</option>
                                 <option value="ADMIN">ADMIN</option>
                                 {currentUser?.role?.toUpperCase() === 'DEV' && <option value="DEV">DEV</option>}
+                                <option value="TRIAL">TRIAL (hanya baca)</option>
                               </select>
                             </div>
                             <div>
                               <label className="block text-xs font-bold text-slate-700 mb-1.5">Password</label>
-                              <input type="text" value={userForm.password} onChange={e => setUserForm({...userForm, password: e.target.value})} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-mono focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none" placeholder="Default: 123" />
+                              <input type="text" value={userForm.password} onChange={e => setUserForm({...userForm, password: e.target.value})} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-mono focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none" placeholder={editingUser ? 'Kosongkan bila tidak diubah' : 'Minimal 16 karakter'} />
                             </div>
                           </div>
 

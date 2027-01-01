@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { format, endOfMonth, getDaysInMonth } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { RefreshCw, Download, Calendar, List, X, Copy, Check, Upload } from 'lucide-react';
-import { supabase, IS_DEV_ENV } from '../lib/supabase';
+import { supabase, IS_DEV_ENV, apiFetch } from '../lib/supabase';
 
 const T_DAILY_LOGS = 'daily_logs';
 
@@ -409,7 +409,7 @@ export default function SAPVerificationView({ equipments, currentUser }) {
         const ik17BasePromise = (async () => {
           if (_cacheIK17Base.current) return _cacheIK17Base.current;
           try {
-            const res = await fetch('/ik17_parsed_data.json');
+            const res = await apiFetch('/api/ik17-data');
             _cacheIK17Base.current = res.ok ? await res.json() : [];
           } catch { _cacheIK17Base.current = []; }
           return _cacheIK17Base.current;

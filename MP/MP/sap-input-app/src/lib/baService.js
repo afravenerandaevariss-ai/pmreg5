@@ -1,4 +1,4 @@
-import { supabase, SUPABASE_ACTIVE_URL, SUPABASE_ACTIVE_ANON_KEY } from './supabase';
+import { supabase, apiFetch, SUPABASE_ACTIVE_URL, SUPABASE_ACTIVE_ANON_KEY } from './supabase';
 import baSeedData from '../data/baSeedData.json';
 
 const T_HIERARCHY = 'hierarchy_data';
@@ -496,7 +496,7 @@ export function flushDirtyBaKeepalive(plantCode) {
   const id = baUnitDocId(plantCode);
   const url = `${SUPABASE_ACTIVE_URL}/rest/v1/${T_HIERARCHY}?on_conflict=id`;
   try {
-    fetch(url, {
+    apiFetch(url, {
       method: 'POST',
       keepalive: true,
       headers: {

@@ -17,8 +17,8 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const GOWA_URL = 'https://gowa.waterflai.my.id';
 const GOWA_USER = 'admin';
-const GOWA_PASS = 'Sedap321#';
-const TARGET_GROUP_JID = '120363430505509462@g.us';
+const GOWA_PASS = process.env.GOWA_PASS;
+const TARGET_GROUP_JID = '120363041780234935@g.us';
 
 const chromePath = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 

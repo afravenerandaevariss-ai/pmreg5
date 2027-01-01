@@ -1,34 +1,38 @@
 name: 🚗 Kirim Rekap Logbook Kendaraan HD ke WhatsApp
 
 # ─────────────────────────────────────────────────────────────────────────────
-# JADWAL OTOMATIS (WIB = UTC+7) via GitHub Actions
-#   • 07:00 WIB = 00:00 UTC  → --action=07:00 (reminder pagi)
-#   • 09:10 WIB = 02:10 UTC  → --action=09:10 (PMReg5 Logbook + CMMS Running Hour)
-#   • 14:00 WIB = 07:00 UTC  → --action=14:00 (reminder siang)
-#   • 15:00 WIB = 08:00 UTC  → --action=cmms  (CMMS Running Hour saja)
-#   • 16:00 WIB = 09:00 UTC  → --action=16:00 (PMReg5 Logbook + CMMS Running Hour)
+# JADWAL OTOMATIS PINDAH KE VPS 43.156.186.25 (Ubuntu crontab — tepat detik, tanpa delay GitHub)
+#   • 07:00 WIB (08:00 CST) → --action=07:00 (reminder pagi: PM Regional V + TEKNIK PKS N4R5)
+#   • 09:10 WIB (10:10 CST) → --action=09:10 (PMReg5 Rekap HM + CMMS Running Hour)
+#   • 14:00 WIB (15:00 CST) → --action=14:00 (reminder siang: PM Regional V + TEKNIK PKS N4R5)
+#   • 16:00 WIB (17:00 CST) → --action=16:00 (PMReg5 Rekap HM + CMMS Running Hour: PM Regional V + TEKNIK PKS N4R5)
+#
+# ⚠️ `schedule:` di GitHub Actions DINONAKTIFKAN agar tidak double-send dengan VPS.
+#    Workflow ini tetap tersedia sebagai tombol manual (`workflow_dispatch`).
 # ─────────────────────────────────────────────────────────────────────────────
 on:
-  schedule:
-    - cron: '0 0 * * *'    # 07:00 WIB (00:00 UTC)
-    - cron: '10 2 * * *'   # 09:10 WIB (02:10 UTC)
-    - cron: '0 7 * * *'    # 14:00 WIB (07:00 UTC)
-    - cron: '0 8 * * *'    # 15:00 WIB (08:00 UTC)
-    - cron: '0 9 * * *'    # 16:00 WIB (09:00 UTC)
   workflow_dispatch:       # Tombol "Run workflow" manual di GitHub Actions tab
     inputs:
       action:
-        description: 'Slot aksi (07:00, 09:10, 14:00, cmms, 16:00, all)'
+        description: 'Slot aksi (07:00, 09:10, 14:00, 16:00, all)'
         required: false
         default: '09:10'
         type: choice
         options:
           - '09:10'
-          - 'cmms'
           - '07:00'
           - '14:00'
           - '16:00'
           - 'all'
+      force:
+        description: 'Paksa kirim ulang meski sudah terkirim di jam yang sama (anti-dedup override)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: wa-report-prod
+  cancel-in-progress: false
 
 jobs:
   send-logbook-hd-image:
@@ -60,10 +64,12 @@ jobs:
       # ── 4. Install Google Chrome Stable ───────────────────────────────────
       - name: 🌐 Install Google Chrome Stable
         run: |
-          wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | sudo apt-key add -
-          echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" | sudo tee /etc/apt/sources.list.d/google-chrome.list
-          sudo apt-get update -q
-          sudo apt-get install -y google-chrome-stable
+          if ! command -v google-chrome-stable >/dev/null 2>&1; then
+            wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -O /tmp/chrome.deb
+            sudo apt-get update -q
+            sudo apt-get install -y /tmp/chrome.deb
+            rm -f /tmp/chrome.deb
+          fi
           echo "Chrome version: $(google-chrome-stable --version)"
 
       # ── 5. Ensure output directories exist ────────────────────────────────
@@ -82,14 +88,15 @@ jobs:
           APP_URL: 'https://pmreg5.afratarigan.my.id'
           
           # Supabase (sumber data logbook PROD)
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://pabnvxlvrussdfhisxzn.supabase.co' }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_btvgcbyES8_4w5x3dE-atg_kYfUAii4' }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://btbodyqlbnsedfrkseao.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_Kg-fD2W2oB9CDzhAewIo6Q_4Yka5SFk' }}
           # GoWA API (pengiriman WhatsApp)
           GOWA_URL: ${{ secrets.GOWA_URL || 'https://gowa.afratarigan.my.id' }}
           GOWA_USER: ${{ secrets.GOWA_USER }}
           GOWA_PASS: ${{ secrets.GOWA_PASS }}
           # Chrome path di Ubuntu runner
           CHROME_PATH: '/usr/bin/google-chrome-stable'
+          FORCE_RESEND: ${{ inputs.force && 'true' || 'false' }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ github.event.inputs.action }}" ]; then
             ACTION="${{ github.event.inputs.action }}"
@@ -98,7 +105,6 @@ jobs:
               "0 0 * * *") ACTION="07:00" ;;
               "10 2 * * *") ACTION="09:10" ;;
               "0 7 * * *") ACTION="14:00" ;;
-              "0 8 * * *") ACTION="cmms" ;;
               "0 9 * * *") ACTION="16:00" ;;
               *) ACTION="" ;;
             esac

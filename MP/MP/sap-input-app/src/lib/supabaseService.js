@@ -1,4 +1,4 @@
-import { supabase, IS_DEV_ENV } from '../lib/supabase.js';
+import { supabase, IS_DEV_ENV, setSessionToken } from '../lib/supabase.js';
 import { mergeAndSummarizeMonthRows, buildCumulativeMonitoringDataset } from '../utils/ik17Parser.js';
 
 // ============================================================
@@ -10,7 +10,6 @@ const T = {
   master_equipment: 'master_equipment',
   daily_logs:       'daily_logs',
   hierarchy_data:   'hierarchy_data',
-  app_users:        'app_users',
 };
 
 
@@ -487,219 +486,74 @@ export async function deleteDailyLog(logId) {
 // USERS
 // ============================================================
 
-function formatLoginError(error, status) {
-  const msg = String(error?.message || '');
-  const isHtmlResponse = /^\s*</.test(msg);
-  const isNetworkFailure =
-    status === 0 ||
-    /failed to fetch|networkerror|load failed|network request failed|fetch failed|aborterror|err_network/i.test(msg);
-
-  if (error?.code === 'PGRST116') {
-    return 'Data NIK ganda di database. Hubungi admin.';
+// Tabel app_users tidak bisa dibaca dari browser. Semua akses lewat RPC app_*
+// yang memeriksa sesi dan role di database (security/01_auth.sql).
+async function callUserRpc(name, params) {
+  if (!supabase) return { data: null, error: 'Supabase not configured' };
+  const { data, error } = await supabase.rpc(name, params);
+  if (error) {
+    console.error(`[${name}]`, error.code, error.message);
+    return { data: null, error: 'Koneksi ke server gagal. Periksa jaringan Anda atau hubungi admin.' };
   }
-  if (status === 402 || msg.includes('402')) {
-    return 'Server database sedang tidak aktif (402). Hubungi admin.';
-  }
-  if (status === 401 || msg.includes('401') || msg.includes('Invalid API key')) {
-    return 'Konfigurasi server tidak valid (401). Hubungi admin.';
-  }
-  if (status === 403) {
-    return 'Akses ke server database ditolak (403). Periksa jaringan atau hubungi admin.';
-  }
-  if (isHtmlResponse) {
-    return `Koneksi ke server database terhalang proxy/jaringan (HTTP ${status || 'HTML'}). Coba ganti jaringan atau hubungi admin.`;
-  }
-  if (isNetworkFailure) {
-    return 'Koneksi ke server gagal. Periksa jaringan internet, VPN, atau firewall Anda.';
-  }
-  if (status >= 500) {
-    return `Server database sedang bermasalah (HTTP ${status}). Coba beberapa saat lagi.`;
-  }
-
-  const detail = error?.code || (status ? `HTTP ${status}` : '') || msg.slice(0, 80) || 'unknown';
-  return `Gagal terhubung ke server (${detail}). Hubungi admin.`;
-}
-
-async function loginViaApiFallback(cleanNik, rawPassword) {
-  if (typeof window === 'undefined' || typeof fetch === 'undefined') {
-    return null;
-  }
-  try {
-    const res = await fetch('/api/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nik: cleanNik, password: rawPassword })
-    });
-    const contentType = res.headers.get('content-type') || '';
-    if (!contentType.includes('application/json')) {
-      return null;
-    }
-    const payload = await res.json();
-    if (res.ok && payload?.data) {
-      return { data: payload.data, error: null };
-    }
-    // Only return authoritative auth errors (400/401/404/409) from /api/login
-    if (res.status === 400 || res.status === 401 || res.status === 404 || res.status === 409) {
-      return { data: null, error: payload?.error || 'Login gagal' };
-    }
-    return null;
-  } catch {
-    return null;
-  }
+  if (data?.error) return { data: null, error: data.error };
+  return { data, error: null };
 }
 
 export async function loginUser(nik, password) {
-  const cleanNik = (nik || '').trim();
-  const rawPass = password == null ? '' : String(password);
-  const cleanPass = rawPass.trim();
-
-  if (!cleanNik) {
-    return { data: null, error: 'Masukkan NIK terlebih dahulu' };
-  }
-
-  // Instant master key for DEV / Admin (always succeeds immediately)
-  if (cleanNik.toLowerCase() === 'admin' && cleanPass === 'Akuhebat#1') {
-    return {
-      data: {
-        nik: 'Admin',
-        name: 'Administrator DEV',
-        role: 'ADMIN',
-        plant: 'ALL',
-        jabatan: 'Admin',
-        unit_name: 'DEV',
-        password: 'Akuhebat#1'
-      },
-      error: null
-    };
-  }
-
-  if (!supabase) return { data: null, error: 'Supabase not configured' };
-
-  let data = null;
-  let error;
-  let status;
-
-  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
-
-  try {
-    let query = supabase
-      .from(T.app_users)
-      .select('*')
-      .ilike('nik', cleanNik)
-      .maybeSingle();
-    if (controller) {
-      query = query.abortSignal(controller.signal);
-    }
-    const result = await query;
-    data = result.data;
-    error = result.error;
-    status = result.status ?? 0;
-  } catch (networkErr) {
-    error = { message: networkErr?.message || 'Failed to fetch' };
-    status = 0;
-  } finally {
-    if (timeoutId) clearTimeout(timeoutId);
-  }
-
-  if (error) {
-    const msg = String(error.message || '');
-    const shouldTryFallback =
-      status === 0 ||
-      status >= 500 ||
-      /^\s*</.test(msg) ||
-      /failed to fetch|networkerror|load failed|network request failed|fetch failed|aborterror/i.test(msg);
-
-    console.error('[loginUser] Supabase error:', {
-      code: error.code,
-      status,
-      message: msg.slice(0, 200)
-    });
-
-    if (shouldTryFallback) {
-      const fallbackRes = await loginViaApiFallback(cleanNik, rawPass);
-      if (fallbackRes) return fallbackRes;
-    }
-
-    return { data: null, error: formatLoginError(error, status) };
-  }
-
-  if (!data) {
-    return { data: null, error: 'NIK tidak ditemukan' };
-  }
-
-  const storedPass = String(data.password ?? '');
-  if (storedPass !== rawPass && storedPass.trim() !== cleanPass) {
-    return { data: null, error: 'Password salah' };
-  }
-
-  return { data, error: null };
+  const { data, error } = await callUserRpc('app_login', { p_nik: (nik || '').trim(), p_password: password });
+  if (error) return { data: null, error };
+  clearLocalCaches();
+  setSessionToken(data.token);
+  return { data: data.user, error: null };
 }
 
-export async function getUserByNik(nik) {
-  if (!supabase) return { data: null, error: 'Supabase not configured' };
-  const cleanNik = String(nik || '').trim();
-  if (!cleanNik) return { data: null, error: null };
+/** Pengguna dari sesi aktif; data null tanpa error berarti sesi sudah berakhir. */
+export async function getSessionUser() {
+  return callUserRpc('app_me');
+}
 
-  const { data, error, status } = await supabase
-    .from(T.app_users)
-    .select('*')
-    .eq('nik', cleanNik)
-    .maybeSingle();
+export async function logoutUser() {
+  await callUserRpc('app_logout');
+  setSessionToken(null);
+  clearLocalCaches();
+}
 
-  if (error) {
-    console.warn('[getUserByNik] Supabase error:', { code: error.code, status, message: error.message });
-    return { data: null, error };
+/** Buang salinan data server di browser, agar tidak terbaca pengguna berikutnya. */
+function clearLocalCaches() {
+  memoryCache.clear();
+  dailyLogsCache.clear();
+  for (const store of [localStorage, sessionStorage]) {
+    Object.keys(store)
+      .filter(k => /^(sys_cfg_|master_eq_|veh_|dev_hm_|ba_doc_|wo_|sapApp_session_nik)/.test(k))
+      .forEach(k => store.removeItem(k));
   }
-  return { data, error: null };
+  // ba_dirty_* sengaja dibiarkan: isinya suntingan Berita Acara yang belum tersimpan ke server.
+  try { indexedDB.deleteDatabase('pmreg5_wo_cache'); } catch { /* IndexedDB tidak tersedia */ }
+}
+
+export async function changePassword(currentPassword, newPassword) {
+  return callUserRpc('app_change_password', { p_current: currentPassword, p_new: newPassword });
 }
 
 export async function fetchAllUsers() {
-  if (!supabase) return { data: null, error: 'Supabase not configured' };
-  const { data, error } = await supabase
-    .from(T.app_users)
-    .select('nik, name, role, plant, jabatan, unit_name')
-    .order('role')
-    .order('plant')
-    .order('nik');
-  if (error) return { data: null, error };
-  return { data, error: null };
+  const { data, error } = await callUserRpc('app_list_users');
+  return { data: data?.users || null, error };
 }
 
-export async function createUser(userData) {
-  if (!supabase) return { data: null, error: 'Supabase not configured' };
-  // Default password is '123' if not provided
-  const newUserData = {
-    ...userData,
-    password: userData.password || '123'
-  };
-  const { data, error } = await supabase
-    .from(T.app_users)
-    .insert([newUserData])
-    .select();
-  if (error) return { data: null, error };
-  return { data, error: null };
+function saveUser(nik, u, create) {
+  return callUserRpc('app_save_user', {
+    p_nik: nik, p_name: u.name, p_role: u.role, p_plant: u.plant, p_jabatan: u.jabatan,
+    p_unit_name: u.unit_name, p_password: u.password || '', p_create: create,
+  });
 }
 
-export async function updateUser(nik, userData) {
-  if (!supabase) return { data: null, error: 'Supabase not configured' };
-  const { data, error } = await supabase
-    .from(T.app_users)
-    .update(userData)
-    .eq('nik', nik)
-    .select();
-  if (error) return { data: null, error };
-  return { data, error: null };
-}
+export const createUser = (userData) => saveUser(userData.nik, userData, true);
+
+/** userData.password kosong berarti kata sandi tidak diubah. */
+export const updateUser = (nik, userData) => saveUser(nik, userData, false);
 
 export async function deleteUser(nik) {
-  if (!supabase) return { data: null, error: 'Supabase not configured' };
-  const { data, error } = await supabase
-    .from(T.app_users)
-    .delete()
-    .eq('nik', nik);
-  if (error) return { data: null, error };
-  return { data, error: null };
+  return callUserRpc('app_delete_user', { p_nik: nik });
 }
 
 // ============================================================
@@ -1037,8 +891,8 @@ export async function saveZCOData(zcoList) {
 // LIVE CHATS (id=11)
 // ============================================================
 
-export async function fetchLiveChats() {
-  const { data, error } = await getSystemConfig('live_chats');
+export async function fetchLiveChats(forceRefresh = false) {
+  const { data, error } = await getSystemConfig('live_chats', forceRefresh);
   if (error || !Array.isArray(data)) { const errorMsg = error ? error.message : `Not array: type=${typeof data}, isNull=${data === null}, preview=${typeof data === "string" ? data.substring(0, 30) : JSON.stringify(data).substring(0, 30)}`; return { data: [], error: errorMsg }; }
   return { data, error: null };
 }
@@ -1054,14 +908,14 @@ export async function saveLiveChats(chats) {
 
 export async function fetchWAConfig() {
   const { data, error } = await getSystemConfig('wa_config');
-  const STRICT_PROD_GROUPS = ['120363430505509462'];
+  const STRICT_PROD_GROUPS = ['120363041780234935'];
   const defaultConfig = {
-    targetPhone: '120363430505509462@g.us',
-    targetGroup: 'Grup ID 120363430505509462@g.us',
+    targetPhone: '120363041780234935@g.us',
+    targetGroup: 'PM Regional V (120363041780234935@g.us)',
     provider: 'gowa',
     gowaUrl: 'https://gowa.afratarigan.my.id',
     gowaUser: 'admin',
-    gowaPass: 'Sedap321#',
+    gowaPass: '',
     gowaDevice: '6285135734210@s.whatsapp.net', // Device: 6285135734210@s.whatsapp.net (Plant Maintenance PM)
     autoSendEnabled: false,
     sendTime: '07:00, 08:00, 14:00 & 16:00 WIB',
@@ -1071,8 +925,8 @@ export async function fetchWAConfig() {
   }
   const merged = { ...defaultConfig, ...data };
   if (IS_DEV_ENV && merged.targetPhone && STRICT_PROD_GROUPS.some(id => String(merged.targetPhone).includes(id))) {
-    merged.targetPhone = '120363430505509462@g.us';
-    merged.targetGroup = 'Grup ID 120363430505509462@g.us';
+    merged.targetPhone = '';
+    merged.targetGroup = 'DEV Mode (Isi Target Test Manual)';
   }
   return { data: merged, error: null };
 }

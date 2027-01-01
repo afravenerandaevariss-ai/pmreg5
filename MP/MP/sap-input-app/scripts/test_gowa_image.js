@@ -2,7 +2,7 @@ import fs from 'fs';
 
 async function testGoWAImageMultipart() {
   const username = 'admin';
-  const password = 'Sedap321#';
+  const password = process.env.GOWA_PASS;
   const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
   const deviceId = 'aaaa'; // active device ID from /devices
 
@@ -14,7 +14,7 @@ async function testGoWAImageMultipart() {
   fs.writeFileSync('test_image.png', samplePngBuffer);
 
   const formData = new FormData();
-  formData.append('phone', '120363430505509462@g.us');
+  formData.append('phone', '120363041780234935@g.us');
   formData.append('caption', 'Monitoring Transaksi Logbook Regional 5');
   const blob = new Blob([samplePngBuffer], { type: 'image/png' });
   formData.append('image', blob, 'test_image.png');

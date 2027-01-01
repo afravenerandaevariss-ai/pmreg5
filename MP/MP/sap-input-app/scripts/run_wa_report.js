@@ -1,4 +1,4 @@
-﻿import fs from 'fs';
+import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import puppeteer from 'puppeteer-core';
@@ -24,12 +24,28 @@ for (const envFile of envPaths) {
 
 const GOWA_URL = process.env.GOWA_URL || 'https://gowa.afratarigan.my.id';
 const GOWA_USER = process.env.GOWA_USER || 'admin';
-const GOWA_PASS = process.env.GOWA_PASS || 'Akuhebat#1';
+const GOWA_PASS = process.env.GOWA_PASS;
 
 // ─────────────────────────────────────────────────────────────
 // SAFETY GUARD: STRICT DEV / PROD ISOLATION
 // ─────────────────────────────────────────────────────────────
 const PROD_GROUP_JIDS = ['120363041780234935@g.us'];
+// Grup yang diblokir permanen (dilarang menerima kiriman otomatis maupun manual)
+const BLOCKED_JIDS = ['120363430505509462'];
+
+function stripBlockedJids(list, label = 'targets') {
+  const clean = [];
+  for (const raw of list) {
+    const id = String(raw || '').trim();
+    if (!id) continue;
+    if (BLOCKED_JIDS.some(b => id.includes(b))) {
+      console.warn(`🚫 [BLOCKLIST] Blocked sending to forbidden group ${id} (${label})`);
+      continue;
+    }
+    clean.push(id);
+  }
+  return Array.from(new Set(clean));
+}
 
 // Detect whether running in DEV or PROD
 const APP_URL = process.env.APP_URL || process.env.VITE_APP_BASE_URL || process.env.VITE_SUPABASE_URL || 'https://devpmreg5.afratarigan.my.id';
@@ -107,6 +123,7 @@ async function detectLatestDataMonth() {
   const supabaseUrl = process.env.VITE_SUPABASE_URL || 'https://pabnvxlvrussdfhisxzn.supabase.co';
   const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || '';
   try {
+    const botToken = await loginReportBot();
     const res = await fetch(
       `${supabaseUrl}/rest/v1/hierarchy_data?select=data&id=eq.9`,
       {
@@ -114,6 +131,7 @@ async function detectLatestDataMonth() {
           'Accept': 'application/json',
           'apikey': supabaseKey,
           'Authorization': `Bearer ${supabaseKey}`,
+          'x-app-session': botToken,
         }
       }
     );
@@ -224,6 +242,79 @@ async function getActiveDeviceId(authHeader) {
 }
 
 // ---------------------------------------------------------
+// ANTI DOUBLE-SEND GUARD (cek history GoWA sebelum kirim)
+// Mencegah pengiriman ganda di jam yang sama (retry, overlap
+// cron/GitHub Actions, atau VPS lama yang masih aktif).
+// ---------------------------------------------------------
+const FORCE_RESEND = process.argv.includes('--force') || process.env.FORCE_RESEND === 'true';
+// Pause sementara pengiriman Rekap Monitoring HM Equipment (?tab=rekap).
+// Set ENABLE_REKAP_HM=true untuk mengaktifkan kembali tanpa ubah jadwal cron.
+const ENABLE_REKAP_HM = process.env.ENABLE_REKAP_HM === 'true';
+const DEDUP_WINDOW_MINUTES = 180;
+const DEDUP_PATTERNS = {
+  reminder_07: ['ptpn tumbuh juara'],
+  reminder_14: ['disiplin melakukan', 'jam jalan mesin pabrik'],
+  pmreg5: ['rekap monitoring hm equipment', 'monitoring transaksi logbook'],
+  cmms: ['update running hour submission monitoring'],
+};
+
+function getWibDateHour(date) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hour12: false,
+  }).formatToParts(date);
+  const get = (t) => parts.find(p => p.type === t)?.value || '';
+  return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}`;
+}
+
+async function hasAlreadySentInSlot({ jid, category, deviceId, authHeader }) {
+  if (FORCE_RESEND) return { duplicate: false };
+  const patterns = DEDUP_PATTERNS[category] || [];
+  if (patterns.length === 0) return { duplicate: false };
+
+  const trimmed = String(jid || '').trim();
+  const chatJid = trimmed.includes('@') ? trimmed : `${trimmed}@s.whatsapp.net`;
+
+  try {
+    const url = `${GOWA_URL}/chat/${encodeURIComponent(chatJid)}/messages?device_id=${encodeURIComponent(deviceId)}&limit=10`;
+    const res = await fetch(url, {
+      headers: { 'Authorization': authHeader, 'X-Device-Id': deviceId }
+    });
+    if (!res.ok) return { duplicate: false };
+    const json = await res.json();
+    const messages = json?.results?.data;
+    if (!Array.isArray(messages) || messages.length === 0) return { duplicate: false };
+
+    const now = new Date();
+    const nowSlot = getWibDateHour(now);
+    for (const msg of messages) {
+      if (!msg?.is_from_me || !msg?.timestamp) continue;
+      const content = String(msg.content || '').toLowerCase();
+      if (!patterns.some(p => content.includes(p))) continue;
+
+      const msgDate = new Date(msg.timestamp);
+      if (Number.isNaN(msgDate.getTime())) continue;
+      const ageMs = now.getTime() - msgDate.getTime();
+      const sameWibHour = getWibDateHour(msgDate) === nowSlot;
+      if (sameWibHour || (ageMs >= 0 && ageMs < DEDUP_WINDOW_MINUTES * 60 * 1000)) {
+        return {
+          duplicate: true,
+          timestamp: msg.timestamp,
+          ageMinutes: Math.max(0, Math.round(ageMs / 60000)),
+        };
+      }
+    }
+  } catch (e) {
+    console.warn(`[DEDUP] ⚠️ Gagal cek history GoWA untuk ${chatJid}: ${e.message}`);
+  }
+  return { duplicate: false };
+}
+
+// ---------------------------------------------------------
 // PMREG5 REPORT LOGIC (Rekap Monitoring HM Equipment + optional Vehicle)
 // ---------------------------------------------------------
 const CHROME_LAUNCH_ARGS = [
@@ -273,9 +364,16 @@ async function sendPmreg5Screenshot(pngBuffer, deviceId, authHeader, { mode = 'r
   }
 
   let overallSuccess = true;
-  for (const groupId of TARGET_GROUP_JIDS) {
+  const uniqueTargets = stripBlockedJids(TARGET_GROUP_JIDS, 'PMReg5');
+  for (const groupId of uniqueTargets) {
+    const dedup = await hasAlreadySentInSlot({ jid: groupId, category: 'pmreg5', deviceId, authHeader });
+    if (dedup.duplicate) {
+      console.log(`[DEDUP] ⏭️ Skip PMReg5 -> ${groupId} (sudah terkirim ${dedup.ageMinutes} menit lalu pada ${dedup.timestamp})`);
+      continue;
+    }
+
     const formData = new FormData();
-    formData.append('phone', groupId.trim());
+    formData.append('phone', groupId);
     formData.append('caption', caption);
     const blob = new Blob([pngBuffer], { type: 'image/png' });
     formData.append('image', blob, fileName);
@@ -307,6 +405,24 @@ async function sendPmreg5Screenshot(pngBuffer, deviceId, authHeader, { mode = 'r
   return { success: overallSuccess };
 }
 
+// Aplikasi hanya menampilkan data setelah login, jadi bot memakai akun TRIAL
+// (hanya baca) miliknya sendiri: REPORT_BOT_NIK dan REPORT_BOT_PASSWORD.
+async function loginReportBot() {
+  const { REPORT_BOT_NIK, REPORT_BOT_PASSWORD, VITE_SUPABASE_ANON_KEY } = process.env;
+  if (!REPORT_BOT_NIK || !REPORT_BOT_PASSWORD) {
+    throw new Error('REPORT_BOT_NIK / REPORT_BOT_PASSWORD belum diatur di .env');
+  }
+  const url = process.env.VITE_SUPABASE_URL || 'https://pabnvxlvrussdfhisxzn.supabase.co';
+  const res = await fetch(`${url}/rest/v1/rpc/app_login`, {
+    method: 'POST',
+    headers: { 'apikey': VITE_SUPABASE_ANON_KEY || '', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_nik: REPORT_BOT_NIK, p_password: REPORT_BOT_PASSWORD }),
+  });
+  const data = await res.json();
+  if (!data.token) throw new Error(`Login bot laporan gagal: ${data.error || data.message || res.status}`);
+  return data.token;
+}
+
 async function captureAppSheetScreenshot({ mode, targetUrl, selector, waitReadyFn, resizeViewport, minBytes = 30000 }) {
   let attempt = 1;
   let browser = null;
@@ -331,9 +447,12 @@ async function captureAppSheetScreenshot({ mode, targetUrl, selector, waitReadyF
 
       if (APP_URL.includes('devpmreg5') || process.env.HTTP_AUTH_USER) {
         const u = process.env.HTTP_AUTH_USER || 'Admin';
-        const p = process.env.HTTP_AUTH_PASS || 'Akuhebat#1';
+        const p = process.env.HTTP_AUTH_PASS || '';
         await page.authenticate({ username: u, password: p });
       }
+
+      const botToken = await loginReportBot();
+      await page.evaluateOnNewDocument((t) => localStorage.setItem('sapApp_session_token', t), botToken);
 
       logStep(`[PMReg5:${mode}] Membuka halaman dan menunggu load awal...`);
       await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 90000 });
@@ -377,6 +496,10 @@ async function captureAppSheetScreenshot({ mode, targetUrl, selector, waitReadyF
 }
 
 async function capturePmreg5Screenshot() {
+  if (!ENABLE_REKAP_HM) {
+    console.log('⏸️ [PAUSED] Pengiriman Rekap Monitoring HM Equipment (?tab=rekap) sedang dihentikan sementara (set ENABLE_REKAP_HM=true untuk mengaktifkan kembali).');
+    return { success: true, paused: true };
+  }
   let url = `${APP_URL}/?hideNav=true&tab=rekap&screenshotMode=true&t=${Date.now()}`;
   if (process.env.REPORT_MONTH) {
     url += `&month=${encodeURIComponent(process.env.REPORT_MONTH)}`;
@@ -474,9 +597,16 @@ async function sendCmmsScreenshot(pngBuffer, deviceId, authHeader) {
   }
 
   let overallSuccess = true;
-  for (const groupId of cmmsTargets) {
+  const uniqueCmmsTargets = stripBlockedJids(cmmsTargets, 'CMMS');
+  for (const groupId of uniqueCmmsTargets) {
+    const dedup = await hasAlreadySentInSlot({ jid: groupId, category: 'cmms', deviceId, authHeader });
+    if (dedup.duplicate) {
+      console.log(`[DEDUP] ⏭️ Skip CMMS -> ${groupId} (sudah terkirim ${dedup.ageMinutes} menit lalu pada ${dedup.timestamp})`);
+      continue;
+    }
+
     const formData = new FormData();
-    formData.append('phone', groupId.trim());
+    formData.append('phone', groupId);
     formData.append('caption', caption);
     const blob = new Blob([pngBuffer], { type: 'image/png' });
     formData.append('image', blob, `Running_Hour_Monitoring_HD.png`);
@@ -552,12 +682,12 @@ async function captureCmmsScreenshot() {
         const nikField = await page.$('input[name="nik"]') || await page.$('input[name="username"]') || await page.$('input[id="nik"]') || await page.$('input[id="username"]') || await page.$('input[type="text"]') || await page.$('input:not([type="password"]):not([type="hidden"]):not([type="checkbox"])');
         passField = await page.$('input[type="password"]');
         if (nikField) {
-          await nikField.click({ clickCount: 3 });
-          await nikField.type('19010048', { delay: 40 });
+          await nikField.click({ count: 3 });
+          await nikField.type(process.env.CMMS_USER || '', { delay: 40 });
         }
         if (passField) {
-          await passField.click({ clickCount: 3 });
-          await passField.type('123', { delay: 40 });
+          await passField.click({ count: 3 });
+          await passField.type(process.env.CMMS_PASS || '', { delay: 40 });
         }
 
         const submitBtn = await page.$('button[type="submit"]');
@@ -713,7 +843,11 @@ async function sendReminder(hourWIB) {
     message += `_Mohon kerjasamanya kepada seluruh unit untuk selalu disiplin melakukan *input* Logbook dan *update* Jam Jalan Mesin Pabrik secara rutin dan tepat waktu. Terima kasih!_\n\n`;
   }
 
-  if (isDev && TARGET_GROUP_JIDS.length === 0) {
+  const reminderTargets = ((hourWIB === 7 || hourWIB === 14) && !isDev && !process.env.TARGET_GROUP_JIDS)
+    ? Array.from(new Set([...TARGET_GROUP_JIDS, '120363427588107428@g.us']))
+    : TARGET_GROUP_JIDS;
+
+  if (isDev && reminderTargets.length === 0) {
     console.log('[DEV SAFETY GUARD] ✅ DEV reminder message generated:');
     console.log(message);
     console.log('[DEV SAFETY GUARD] 🛡️ No WhatsApp messages dispatched to PROD. Simulation successful.');
@@ -724,10 +858,18 @@ async function sendReminder(hourWIB) {
   const deviceId = await getActiveDeviceId(authHeader);
 
   let overallSuccess = true;
-  for (const groupId of TARGET_GROUP_JIDS) {
-    console.log(`\n[+] Sending text reminder to ${groupId.trim()}...`);
+  const reminderCategory = hourWIB === 7 ? 'reminder_07' : 'reminder_14';
+  const uniqueReminderTargets = stripBlockedJids(reminderTargets, `Reminder:${reminderCategory}`);
+  for (const groupId of uniqueReminderTargets) {
+    const dedup = await hasAlreadySentInSlot({ jid: groupId, category: reminderCategory, deviceId, authHeader });
+    if (dedup.duplicate) {
+      console.log(`[DEDUP] ⏭️ Skip Reminder (${reminderCategory}) -> ${groupId} (sudah terkirim ${dedup.ageMinutes} menit lalu pada ${dedup.timestamp})`);
+      continue;
+    }
+
+    console.log(`\n[+] Sending text reminder to ${groupId}...`);
     const formData = new URLSearchParams();
-    formData.append('phone', groupId.trim());
+    formData.append('phone', groupId);
     formData.append('message', message);
 
     const resp = await fetch(`${GOWA_URL}/send/message?device_id=${encodeURIComponent(deviceId)}`, {
@@ -790,7 +932,7 @@ async function main() {
     } else if (actionArg === 'vehicle') {
       console.log('\n--- STARTING VEHICLE LOGBOOK REPORT ---');
       result = await captureVehicleScreenshot();
-    } else if (actionArg === 'cmms' || actionArg === '15:00') {
+    } else if (actionArg === 'cmms') {
       if (!isDev && !process.env.CMMS_TARGET_JIDS) {
         CMMS_TARGET_JIDS = ['120363041780234935@g.us', '6285250225496@s.whatsapp.net', '120363427588107428@g.us'];
       }
@@ -803,6 +945,13 @@ async function main() {
         }
         if (!process.env.CMMS_TARGET_JIDS) {
           CMMS_TARGET_JIDS = ['120363041780234935@g.us', '6285250225496@s.whatsapp.net', '120363427588107428@g.us'];
+        }
+      } else if (actionArg === '16:00' && !isDev) {
+        if (!process.env.TARGET_GROUP_JIDS) {
+          TARGET_GROUP_JIDS = ['120363041780234935@g.us', '120363427588107428@g.us'];
+        }
+        if (!process.env.CMMS_TARGET_JIDS) {
+          CMMS_TARGET_JIDS = ['120363041780234935@g.us', '120363427588107428@g.us'];
         }
       }
       result = await sendBothReports();

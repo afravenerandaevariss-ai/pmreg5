@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
+import { resolveSupabaseConfig } from './supabaseProject.js';
 
-// Production Cloud Database with full data (7,503 daily logs & 17,277 equipment records)
+// Arsip database lama; dipakai security/migrate_data.mjs sebagai sumber salinan.
 export const SUPABASE_CLOUD_URL = 'https://pabnvxlvrussdfhisxzn.supabase.co';
 export const SUPABASE_CLOUD_ANON_KEY = 'sb_publishable_btvgcbyES8_4w5x3dE-atg_kYfUAii4';
 
@@ -32,16 +33,45 @@ try {
   // Ignore
 }
 
-// Fallback safety: ensure URL is always pointing to Supabase Cloud, never local/VPS dead PostgREST
-if (!envSupabaseUrl || !envSupabaseUrl.includes('supabase.co')) {
-  envSupabaseUrl = SUPABASE_CLOUD_URL;
-  envSupabaseAnonKey = SUPABASE_CLOUD_ANON_KEY;
+// Env lama/kosong diarahkan ke project aktif (lihat supabaseProject.js).
+{
+  const resolved = resolveSupabaseConfig(envSupabaseUrl, envSupabaseAnonKey);
+  envSupabaseUrl = resolved.url;
+  envSupabaseAnonKey = resolved.key;
 }
+
+// ── Sesi login ──────────────────────────────────────────────────────────────
+// Token acak dari RPC app_login. Dikirim di setiap request agar kebijakan RLS
+// di database bisa mengenali pengguna (lihat security/01_auth.sql).
+const SESSION_KEY = 'sapApp_session_token';
+
+export function getSessionToken() {
+  try { return localStorage.getItem(SESSION_KEY); } catch { return null; }
+}
+
+export function setSessionToken(token) {
+  try {
+    if (token) localStorage.setItem(SESSION_KEY, token);
+    else localStorage.removeItem(SESSION_KEY);
+  } catch { /* storage tidak tersedia */ }
+}
+
+/** fetch() yang menyertakan sesi. Hanya untuk Supabase dan /api milik sendiri. */
+export function apiFetch(input, init = {}) {
+  const token = getSessionToken();
+  if (!token) return fetch(input, init);
+  const headers = new Headers(init.headers);
+  headers.set('x-app-session', token);
+  return fetch(input, { ...init, headers });
+}
+
+export const supabase = createClient(envSupabaseUrl, envSupabaseAnonKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
+  global: { fetch: apiFetch },
+});
 
 export const SUPABASE_ACTIVE_URL = envSupabaseUrl;
 export const SUPABASE_ACTIVE_ANON_KEY = envSupabaseAnonKey;
-
-export const supabase = createClient(envSupabaseUrl, envSupabaseAnonKey);
 
 // True in dev environment (by hostname or VITE_APP_ENV)
 export const IS_DEV_ENV = (typeof window !== 'undefined' && (

@@ -1,17 +1,11 @@
-import { createClient } from '@supabase/supabase-js';
 import fs from 'fs';
+import { requireRole } from './_auth.js';
+import { resolveSupabaseConfig } from '../src/lib/supabaseProject.js';
 
-// SAFETY: No hardcoded fallback — if env vars are missing, fail loudly
-// rather than silently connecting to the PRODUCTION database.
-const supabaseUrl = process.env.VITE_SUPABASE_URL;
-const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY;
-if (!supabaseUrl || !supabaseKey) {
-  throw new Error(
-    '[send-wa] VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY is not set. ' +
-    'Set the correct env vars for this environment (dev or prod) before running.'
-  );
-}
-const supabase = createClient(supabaseUrl, supabaseKey);
+const { url: supabaseUrl } = resolveSupabaseConfig(
+  process.env.VITE_SUPABASE_URL,
+  process.env.VITE_SUPABASE_ANON_KEY,
+);
 
 // App base URL for this environment (used in WA report footer etc.)
 const appBaseUrl = process.env.VITE_APP_BASE_URL || supabaseUrl.replace('https://', 'https://');
@@ -58,7 +52,7 @@ const VEHICLE_MASTER_COUNT = {
   "5E16": 24, "5E17": 17, "5E18": 11, "5E19": 22
 };
 
-async function getSystemConfig(numericId) {
+async function getSystemConfig(supabase, numericId) {
   const { data } = await supabase
     .from('hierarchy_data')
     .select('data')
@@ -74,9 +68,9 @@ function calculateDaysDifference(d1, d2) {
   return Math.floor(diffTime / (1000 * 60 * 60 * 24));
 }
 
-async function buildReportText() {
+async function buildReportText(supabase) {
   const [logs, eqData] = await Promise.all([
-    getSystemConfig(9),
+    getSystemConfig(supabase, 9),
     supabase.from('master_equipment').select('*')
   ]);
 
@@ -199,22 +193,25 @@ async function buildReportText() {
   return { text, list };
 }
 
-const PROD_GROUP_JIDS = ['120363430505509462@g.us'];
+const PROD_GROUP_JIDS = ['120363041780234935@g.us'];
+const BLOCKED_JIDS = ['120363430505509462'];
 const isDev = process.env.VITE_APP_ENV === 'dev' || 
               process.env.NODE_ENV === 'development' || 
               (supabaseUrl && supabaseUrl.includes('dev'));
 
 export default async function handler(req, res) {
-  // Allow GET and POST
-  if (req.method !== 'GET' && req.method !== 'POST') {
+  if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
   try {
-    const waConfig = (await getSystemConfig(12)) || {};
+    const supabase = await requireRole(req, res, ['ADMIN', 'DEV']);
+    if (!supabase) return;
+
+    const waConfig = (await getSystemConfig(supabase, 12)) || {};
     let targetPhone = req.query.target || req.body?.target || waConfig.targetPhone;
 
-    let { text, list } = await buildReportText();
+    let { text, list } = await buildReportText(supabase);
     if (isDev) {
       text = `🧪 *[DEV TESTING - BUKAN DATA RESMI]*\n` + text;
     }
@@ -229,11 +226,11 @@ export default async function handler(req, res) {
     // ─────────────────────────────────────────────────────────────
     if (isDev) {
       const forceOverride = req.query.force === 'true' || req.body?.force === true;
-      const devTarget = process.env.DEV_TARGET_WA || waConfig.targetPhone || '120363430505509462@g.us';
+      const devTarget = process.env.DEV_TARGET_WA || waConfig.targetPhone || '120363041780234935@g.us';
       if (!targetPhone) targetPhone = devTarget;
 
       // Hanya grup PROD resmi utama yang dilindungi secara ketat
-      const STRICT_PROD_GROUPS = ['120363430505509462'];
+      const STRICT_PROD_GROUPS = ['120363041780234935'];
       const isTargetingStrictProd = STRICT_PROD_GROUPS.some(id => String(targetPhone).includes(id));
       
       if (isTargetingStrictProd && !forceOverride) {
@@ -247,20 +244,34 @@ export default async function handler(req, res) {
       }
       console.log(`[DEV SEND] 🚀 Mengirim ke target: ${targetPhone} dari DEV server.`);
     } else {
-      if (!targetPhone) targetPhone = '120363430505509462@g.us';
+      if (!targetPhone) targetPhone = '120363041780234935@g.us';
     }
 
-    const apiToken = req.query.token || req.body?.token || waConfig.apiToken || process.env.FONNTE_TOKEN;
+    if (BLOCKED_JIDS.some(b => String(targetPhone).includes(b))) {
+      console.warn(`[BLOCKLIST] 🚫 Blocked attempt to send WA to forbidden group (${targetPhone})`);
+      return res.status(403).json({
+        success: false,
+        blocked: true,
+        message: `Target ${targetPhone} diblokir permanen dan tidak boleh menerima pengiriman WhatsApp.`
+      });
+    }
+
+    const apiToken = process.env.FONNTE_TOKEN || waConfig.apiToken;
     const provider = req.query.provider || req.body?.provider || waConfig.provider || 'fonnte';
 
 
     let dispatchResult = { success: false, detail: null };
 
-    const gowaUrl = req.query.gowaUrl || waConfig.gowaUrl || 'https://gowa.afratarigan.my.id';
-    const gowaUser = req.query.gowaUser || waConfig.gowaUser || process.env.GOWA_USER || 'Admin';
-    const gowaPass = req.query.gowaPass || waConfig.gowaPass || process.env.GOWA_PASS || 'Akuhebat#1';
+    // Alamat dan kredensial gateway TIDAK boleh diambil dari request: dulu
+    // ?gowaUrl=... bisa mengirim password gateway ke server mana pun.
+    const gowaUrl = process.env.GOWA_URL || 'https://gowa.afratarigan.my.id';
+    const gowaUser = process.env.GOWA_USER || waConfig.gowaUser;
+    const gowaPass = process.env.GOWA_PASS || waConfig.gowaPass;
 
     if (provider === 'gowa' || (!apiToken && provider !== 'custom')) {
+      if (!gowaUser || !gowaPass) {
+        return res.status(500).json({ success: false, error: 'GOWA_USER / GOWA_PASS belum diatur di server.' });
+      }
       const authHeader = 'Basic ' + Buffer.from(`${gowaUser}:${gowaPass}`).toString('base64');
       // Target device: 6285135734210@s.whatsapp.net (Plant Maintenance)
       let targetDevice = req.query.device || waConfig.gowaDevice || process.env.GOWA_DEVICE || '6285135734210';
@@ -407,7 +418,7 @@ export default async function handler(req, res) {
     }
 
     // Record log into wa_logs (id=13)
-    const existingLogs = (await getSystemConfig(13)) || [];
+    const existingLogs = (await getSystemConfig(supabase, 13)) || [];
     const logEntry = {
       timestamp: new Date().toISOString(),
       target: targetPhone,
